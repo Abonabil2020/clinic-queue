@@ -9872,18 +9872,20 @@ function redirectLegacyQueueFollow(){
 @media(max-width:720px){#view-admin .admin-metrics-grid{grid-template-columns:1fr}#view-admin .admin-connections-panel{min-height:auto}#view-admin .admin-connections-head{grid-template-columns:minmax(0,1fr) auto}#view-admin .admin-connections-title{grid-column:1}#view-admin .admin-connections-value{grid-column:2}#view-admin .metric-icon{display:none}}
 
 /* Fixed floor TV: contain secondary rows without shrinking unrelated text. */
-#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status] .queue-missed-public-list{flex:1 1 0!important;min-width:0!important;flex-wrap:wrap!important;}
+#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status] .queue-missed-public-list{flex:1 1 0!important;min-width:0!important;flex-wrap:nowrap!important;overflow:hidden!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status] .queue-missed-summary-head{flex-shrink:0!important;}
-#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status]:has(.queue-public-chip) .queue-card-body,#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status]:has(.queue-public-chip) .queue-card-body[data-twelve-hours]{grid-template-rows:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,.9fr) clamp(44px,7.3vh,140px) minmax(clamp(30px,5.1vh,96px),auto)!important;}
-#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status]:has(.queue-public-chip) .queue-missed-summary{height:auto!important;min-height:clamp(30px,5.1vh,96px)!important;max-height:none!important;}
+#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-missed-public-list > :is(.queue-public-chip,.queue-public-more){flex:0 0 auto!important;white-space:nowrap!important;min-width:0!important;}
+#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-continuation-chips{flex-wrap:nowrap!important;overflow:hidden!important;justify-content:flex-start!important;}
+#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-continuation-chips > span{flex:0 0 auto!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .queue-number-box{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(0,3fr) auto auto!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .queue-number-label,#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .queue-number,#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .third-reached,#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .booking-badge{grid-column:1!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .third-reached{grid-row:3!important;align-self:center!important;white-space:normal!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .booking-badge{grid-row:4!important;align-self:center!important;}
-#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status] .queue-missed-public-list{flex:1 1 0!important;min-width:0!important;flex-wrap:wrap!important;}
+#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status] .queue-missed-public-list{flex:1 1 0!important;min-width:0!important;flex-wrap:nowrap!important;overflow:hidden!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status] .queue-missed-summary-head{flex-shrink:0!important;}
-#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status]:has(.queue-public-chip) .queue-card-body,#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status]:has(.queue-public-chip) .queue-card-body[data-twelve-hours]{grid-template-rows:minmax(0,1.15fr) minmax(0,.85fr) minmax(0,.9fr) clamp(44px,7.3vh,140px) minmax(clamp(30px,5.1vh,96px),auto)!important;}
-#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status]:has(.queue-public-chip) .queue-missed-summary{height:auto!important;min-height:clamp(30px,5.1vh,96px)!important;max-height:none!important;}
+#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-missed-public-list > :is(.queue-public-chip,.queue-public-more){flex:0 0 auto!important;white-space:nowrap!important;min-width:0!important;}
+#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-continuation-chips{flex-wrap:nowrap!important;overflow:hidden!important;justify-content:flex-start!important;}
+#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-continuation-chips > span{flex:0 0 auto!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .queue-number-box{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) minmax(0,3fr) auto auto!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .queue-number-label,#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .queue-number,#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .third-reached,#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .booking-badge{grid-column:1!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"][data-recall="true"] .third-reached{grid-row:3!important;align-self:center!important;white-space:normal!important;}
@@ -12020,6 +12022,7 @@ function setTvDisplayMode(mode = "all"){
   if(thirdFixed) footer.insertBefore(activity, ticker);
   else if(activity.parentElement !== overview.querySelector(".tv-topbar")) overview.querySelector(".tv-topbar").appendChild(activity);
   if(activityWasInFooter !== thirdFixed) renderTvActivityPanel(false);
+  overview.querySelectorAll(".queue-missed-public-list > *, .third-continuation-chips > *").forEach(node=>node.style.removeProperty("font-size"));
   overview.classList.toggle("tv-twelve", tvDisplayMode === "all");
   if(tvDisplayMode === "all"){
     overview.querySelectorAll(".queue-clinic-name,.queue-doctor,.queue-status,.queue-number-label,.queue-number")
@@ -12378,6 +12381,7 @@ function updateQueueCard(room, data){
 
   const continuationNumbers = Object.entries(data.continuationTurns || {}).filter(([,v])=>v && v.status !== "done").map(([k])=>Number(k)).filter(n=>Number.isInteger(n)&&n>0).sort((a,b)=>a-b);
   const summary = card.querySelector(".continuation-public");
+  const fixedFloorSummary = tvDisplayMode === "third" || tvDisplayMode === "ground";
   const shown = continuationNumbers.slice(0,4);
   card.dataset.thirdHasContinuation = continuationNumbers.length ? "true" : "false";
   summary.textContent = shown.length ? shown.map(ar).join(tvDisplayMode === "all" ? " │ " : " · ") + (continuationNumbers.length > 4 ? " +" + ar(continuationNumbers.length - 4) : "") : "—";
@@ -12392,8 +12396,12 @@ function updateQueueCard(room, data){
         chips.hidden = true;
         parent.appendChild(chips);
       }
-      const labels = shown.map(ar);
-      if(continuationNumbers.length > 4) labels.push("+" + ar(continuationNumbers.length - 4));
+      const fixedContinuation = continuationNumbers.slice().sort((a,b)=>{
+        const active = recallMode && data.recallKind === "continuation" ? data.recallNumber : null;
+        return Number(b === active) - Number(a === active) || a-b;
+      }).slice(0,5);
+      const labels = fixedContinuation.map(ar);
+      if(continuationNumbers.length > 5) labels.push("+" + ar(continuationNumbers.length - 5));
       chips.replaceChildren(...labels.map(label=>{
         const chip = document.createElement("span");
         chip.textContent = label;
@@ -12430,8 +12438,14 @@ function updateQueueCard(room, data){
   const publicDone = publicMissed.filter(item=>item.status === "done")
     .sort((a,b)=>(b.completedAt || 0) - (a.completedAt || 0));
   const pendingLimit = Math.min(publicPending.length, 4);
-  const visiblePublicTurns = publicPending.slice(0, pendingLimit)
-    .concat(publicDone.slice(0, Math.max(0, 5 - pendingLimit)));
+  const visiblePublicTurns = fixedFloorSummary
+    ? publicPending.slice().sort((a,b)=>{
+        const active = recallMode && data.recallKind !== "continuation" ? data.recallNumber : null;
+        const priority = item=>item.number === active ? 0 : item.status === "recalling" ? 1 : 2;
+        return priority(a)-priority(b) || a.number-b.number;
+      }).concat(publicDone).slice(0,5)
+    : publicPending.slice(0, pendingLimit).concat(publicDone.slice(0, Math.max(0, 5 - pendingLimit)));
+  const hiddenPublicTurns = fixedFloorSummary ? publicMissed.length - visiblePublicTurns.length : Math.max(0, publicPending.length - 4);
   const missedCountEl = card.querySelector(".queue-missed-count");
   const missedListEl = card.querySelector(".queue-missed-public-list");
   card.dataset.hasMissed = publicMissed.length ? "true" : "false";
@@ -12452,10 +12466,10 @@ function updateQueueCard(room, data){
       chip.title = item.status === "done" ? "انتهى" : item.status === "recalling" ? "يتم استدعاؤه الآن" : "دور فائت";
       missedListEl.appendChild(chip);
     });
-    if(publicPending.length > 4){
+    if(hiddenPublicTurns > 0){
       const more = document.createElement("span");
       more.className = "queue-public-more";
-      more.textContent = "+" + ar(publicPending.length - 4);
+      more.textContent = "+" + ar(hiddenPublicTurns);
       missedListEl.appendChild(more);
     }
   }
@@ -12520,6 +12534,24 @@ function fitTvText(){
   }
   tv.querySelectorAll(".queue-card").forEach(card=>{
     if(!visible(card)) return;
+    const fixedFloorSummary = tv.classList.contains("tv-floor-only") && (tv.classList.contains("tv-floor-third") || tv.classList.contains("tv-floor-ground")) && !tv.classList.contains("tv-third-slideshow") && !tv.classList.contains("tv-paged") && !tv.classList.contains("tv-individual");
+    card.querySelectorAll(".queue-missed-public-list,.third-continuation-chips").forEach(list=>{
+      const items = Array.from(list.children);
+      items.forEach(item=>item.style.removeProperty("font-size"));
+      if(!fixedFloorSummary || !visible(list) || !items.length || !list.clientWidth) return;
+      const sizes = items.map(item=>px(getComputedStyle(item).fontSize));
+      const apply = scale=>items.forEach((item,i)=>item.style.setProperty("font-size",Math.max(1,sizes[i]*scale)+"px","important"));
+      if(list.scrollWidth <= list.clientWidth+1) return;
+      let low = .55, high = 1;
+      apply(low);
+      if(list.scrollWidth > list.clientWidth+1) return;
+      for(let pass=0;pass<8;pass++){
+        const mid=(low+high)/2;
+        apply(mid);
+        if(list.scrollWidth <= list.clientWidth+1) low=mid; else high=mid;
+      }
+      apply(low);
+    });
     const name=card.querySelector(".queue-clinic-name");
     const doctor=card.querySelector(".queue-doctor");
     const status=card.querySelector(".queue-status");
