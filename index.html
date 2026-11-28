@@ -9236,6 +9236,11 @@ function redirectLegacyQueueFollow(){
 #view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .ground-floor::before{display:none!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .ground-floor .clinic-grid{width:100%!important;max-width:none!important;margin:0!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-topbar::before,#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-topbar::after{display:none!important;}
+/* Fixed floors only: keep lower summaries within their reserved rows. */
+#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-missed-public-list{flex-wrap:nowrap!important;min-width:0!important;overflow:hidden!important;}
+#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-missed-summary .queue-public-chip{flex-shrink:0!important;}
+#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-continuation-chips > span{flex-shrink:0!important;}
+#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status] :is(.queue-missed-summary-head,.queue-missed-count,.queue-public-chip,.queue-public-more,.continuation-summary,.third-continuation-chips)[style*="--tv-fixed-fit-size"]{font-size:var(--tv-fixed-fit-size)!important;}
 </style>
 </head>
 <body>
@@ -12500,6 +12505,34 @@ function fitTvText(){
     }
     node.style.setProperty("font-size",low+"px","important");
   }
+  const fixedFloor = tv.classList.contains("tv-floor-only") && (tv.classList.contains("tv-floor-third") || tv.classList.contains("tv-floor-ground")) && !tv.classList.contains("tv-third-slideshow") && !tv.classList.contains("tv-paged") && !tv.classList.contains("tv-individual");
+  function fitFixedSummary(summary,selector){
+    if(!visible(summary)) return;
+    const nodes=Array.from(summary.querySelectorAll(selector));
+    if(summary.matches(selector)) nodes.unshift(summary);
+    nodes.forEach(node=>node.style.removeProperty("--tv-fixed-fit-size"));
+    const items=nodes.filter(visible).map(node=>({node,size:px(getComputedStyle(node).fontSize)}));
+    const fits=()=>{
+      const bounds=summary.getBoundingClientRect();
+      return summary.scrollWidth<=summary.clientWidth+1 && summary.scrollHeight<=summary.clientHeight+1 &&
+        items.every(({node})=>{
+          const r=node.getBoundingClientRect();
+          return r.left>=bounds.left-1 && r.right<=bounds.right+1 && r.top>=bounds.top-1 && r.bottom<=bounds.bottom+1 &&
+            node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1;
+        }) && Array.from(summary.querySelectorAll(".queue-missed-public-list,.third-continuation-chips > span")).filter(visible).every(node=>node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1);
+    };
+    if(fits() || !items.length) return;
+    const apply=scale=>items.forEach(({node,size})=>node.style.setProperty("--tv-fixed-fit-size",Math.min(size,Math.max(10,size*scale))+"px"));
+    let low=0,high=1;
+    apply(low);
+    if(!fits()) return;
+    for(let i=0;i<8;i++){
+      const mid=(low+high)/2;
+      apply(mid);
+      if(fits()) low=mid; else high=mid;
+    }
+    apply(low);
+  }
   tv.querySelectorAll(".queue-card").forEach(card=>{
     if(!visible(card)) return;
     const name=card.querySelector(".queue-clinic-name");
@@ -12513,10 +12546,28 @@ function fitTvText(){
     [name,doctor,status,label,number].forEach(node=>node.style.removeProperty("font-size"));
     name.style.removeProperty("max-width");
     doctor.style.removeProperty("white-space");
-    // These rows grow with their text. Only shrink to fit their own grid cell width.
-    [name,doctor,status,label].forEach(node=>{
-      if(visible(node)) fit(node,node.clientWidth,Infinity);
-    });
+    // Fixed floors: fit each text independently, never in response to a lower strip.
+    if(fixedFloor){
+      fitFixedSummary(card.querySelector(".queue-missed-summary"),".queue-missed-summary-head,.queue-missed-count,.queue-public-chip,.queue-public-more");
+      fitFixedSummary(card.querySelector(".continuation-summary"),".continuation-summary,.third-continuation-chips");
+      [name,doctor,status,label].forEach(node=>{
+        if(!visible(node) || node.scrollWidth<=node.clientWidth+1) return;
+        const initial=px(getComputedStyle(node).fontSize);
+        let low=Math.min(initial,Math.max(12,initial*.65)),high=initial;
+        const width=node.clientWidth;
+        for(let i=0;i<8;i++){
+          const size=(low+high)/2;
+          node.style.setProperty("font-size",size+"px","important");
+          if(node.scrollWidth<=width+1) low=size; else high=size;
+        }
+        node.style.setProperty("font-size",low+"px","important");
+      });
+    }else{
+      // These rows grow with their text. Only shrink to fit their own grid cell width.
+      [name,doctor,status,label].forEach(node=>{
+        if(visible(node)) fit(node,node.clientWidth,Infinity);
+      });
+    }
     // Reserve space for both lower strips before fitting the main number or status message.
     const boxStyle=getComputedStyle(box);
     const siblings=Array.from(box.children).filter(node=>node!==number && visible(node));
@@ -12530,7 +12581,7 @@ function fitTvText(){
     const centerRowHeight = (box.clientHeight-px(boxStyle.paddingTop)-px(boxStyle.paddingBottom))*3/5;
     fit(number,availableWidth,centered ? Math.min(availableHeight,centerRowHeight) : availableHeight);
     // If an unusually small viewport needs more room, reduce the upper text rows together.
-    for(let pass=0;pass<8 && body.scrollHeight>body.clientHeight+1;pass++){
+    for(let pass=0;!fixedFloor && pass<8 && body.scrollHeight>body.clientHeight+1;pass++){
       [name,doctor,status,label].forEach(node=>{
         const size=px(getComputedStyle(node).fontSize);
         if(size>1) node.style.setProperty("font-size",Math.max(1,size*.88)+"px","important");
