@@ -9037,6 +9037,11 @@ function redirectLegacyQueueFollow(){
 #view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-guidance-first::before,#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-guidance-second::before{content:"";display:block!important;flex:0 0 .95em;width:.95em;height:.95em;background:#84213f;mask-size:contain;mask-repeat:no-repeat;mask-position:center}
 #view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-guidance-first::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E")}
 #view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-guidance-second::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 6v7m0 3v2'/%3E%3C/svg%3E")}
+/* Third fixed TV: separate continuation numbers, within the existing summary. */
+#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .continuation-summary:has(.third-continuation-chips) .continuation-public{display:none!important;}
+#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .continuation-summary .third-continuation-chips[hidden]{display:flex!important;direction:rtl;align-items:center;justify-content:center;gap:.22em;width:100%;min-width:0;box-sizing:border-box;font-size:clamp(12px,5.3cqi,52px);line-height:1.1;font-weight:700;}
+#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-continuation-chips > span{display:flex;align-items:center;justify-content:center;flex:0 1 auto;min-width:0;min-height:1.35em;padding:.08em .22em;border:1px solid #90c9ef;border-radius:.28em;background:#fff;color:#075985;box-sizing:border-box;white-space:nowrap;}
+#view-tv#view-tv.tv-floor-only.tv-floor-third:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .third-continuation-chips:has(> span:nth-child(5)){font-size:clamp(10px,4.3cqi,42px);gap:.12em;}
 </style>
 </head>
 <body>
@@ -12164,6 +12169,28 @@ function updateQueueCard(room, data){
   const shown = continuationNumbers.slice(0,4);
   card.dataset.thirdHasContinuation = continuationNumbers.length ? "true" : "false";
   summary.textContent = shown.length ? shown.map(ar).join(tvDisplayMode === "all" ? " │ " : " · ") + (continuationNumbers.length > 4 ? " +" + ar(continuationNumbers.length - 4) : "") : "—";
+  // Fixed third-floor TV only: a separate visual chip for each displayed number.
+  if(room.floor === "third"){
+    const parent = summary.parentElement;
+    let chips = parent.querySelector(".third-continuation-chips");
+    if(shown.length){
+      if(!chips){
+        chips = document.createElement("span");
+        chips.className = "third-continuation-chips";
+        chips.hidden = true;
+        parent.appendChild(chips);
+      }
+      const labels = shown.map(ar);
+      if(continuationNumbers.length > 4) labels.push("+" + ar(continuationNumbers.length - 4));
+      chips.replaceChildren(...labels.map(label=>{
+        const chip = document.createElement("span");
+        chip.textContent = label;
+        return chip;
+      }));
+    }else if(chips){
+      chips.remove();
+    }
+  }
   if(recallMode && data.recallKind === "continuation"){
     card.querySelector(".queue-status-label").textContent = "استكمال كشف";
     card.querySelector(".queue-number-label").textContent = "استكمال كشف";
