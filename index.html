@@ -9495,6 +9495,13 @@ function redirectLegacyQueueFollow(){
         <button type="button" data-visit-period="day">احسب اليوم</button>
         <button type="button" data-visit-period="week">احسب الأسبوع</button>
         <button type="button" data-visit-period="month">احسب الشهر</button>
+        <button type="button" data-visit-period="all">منذ بداية التسجيل</button>
+        <button type="button" data-visit-period="custom">فترة مخصصة</button>
+      </div>
+      <div id="visitCustomDates" hidden>
+        <label>من <input type="date" id="visitCustomStart"></label>
+        <label>إلى <input type="date" id="visitCustomEnd"></label>
+        <button type="button" id="visitCustomCalculate">احسب الفترة</button>
       </div>
       <div id="visitResults" hidden>
         <div><span>إجمالي مستخدمي النظام</span><strong id="visitTotal"></strong></div>
@@ -9619,9 +9626,9 @@ function redirectLegacyQueueFollow(){
         <details class="dp-guide">
           <summary>إزاي بنحسب الأرقام؟</summary>
           <dl>
-            <dt>الكشوف المحتسبة</dt><dd>نحسب النداء العادي إذا تجاوز الكشف دقيقتين بعد خصم الاستراحة وكانت نهايته معروفة. ونحسب الفائت إذا عاد وسجّل التمريض إنهاء كشفه. يُحسب الرقم مرة واحدة في الفترة، والاستكمال لا يضيف كشفًا.</dd>
-            <dt>عاد من الفائت وتم كشفه</dt><dd>هذه الحالات داخلة في الإجمالي. «إنهاء سريع» يعني أن التمريض أنهى كشف الفائت خلال دقيقتين أو أقل من إعادة ندائه بعد خصم الاستراحة. من سُجّل «لم يحضر» ولم يعد لا يُحسب.</dd>
-            <dt>حالة قصيرة</dt><dd>نداء عادي استغرق دقيقتين أو أقل. يظهر خارج الإجمالي.</dd>
+            <dt>الكشوف المحتسبة</dt><dd>نحسب النداء العادي إذا استغرق الكشف 30 ثانية أو أكثر بعد خصم الاستراحة وكانت نهايته معروفة. ونحسب الفائت إذا عاد وسجّل التمريض إنهاء كشفه. يُحسب الرقم مرة واحدة في الفترة، والاستكمال لا يضيف كشفًا.</dd>
+            <dt>عاد من الفائت وتم كشفه</dt><dd>هذه الحالات داخلة في الإجمالي. «إنهاء سريع» يعني أن التمريض أنهى كشف الفائت في أقل من 30 ثانية من إعادة ندائه بعد خصم الاستراحة. من سُجّل «لم يحضر» ولم يعد لا يُحسب.</dd>
+            <dt>حالة قصيرة</dt><dd>نداء عادي استغرق أقل من 30 ثانية. يظهر خارج الإجمالي.</dd>
             <dt>حالة غير محسومة</dt><dd>السجل لا يكفي لحسم احتسابها، مثل رقم بدأ كشفه ولم تُسجّل نهايته بعد. تظهر خارج الإجمالي.</dd>
             <dt>بداية الكشف ومدة الفترة</dt><dd>البداية وقت أول رقم كشف بعد تجهيز العيادة. مدة الفترة من بداية الكشف إلى نهاية الفترة، وتشمل الاستراحات.</dd>
             <dt>متوسط مدة الكشف المقدّرة</dt><dd>متوسط الوقت المسجّل للكشوف المحتسبة ذات المدة المعروفة، بعد استبعاد الاستراحات ووقت الاستكمال. للفائت يبدأ القياس عند إعادة النداء.</dd>
@@ -9845,6 +9852,8 @@ function redirectLegacyQueueFollow(){
 #view-admin .visit-actions{display:flex;gap:8px;flex-wrap:wrap}
 #view-admin .visit-actions button{color:var(--wine);background:var(--tint);border:1px solid #dbbcc8;border-radius:10px;padding:9px 18px;min-height:44px;font:inherit;font-weight:bold;cursor:pointer}
 #view-admin .visit-actions button:hover,#view-admin .visit-actions button[aria-pressed=true]{color:white;background:var(--wine)}
+#view-admin #visitCustomDates:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;color:var(--wine)}
+#view-admin #visitCustomDates input,#view-admin #visitCustomCalculate{border:1px solid #dbbcc8;border-radius:10px;padding:8px;min-height:44px;font:inherit;background:var(--tint);color:var(--wine)}
 #view-admin #visitResults:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 #view-admin #visitResults>div{background:#faf7f8;border-radius:12px;padding:14px;min-width:0}
 #view-admin #visitResults>div:last-child{background:var(--tint)}
@@ -11289,6 +11298,7 @@ function reportStart(day, period){
 }
 function clearVisitReport(){
   visitRequest++;
+  document.getElementById("visitCustomDates").hidden = true;
   document.getElementById("visitResults").hidden = true;
   document.getElementById("visitReadStatus").textContent = "";
   document.querySelectorAll("[data-visit-period]").forEach(button=>button.removeAttribute("aria-pressed"));
@@ -11297,15 +11307,33 @@ async function loadVisitReport(period){
   if(!isAdminUser()) return;
   clearVisitReport();
   const request = visitRequest;
-  const day = cairoVisitDayKey(), first = reportStart(day,period);
+  const day = cairoVisitDayKey();
+  let first = period === "all" ? "" : period === "custom" ? document.getElementById("visitCustomStart").value : reportStart(day,period);
+  const last = period === "custom" ? document.getElementById("visitCustomEnd").value : day;
   const status = document.getElementById("visitReadStatus");
   const active = ()=>request === visitRequest && isAdminUser() && !document.getElementById("view-admin").classList.contains("hidden-view");
-  const date = new Date(first+"T12:00:00Z");
   document.querySelectorAll("[data-visit-period]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.visitPeriod === period)));
+  if(period === "custom"){
+    document.getElementById("visitCustomDates").hidden = false;
+    if(!first || !last || first > last || last > day){
+      status.textContent = "اختر تاريخ بداية ونهاية صحيحين لا يتجاوزان اليوم.";
+      return;
+    }
+  }
   status.textContent = "جارٍ حساب الفترة المطلوبة…";
   let total = 0, publicCount = 0;
   try{
-    while(date.toISOString().slice(0,10) <= day){
+    if(period === "all"){
+      if(!active()) return;
+      if(!firebaseConnected) throw Error("offline");
+      const earliest = await dailyVisitsRootRef.orderByKey().limitToFirst(1).get();
+      if(!active()) return;
+      earliest.forEach(row=>{first = row.key;});
+      if(!first){status.textContent = "لا توجد زيارات مسجلة.";return;}
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(first) || first > day) throw Error("invalid visit day");
+    }
+    const date = new Date(first+"T12:00:00Z");
+    while(date.toISOString().slice(0,10) <= last){
       if(!active()) return;
       if(!firebaseConnected) throw Error("offline");
       const snap = await dailyVisitsRootRef.child(date.toISOString().slice(0,10)).get();
@@ -11320,14 +11348,26 @@ async function loadVisitReport(period){
     document.getElementById("visitPublic").textContent = publicCount.toLocaleString("ar-EG");
     document.getElementById("visitResults").hidden = false;
     const time = new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",hour:"2-digit",minute:"2-digit"}).format(Date.now());
-    status.textContent = (first === day ? day : first+" — "+day)+" · وقت الحساب "+time;
+    status.textContent = (first === last ? last : first+" — "+last)+" · وقت الحساب "+time;
   }catch(error){
     if(active()) status.textContent = firebaseConnected ? "تعذرت قراءة الزيارات. راجع صلاحية قراءة dailyVisits لحساب الأدمن ثم أعد الطلب." : "الاتصال بالخادم منقطع. أعد الطلب عند عودة الاتصال.";
   }
 }
 document.querySelectorAll("[data-visit-period]").forEach(button=>{
-  button.addEventListener("click",()=>loadVisitReport(button.dataset.visitPeriod));
+  button.addEventListener("click",()=>{
+    if(button.dataset.visitPeriod !== "custom"){loadVisitReport(button.dataset.visitPeriod);return;}
+    if(!isAdminUser()) return;
+    clearVisitReport();
+    const day = cairoVisitDayKey();
+    const start = document.getElementById("visitCustomStart"), end = document.getElementById("visitCustomEnd");
+    start.max = end.max = day;
+    if(!start.value) start.value = reportStart(day,"month");
+    if(!end.value) end.value = day;
+    document.getElementById("visitCustomDates").hidden = false;
+    button.setAttribute("aria-pressed","true");
+  });
 });
+document.getElementById("visitCustomCalculate").addEventListener("click",()=>loadVisitReport("custom"));
 // A timer handles screens and tabs that stay open across 03:00 without requiring navigation.
 setInterval(()=>{
   if(firebaseConnected) recordDailyVisit().catch(()=>{});
@@ -13354,7 +13394,7 @@ function buildDoctorPeriods(events){
   function endNormal(row, known){
     if(!row.normal) return;
     const {number,elapsed} = row.normal;
-    record(row,number,known ? (elapsed > 120000 ? "estimated" : "short") : "unknown",elapsed);
+    record(row,number,known ? (elapsed >= 30000 ? "estimated" : "short") : "unknown",elapsed);
     row.normal = null;
   }
   function close(row,time,kind){
@@ -13435,7 +13475,7 @@ function buildDoctorPeriods(events){
         break;
       case "recall_done":
       case "recall_done_with_continuation":
-        if(row.recall?.number === number) record(row,number,row.recall.elapsed <= 120000 ? "quick" : "done",row.recall.elapsed);
+        if(row.recall?.number === number) record(row,number,row.recall.elapsed < 30000 ? "quick" : "done",row.recall.elapsed);
         else if(!["quick","done"].includes(row.cases.get(number))) row.cases.set(number,"unknown");
         row.recall = null;
         break;
