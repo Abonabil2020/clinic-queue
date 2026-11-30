@@ -145,6 +145,8 @@ function redirectLegacyQueueFollow(){
 
 /* Enhanced public QR slide — new floor cycles only. */
 #tvFloorFollowSlide[hidden]{display:none!important}
+html.floor-qr-transition::view-transition-old(root),html.floor-qr-transition::view-transition-new(root){animation-duration:500ms;animation-timing-function:ease-in-out;pointer-events:none}
+html.floor-qr-transition::view-transition{pointer-events:none}
 #tvFloorFollowSlide{position:fixed;inset:0;z-index:1000;overflow:hidden;box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.3vh;padding:1vh 3vw 1.6vh;color:#fff;background:radial-gradient(circle at 84% 18%,#a7395a 0%,#902347 26%,transparent 55%),radial-gradient(circle at 8% 92%,#f3d7e011 0%,transparent 34%),linear-gradient(135deg,#5d1630 0%,#8c2347 54%,#731938 100%);isolation:isolate;text-align:center}
 #tvFloorFollowSlide::before{content:"";position:absolute;top:0;left:0;right:0;height:12vh;background:radial-gradient(ellipse at 0% 0%,#f0dce5 0%,transparent 42%),radial-gradient(ellipse at 100% 0%,#f0dce5 0%,transparent 42%),linear-gradient(180deg,#ffffff 0%,#f7f2f4 100%);border-bottom:.45vh solid #d7748d;border-radius:0 0 5vw 5vw;box-shadow:0 .45vh 0 #ffe0a4,0 .9vh 2.4vh #2f08191c;z-index:-1}
 #tvFloorFollowSlide::after{content:"";position:absolute;inset:auto -12vw -22vh auto;width:36vw;height:36vw;border-radius:50%;border:.35vh solid #ffffff14;box-shadow:0 0 0 2.1vw #ffffff08,0 0 0 4.8vw #ffffff05;pointer-events:none;z-index:-1}
@@ -14599,11 +14601,14 @@ function startScanCycle(){
 }
 let floorQrTimer = null;
 let floorQrRoute = "";
+let floorQrTransition = null;
 function stopFloorQrCycle(){
   if(floorQrTimer === null) return;
   clearInterval(floorQrTimer);
   floorQrTimer = null;
   floorQrRoute = "";
+  if(floorQrTransition){floorQrTransition.skipTransition();floorQrTransition = null;}
+  document.documentElement.classList.remove("floor-qr-transition");
   $("#tvFloorFollowSlide").hidden = true;
   document.querySelectorAll("#view-tv .scan-legend b").forEach(b=>b.hidden=true);
 }
@@ -14638,17 +14643,35 @@ function startFloorQrCycle(routeName){
     until = now + 15000;
     index = (index + 1) % phases.length;
     const phase = phases[index];
-    if(phase === "qr"){
-      slide.hidden = false;
-      updateCountdown(now);
-      return;
-    }
-    setTvDisplayMode(phase);
-    if(Object.keys(receptionClinicsData).length) renderTvDashboardFromClinics(receptionClinicsData, false);
-    renderBookingStatus();
-    slide.hidden = true;
-    scheduleTvTextFit();
-    updateCountdown(now);
+    const cycle = floorQrTimer;
+    const paintPhase = ()=>{
+      if(floorQrTimer !== cycle || location.hash !== routeName) return;
+      if(phase === "qr"){
+        slide.hidden = false;
+        updateCountdown(performance.now());
+        return;
+      }
+      setTvDisplayMode(phase);
+      if(Object.keys(receptionClinicsData).length) renderTvDashboardFromClinics(receptionClinicsData, false);
+      renderBookingStatus();
+      slide.hidden = true;
+      scheduleTvTextFit();
+      updateCountdown(performance.now());
+    };
+    if(typeof document.startViewTransition !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden){paintPhase();return;}
+    if(floorQrTransition) floorQrTransition.skipTransition();
+    document.documentElement.classList.add("floor-qr-transition");
+    let transition;
+    try{transition = document.startViewTransition(paintPhase);}
+    catch(error){document.documentElement.classList.remove("floor-qr-transition");paintPhase();return;}
+    floorQrTransition = transition;
+    const cleanup = ()=>{
+      if(floorQrTransition !== transition) return;
+      floorQrTransition = null;
+      document.documentElement.classList.remove("floor-qr-transition");
+    };
+    transition.ready.catch(()=>{});
+    transition.finished.then(cleanup,cleanup);
   }, 100);
 }
 function route(){
