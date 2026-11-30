@@ -10010,6 +10010,14 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-brand img{height:clamp(28px,5.5vh,104px)!important;}
 #view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.hidden-view){grid-template-rows:clamp(40px,7vh,124px) auto minmax(0,1fr) clamp(64px,8.6vh,165px)!important;}
 #view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-footer #tvActivityPanel{flex-basis:35%!important;width:35%!important;max-width:35%!important;}
+/* Ground floor QR: fit missed turns and activity rows without changing other card styles. */
+#view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status]:has(.queue-public-chip){--qr-missed-row:clamp(44px,7.4vh,154px);}
+#view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-card[data-status] .queue-missed-summary{align-items:center!important;overflow:hidden!important;}
+#view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-missed-summary :is(.queue-public-chip,.queue-missed-count){font-size:clamp(20px,min(8.5cqi,4.35vh),90px)!important;line-height:1.08!important;}
+#view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .queue-missed-summary:has(.queue-public-chip:nth-child(4)) :is(.queue-public-chip,.queue-missed-count){font-size:clamp(16px,min(5.2cqi,3.25vh),66px)!important;}
+#view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-footer #tvActivityPanel .tv-activity-head{font-size:clamp(14px,2.25vh,48px)!important;line-height:1.1!important;}
+#view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-footer #tvActivityPanel .tv-activity-item{font-size:clamp(12px,min(1.35vw,1.95vh),42px)!important;line-height:1.15!important;}
+#view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-footer #tvActivityPanel .tv-activity-list{gap:.2vh!important;}
 }
 </style>
 </main>
