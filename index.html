@@ -145,27 +145,28 @@ function redirectLegacyQueueFollow(){
 
 /* Enhanced public QR slide — new floor cycles only. */
 #tvFloorFollowSlide[hidden]{display:none!important}
-#tvFloorFollowSlide{position:fixed;inset:0;z-index:1000;overflow:hidden;box-sizing:border-box;display:grid;grid-template-rows:16% minmax(0,1fr) 13%;gap:1.6vh;padding:2vh 4vw 2.5vh;color:#fff;background:radial-gradient(ellipse at 95% 5%,#a23856 0%,transparent 55%),linear-gradient(145deg,#521326,#84213f 68%,#64172e);isolation:isolate;text-align:center}
-#tvFloorFollowSlide::before{content:"";position:absolute;z-index:-1;inset:-30vh -10vw auto;height:46vh;border-radius:0 0 55% 45%;background:linear-gradient(165deg,#fff,#f4edf0);box-shadow:0 1vh 0 #d76b83,0 2vh 0 #ffffff15;transform:rotate(-3deg)}
-#tvFloorFollowSlide .ff-logo{height:12vh;max-width:36vw;width:auto;object-fit:contain;justify-self:center;align-self:start}
-#tvFloorFollowSlide .ff-main{display:grid;grid-template-columns:1fr 1.25fr;direction:ltr;gap:4vw;align-items:center;min-height:0}
-#tvFloorFollowSlide .ff-qr{width:min(61vh,37vw);height:min(61vh,37vw);object-fit:contain;image-rendering:pixelated;justify-self:center;background:#fff;border-radius:2.2vh;border:.4vh solid #f6cbd5;box-shadow:0 1vh 3vh #26071055}
-#tvFloorFollowSlide .ff-copy{direction:rtl;display:flex;flex-direction:column;align-items:center;gap:1.5vh;min-width:0}
-#tvFloorFollowSlide h2{margin:0;font-size:min(8.2vh,5.1vw);line-height:1.12;color:#fff;font-weight:700;text-shadow:0 .35vh .8vh #420b25}
-#tvFloorFollowSlide h2 span{display:block;margin-top:.6vh;color:#ffe3ae;font-size:.85em}
-#tvFloorFollowSlide p{margin:0;font-size:min(3.8vh,2.5vw);line-height:1.25;font-weight:700}
-#tvFloorFollowSlide .ff-sub{font-size:min(3vh,2vw);font-weight:400;color:#fbe8ed}
-#tvFloorFollowSlide .ff-or{display:flex;align-items:center;gap:1vw;width:90%;color:#ffe3ae;font-size:2.8vh;font-weight:700}
-#tvFloorFollowSlide .ff-or::before,#tvFloorFollowSlide .ff-or::after{content:"";height:2px;background:#ffe3ae88;flex:1}
-#tvFloorFollowSlide .ff-address{direction:ltr;display:flex;align-items:center;justify-content:center;gap:1vw;background:#fff;color:#781b38;border:.35vh solid #f1cbd5;border-radius:99px;padding:1vh 1.5vw;width:100%;box-sizing:border-box;font-size:min(5vh,3.1vw);font-weight:700;white-space:nowrap;box-shadow:0 .6vh 1.5vh #30081d44}
+#tvFloorFollowSlide{position:fixed;inset:0;z-index:1000;overflow:hidden;box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.5vh;padding:1.8vh 3.6vw 2.2vh;color:#fff;background:radial-gradient(circle at 84% 18%,#a7395a 0%,#902347 26%,transparent 55%),radial-gradient(circle at 8% 92%,#f3d7e011 0%,transparent 34%),linear-gradient(135deg,#5d1630 0%,#8c2347 54%,#731938 100%);isolation:isolate;text-align:center}
+#tvFloorFollowSlide::before{content:"";position:absolute;top:0;left:0;right:0;height:15.5vh;background:linear-gradient(180deg,#ffffff 0%,#f7f2f4 100%);border-bottom:.45vh solid #d7748d;box-shadow:0 .8vh 2.4vh #2f08191c;z-index:-1}
+#tvFloorFollowSlide::after{content:"";position:absolute;inset:auto -12vw -22vh auto;width:36vw;height:36vw;border-radius:50%;border:.35vh solid #ffffff14;box-shadow:0 0 0 2.1vw #ffffff08,0 0 0 4.8vw #ffffff05;pointer-events:none;z-index:-1}
+#tvFloorFollowSlide .ff-logo{height:10.4vh;max-width:34vw;width:auto;object-fit:contain;justify-self:center;align-self:start;margin-top:.2vh}
+#tvFloorFollowSlide .ff-main{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.24fr);direction:ltr;gap:3.5vw;align-items:center;min-height:0;padding-top:.5vh}
+#tvFloorFollowSlide .ff-qr{width:min(58vh,35.5vw);height:min(58vh,35.5vw);object-fit:contain;image-rendering:pixelated;justify-self:center;background:#fff;border-radius:2.1vh;border:.36vh solid #edd5dd;box-shadow:0 1.1vh 3vh #2406144a;padding:1.2vh}
+#tvFloorFollowSlide .ff-copy{direction:rtl;display:flex;flex-direction:column;align-items:center;gap:1.25vh;min-width:0}
+#tvFloorFollowSlide h2{margin:0;font-size:min(8vh,5vw);line-height:1.08;color:#fff;font-weight:800;text-shadow:0 .28vh .7vh #3e0b22}
+#tvFloorFollowSlide h2 span{display:block;margin-top:.45vh;color:#ffe0a4;font-size:.9em}
+#tvFloorFollowSlide p{margin:0;font-size:min(3.55vh,2.35vw);line-height:1.22;font-weight:700}
+#tvFloorFollowSlide .ff-note{font-size:min(2.7vh,1.82vw);font-weight:600;color:#f8dfe7}
+#tvFloorFollowSlide .ff-or{display:flex;align-items:center;gap:1vw;width:92%;color:#ffe0a4;font-size:min(3.1vh,2vw);font-weight:800}
+#tvFloorFollowSlide .ff-or::before,#tvFloorFollowSlide .ff-or::after{content:"";height:2px;background:#ffe0a482;flex:1}
+#tvFloorFollowSlide .ff-address{direction:ltr;display:flex;align-items:center;justify-content:center;gap:.8vw;background:#fff;color:#7e1f3e;border:.34vh solid #f2d3db;border-radius:99px;padding:1.2vh 1.7vw;width:100%;box-sizing:border-box;font-size:min(5.2vh,3.22vw);font-weight:800;white-space:nowrap;box-shadow:0 .65vh 1.6vh #2f081d40}
 #tvFloorFollowSlide .ff-address svg{width:4vh;height:4vh;flex:none}
-#tvFloorFollowSlide .ff-footer{display:flex;align-items:center;justify-content:center;gap:2vw;min-height:0;border-top:1px solid #ffffff35;font-size:min(3.6vh,2.5vw);font-weight:700}
-#tvFloorFollowSlide .ff-timer{--remaining:100%;width:10.5vh;height:10.5vh;flex:none;border-radius:50%;background:conic-gradient(#ffe3ae var(--remaining),#ffffff30 0);padding:.55vh;box-sizing:border-box;display:grid;place-items:center}
-#tvFloorFollowSlide .ff-timer-inner{width:100%;height:100%;border-radius:50%;background:#fff;color:#781b38;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-#tvFloorFollowSlide .ff-timer strong{font-size:4.6vh;font-variant-numeric:tabular-nums}
-#tvFloorFollowSlide .ff-timer small{font-size:1.8vh;margin-top:.3vh}
-#tvFloorFollowSlide .ff-progress{position:absolute;bottom:0;right:0;left:0;height:.8vh;background:#ffffff25}
-#tvFloorFollowSlide .ff-progress span{display:block;height:100%;background:#ffe3ae;transform-origin:right;transform:scaleX(1)}
+#tvFloorFollowSlide .ff-footer{display:flex;align-items:center;justify-content:center;gap:1.8vw;min-height:0;border-top:1px solid #ffffff26;padding-top:1.25vh;font-size:min(3.35vh,2.2vw);font-weight:800}
+#tvFloorFollowSlide .ff-timer{--remaining:100%;width:10.1vh;height:10.1vh;flex:none;border-radius:50%;background:conic-gradient(#ffe0a4 var(--remaining),#ffffff26 0);padding:.5vh;box-sizing:border-box;display:grid;place-items:center}
+#tvFloorFollowSlide .ff-timer-inner{width:100%;height:100%;border-radius:50%;background:#fff;color:#7e1f3e;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#tvFloorFollowSlide .ff-timer strong{font-size:4.45vh;font-variant-numeric:tabular-nums}
+#tvFloorFollowSlide .ff-timer small{font-size:1.7vh;margin-top:.32vh}
+#tvFloorFollowSlide .ff-progress{position:absolute;bottom:0;right:0;left:0;height:.75vh;background:#ffffff20}
+#tvFloorFollowSlide .ff-progress span{display:block;height:100%;background:#ffe0a4;transform-origin:right;transform:scaleX(1)}
 
 
   /* ===== شاشة العرض الموحدة لـ 12 عيادة ===== */
@@ -10626,15 +10627,15 @@ function redirectLegacyQueueFollow(){
     <div class="ff-main">
       <img class="ff-qr" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAhAAAAIQAQAAAAD4e2okAAACEElEQVR4nO3cwY7DIAxFUTzK//8ys6gCzwTYNK5A3EgzbQg6go0FroPl9O3197UAAQEBAQEBAQEBAQEBAQEBMbmu+4u55pwsZWnL3T6vjQICAmIH4qpfa+bTOh3HfdaYCAQERDhx6c0nBtSYUFcZVlrbPqtMBAICIpy4Rg80PuRkEjECRgEBAbEDMYwXmr/wuYyAUUBAQOxAuHiRm+9ZVhXt56ujgICA2IGQeOFXEFayF/WvnwldYyIQEBDhhM3qwTU6jPutMREICIhwQuoveusHzXrePXLzG8kaE4GAgAgn3H4ku33H/UuqXrWlrjfWmAgEBEQ44fYjWs+pFRdZ4sfnqVZkrDERCAiIcMLais3R/TPnSbyAgDiMaN4f8fHAV3am0p6SrkXWmAgEBEQ40a2/uFcSvgZc9yFG/gIC4jyiW9/5zFh8WnX9Qf4CAuI4wr2f6jMT+l/fO2sjyRoTgYCACCdM85lt7sLvQJJ7xn4EAuI4oqwvdDVRWzQy9M7MeWkUEBAQOxDD87VSyXn6Sgz/9KVRQEBA7EBMztdqz+TzPdiPQEAcR0zP10rlvlcZzvoCAuIwYnheju5H6tV7S3WNiUBAQIQTk/P4TH49rRf5TgiIY4nh+Vr3veY2a17j5VFAQEDsQEzO13qe4dmvx1hjIhAQEOHE9Hytn40CAgICAgICAgICAgICAgICYnz9A1oAejxs6N0xAAAAAElFTkSuQmCC" alt="امسح الكود لفتح صفحة متابعة الأدوار">
       <div class="ff-copy">
-        <h2>دورك معاك<span>على موبايلك</span></h2>
-        <p>امسح الكود بكاميرا هاتفك</p>
-        <p class="ff-sub">وتابع رقم الكشف لحظة بلحظة</p>
+        <h2>تابع دورك<span>من هاتفك</span></h2>
+        <p class="ff-note">لمتابعة رقم الكشف مباشرة</p>
+        <p>امسح الرمز بكاميرا هاتفك</p>
         <div class="ff-or">أو</div>
-        <p>اكتب في متصفح هاتفك</p>
+        <p>اكتب في متصفحك</p>
         <div class="ff-address"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 6 6"/></svg><span>queue.islah.me</span></div>
       </div>
     </div>
-    <div class="ff-footer"><span>العودة لعرض العيادات خلال</span><div class="ff-timer"><div class="ff-timer-inner"><strong id="ffSeconds">١٥</strong><small>ثانية</small></div></div></div>
+    <div class="ff-footer"><span>عرض العيادات خلال</span><div class="ff-timer"><div class="ff-timer-inner"><strong id="ffSeconds">١٥</strong><small>ثانية</small></div></div></div>
     <div class="ff-progress" aria-hidden="true"><span></span></div>
   </aside>
   <button id="fsBtn" class="fixed bottom-4 left-4 bg-white/80 text-slate-600 text-xs px-3 py-2 rounded-lg shadow">ملء الشاشة</button>
@@ -14606,6 +14607,7 @@ function stopFloorQrCycle(){
   floorQrTimer = null;
   floorQrRoute = "";
   $("#tvFloorFollowSlide").hidden = true;
+  document.querySelectorAll("#view-tv .scan-legend b").forEach(b=>b.hidden=true);
 }
 function startFloorQrCycle(routeName){
   if(floorQrTimer !== null) return;
@@ -14615,23 +14617,32 @@ function startFloorQrCycle(routeName){
   setTvDisplayMode("third"); show("tv"); startClock();
   renderBookingStatus(); scheduleTvTextFit();
   const slide = $("#tvFloorFollowSlide");
+  const badge = document.querySelector("#view-tv .scan-legend b");
+  const nextPhaseLabel = phase => phase === "ground" ? "الدور الأرضي" : phase === "qr" ? "كود المتابعة" : "الدور الثالث";
   let until = performance.now() + 15000;
   const updateCountdown = (now)=>{
     const remaining = Math.max(0, Math.min(15000, until-now));
     $("#ffSeconds").textContent = ar(Math.ceil(remaining/1000));
     slide.querySelector(".ff-timer").style.setProperty("--remaining", (remaining/15000*100)+"%");
     slide.querySelector(".ff-progress span").style.transform = "scaleX("+(remaining/15000)+")";
+    if(badge && slide.hidden){
+      badge.hidden = false;
+      badge.textContent = "عرض " + nextPhaseLabel(phases[(index + 1) % phases.length]) + " بعد " + ar(Math.ceil(remaining/1000)) + " ث";
+    }else if(badge){
+      badge.hidden = true;
+    }
   };
+  updateCountdown(performance.now());
   floorQrTimer = setInterval(()=>{
     if(location.hash !== routeName){ stopFloorQrCycle(); return; }
     const now = performance.now();
-    if(now < until){ if(!slide.hidden) updateCountdown(now); return; }
+    if(now < until){ updateCountdown(now); return; }
     until = now + 15000;
     index = (index + 1) % phases.length;
     const phase = phases[index];
     if(phase === "qr"){
-      updateCountdown(now);
       slide.hidden = false;
+      updateCountdown(now);
       return;
     }
     setTvDisplayMode(phase);
@@ -14639,6 +14650,7 @@ function startFloorQrCycle(routeName){
     renderBookingStatus();
     slide.hidden = true;
     scheduleTvTextFit();
+    updateCountdown(now);
   }, 100);
 }
 function route(){
