@@ -9301,6 +9301,8 @@ function redirectLegacyQueueFollow(){
         </summary>
         <div class="portal-tv-options" role="menu" aria-label="اختيار شاشة العرض">
           <a href="#/tv-scan-cycle" class="portal-tv-option" role="menuitem"><strong>العيادات ومسح الكود</strong><small>١٥ ثانية لكل شاشة</small></a>
+          <a href="#/tv-third-qr" class="portal-tv-option" role="menuitem"><strong>الدور الثالث ومسح الكود</strong><small>٨ عيادات ثم QR — ١٥ ثانية لكل شاشة</small></a>
+          <a href="#/tv-floors-qr" class="portal-tv-option" role="menuitem"><strong>الدور الثالث والأرضي ومسح الكود</strong><small>٨ ثم ٤ عيادات ثم QR — ١٥ ثانية لكل شاشة</small></a>
           <a href="#/tv" class="portal-tv-option" role="menuitem"><strong>عرض جميع العيادات</strong><small>12 عيادة</small></a>
           <a href="#/tv-slideshow" class="portal-tv-option" role="menuitem"><strong>العرض المتتابع للعيادات</strong><small>٣ صفحات — كل ١٠ ثوانٍ</small></a>
           <a href="#/tv-third-slideshow" class="portal-tv-option" role="menuitem"><strong>العرض المتتابع لعيادات الدور الثالث</strong><small>٤ + ٤ عيادات — كل ١٠ ثوانٍ</small></a>
@@ -14555,8 +14557,41 @@ function startScanCycle(){
   paint();tick();
   scanCycleTimer = setInterval(tick,250);
 }
+let floorQrTimer = null;
+let floorQrRoute = "";
+function stopFloorQrCycle(){
+  if(floorQrTimer === null) return;
+  clearInterval(floorQrTimer);
+  floorQrTimer = null;
+  floorQrRoute = "";
+  $("#tvPublicFollowSlide").hidden = true;
+}
+function startFloorQrCycle(routeName){
+  if(floorQrTimer !== null) return;
+  floorQrRoute = routeName;
+  const phases = routeName === "#/tv-third-qr" ? ["third", "qr"] : ["third", "ground", "qr"];
+  let index = 0;
+  setTvDisplayMode("third"); show("tv"); startClock();
+  renderBookingStatus(); scheduleTvTextFit();
+  floorQrTimer = setInterval(()=>{
+    if(location.hash !== routeName){ stopFloorQrCycle(); return; }
+    index = (index + 1) % phases.length;
+    const phase = phases[index];
+    const slide = $("#tvPublicFollowSlide");
+    if(phase === "qr"){
+      slide.hidden = false;
+      return;
+    }
+    setTvDisplayMode(phase);
+    if(Object.keys(receptionClinicsData).length) renderTvDashboardFromClinics(receptionClinicsData, false);
+    renderBookingStatus();
+    slide.hidden = true;
+    scheduleTvTextFit();
+  }, 15000);
+}
 function route(){
   if(redirectLegacyQueueFollow()) return;
+  if(location.hash !== floorQrRoute) stopFloorQrCycle();
   if(location.hash !== "#/tv-scan-cycle") stopScanCycle();
   if(!ensureAuthScope()) return;
   if(AUTH_SCOPE === "reception" && receptionManagerEntry() === "password"){
@@ -14586,6 +14621,7 @@ function route(){
   else if(h === "home")      { show("home"); }
   else if(h === "tv")   { setTvDisplayMode("all"); show("tv"); startClock(); }
   else if(h === "tv-scan-cycle"){startScanCycle();}
+  else if(h === "tv-third-qr" || h === "tv-floors-qr"){startFloorQrCycle(location.hash);}
   else if(h === "tv-slideshow") { setTvDisplayMode("slideshow"); show("tv"); startClock(); }
   else if(h === "tv-individual") { location.replace("#/tv"); return; }
   else if(h === "tv-third-slideshow") { setTvDisplayMode("third-slideshow"); show("tv"); startClock(); }
@@ -19598,7 +19634,7 @@ async function handleNursingAuthStateChanged(user){
     sessionStorage.removeItem(SETUP_KEY);
     setupData = null;
     const currentView = (location.hash || "#/home").replace("#/","");
-    if(!["nurse-individual","mobile","mobile-third","mobile-ground","home","nurse","setup","nursing-control","tv","tv-scan-cycle","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","reception","patient","clinics-manager","nursing-manager","staff-manager-login","staff-manager","admin-login","admin"].includes(currentView)){
+    if(!["nurse-individual","mobile","mobile-third","mobile-ground","home","nurse","setup","nursing-control","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","reception","patient","clinics-manager","nursing-manager","staff-manager-login","staff-manager","admin-login","admin"].includes(currentView)){
       location.hash = "#/home";
     }
     route();
@@ -19620,7 +19656,7 @@ async function handleNursingAuthStateChanged(user){
 
   if(isAdminUser(user)){
     const currentView = (location.hash || "#/home").replace("#/", "");
-    if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","patient","admin","admin-login","setup","nurse"].includes(currentView)) location.hash = "#/admin";
+    if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","patient","admin","admin-login","setup","nurse"].includes(currentView)) location.hash = "#/admin";
     syncAdminRoomControls();
     route();
     return;
@@ -19630,7 +19666,7 @@ async function handleNursingAuthStateChanged(user){
     stopAdminAuditListener();
     stopAdminPresenceListener();
     const currentView = (location.hash || "#/home").replace("#/", "");
-    if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","patient","staff-manager","staff-manager-login"].includes(currentView)) location.hash = AUTH_SCOPE === "nursing-manager" ? "#/nursing-manager" : "#/clinics-manager";
+    if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","patient","staff-manager","staff-manager-login"].includes(currentView)) location.hash = AUTH_SCOPE === "nursing-manager" ? "#/nursing-manager" : "#/clinics-manager";
     route();
     return;
   }
@@ -19639,13 +19675,13 @@ async function handleNursingAuthStateChanged(user){
     stopAdminAuditListener();
     stopAdminPresenceListener();
     const currentView = (location.hash || "#/home").replace("#/", "");
-    if(!["mobile","mobile-third","mobile-ground","home", "tv", "tv-scan-cycle", "tv-slideshow", "tv-individual", "tv-third", "tv-third-slideshow", "tv-ground", "qr", "patient"].includes(currentView)) location.hash = "#/reception";
+    if(!["mobile","mobile-third","mobile-ground","home", "tv", "tv-scan-cycle", "tv-third-qr", "tv-floors-qr", "tv-slideshow", "tv-individual", "tv-third", "tv-third-slideshow", "tv-ground", "qr", "patient"].includes(currentView)) location.hash = "#/reception";
     route();
     return;
   }
 
   const currentView = (location.hash || "#/home").replace("#/","");
-  if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","reception","patient"].includes(currentView)){
+  if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","reception","patient"].includes(currentView)){
     if(!isSharedNurseUser(user)){
       const authorizedRoom = authorizedRoomForUser(user);
       if(!authorizedRoom){
