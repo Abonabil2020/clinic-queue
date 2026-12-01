@@ -16,7 +16,7 @@
 <link rel="preload" href="./fonts/RB-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <script>
 function redirectLegacyQueueFollow(){
-  if(!["#/mobile", "#/mobile-third", "#/mobile-ground"].includes(location.hash)) return false;
+  if(!["#/mobile", "#/mobile-third", "#/mobile-ground", "#/qr"].includes(location.hash)) return false;
   location.replace("https://queue.islah.me/");
   return true;
 }
@@ -43,16 +43,13 @@ function redirectLegacyQueueFollow(){
 </script>
 <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="dns-prefetch" href="//cdn.tailwindcss.com">
 <link rel="dns-prefetch" href="//www.gstatic.com">
-<link rel="dns-prefetch" href="//cdnjs.cloudflare.com">
 
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <style>
   /* ===== خط RB — الملفات الفعلية داخل مجلد fonts بجوار index.html ===== */
@@ -690,10 +687,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
   .reception-missed-chip[data-turn-status="recalling"] .reception-missed-number{ background:linear-gradient(145deg,#e5f5ff,#cdeeff); color:#0369a1; }
   .reception-missed-chip[data-turn-status="recalling"] .reception-missed-state{ color:#075985; }
   .reception-missed-empty{ padding:10px; border:1px dashed rgba(231,71,77,.22); border-radius:12px; background:rgba(255,255,255,.65); color:#9a5a5a; font-size:12px; text-align:center; }
-  .reception-qr-wrap{ margin-top:12px; padding-top:12px; border-top:1px solid #e2e8f0; text-align:center; }
-  #qrBox canvas,#qrBox img{ margin:auto; max-width:150px; height:auto !important; }
-  .reception-actions{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
-  .reception-action-btn{ padding:10px 8px; border-radius:10px; font-size:11px; font-weight:700; text-align:center; }
   .reception-empty{ grid-column:1/-1; padding:40px 20px; text-align:center; color:#94a3b8; background:#fff; border:1px dashed #cbd5e1; border-radius:16px; }
   @media (max-width:1250px){ .reception-floor-clinic-grid{ grid-template-columns:repeat(3,minmax(0,1fr)); } }
   @media (max-width:1000px){ .reception-floor-clinic-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); } .reception-toolbar{ grid-template-columns:1fr; } .reception-filter-group{ justify-content:flex-start; } .reception-updates-list{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
@@ -2203,11 +2196,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     box-shadow:0 12px 28px rgba(15,23,42,.10);
   }
 
-  .portal-shortcut.qr-shortcut{
-    --shortcut-accent:#7c3aed;
-    --shortcut-soft:#f3e8ff;
-    border-color:rgba(196,181,253,.72);
-  }
 
   .portal-shortcut.tv-shortcut{
     --shortcut-accent:#0f766e;
@@ -2744,390 +2732,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
   }
 
 
-  /* ===== شاشة QR المجمعة لمتابعة أدوار العيادات ===== */
-  #view-qr{
-    min-height:100vh;
-    background:
-      linear-gradient(135deg,rgba(255,255,255,.985),rgba(244,247,250,.985)),
-      radial-gradient(circle at 10% 10%,rgba(243,81,76,.07),transparent 26%);
-  }
-
-  .qr-display-shell{
-    min-height:100vh;
-    display:grid;
-    grid-template-rows:auto minmax(0,1fr) auto;
-  }
-
-  .qr-display-header{
-    min-height:88px;
-    display:grid;
-    grid-template-columns:1fr 1.55fr 1fr;
-    align-items:center;
-    gap:18px;
-    padding:10px 26px;
-    background:rgba(255,255,255,.98);
-    border-bottom:1px solid #e2e8f0;
-    box-shadow:0 4px 18px rgba(15,23,42,.055);
-  }
-
-  .qr-display-logo{
-    display:flex;
-    align-items:center;
-    justify-content:flex-start;
-  }
-
-  .qr-display-logo img{
-    width:auto;
-    height:64px;
-    max-width:300px;
-    object-fit:contain;
-  }
-
-  .qr-display-title{text-align:center}
-
-  .qr-display-title h1{
-    color:#0f172a;
-    font-size:clamp(24px,2.05vw,40px);
-    line-height:1.15;
-    font-weight:700;
-  }
-
-  .qr-display-title p{
-    margin-top:5px;
-    color:#64748b;
-    font-size:clamp(11px,.88vw,17px);
-    line-height:1.4;
-    font-weight:700;
-  }
-
-  .qr-display-hint{
-    text-align:left;
-    color:#475569;
-    font-size:clamp(10px,.82vw,15px);
-    line-height:1.5;
-    font-weight:700;
-  }
-
-  .qr-display-hint strong{
-    display:block;
-    color:#f3514c;
-    font-size:clamp(15px,1.05vw,21px);
-  }
-
-  .qr-display-body{
-    min-height:0;
-    padding:10px 16px;
-    display:grid;
-    grid-template-rows:minmax(0,2fr) minmax(0,1fr);
-    gap:10px;
-  }
-
-  .qr-floor-section{
-    min-height:0;
-    display:grid;
-    grid-template-rows:auto minmax(0,1fr);
-    gap:7px;
-  }
-
-  .qr-floor-heading{
-    min-height:34px;
-    display:flex;
-    align-items:center;
-    gap:12px;
-  }
-
-  .qr-floor-heading::before,
-  .qr-floor-heading::after{
-    content:"";
-    height:1px;
-    flex:1;
-    background:#d9e0e8;
-  }
-
-  .qr-floor-title{
-    min-width:230px;
-    padding:6px 22px;
-    border-radius:999px;
-    text-align:center;
-    color:#fff;
-    font-size:clamp(14px,1.15vw,22px);
-    line-height:1.2;
-    font-weight:700;
-    background:linear-gradient(135deg,#8d2345,#b53a5d);
-    box-shadow:0 4px 12px rgba(141,35,69,.18);
-  }
-
-  .qr-floor-section.ground .qr-floor-title{
-    background:linear-gradient(135deg,#475569,#64748b);
-    box-shadow:0 4px 12px rgba(71,85,105,.16);
-  }
-
-  .qr-floor-grid{
-    min-height:0;
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:8px;
-  }
-
-  .qr-floor-section.third .qr-floor-grid{
-    grid-template-rows:repeat(2,minmax(0,1fr));
-  }
-
-  .qr-floor-section.ground .qr-floor-grid{
-    grid-template-rows:minmax(0,1fr);
-  }
-
-  .qr-clinic-card{
-    min-width:0;
-    min-height:0;
-    display:grid;
-    grid-template-columns:minmax(150px,44%) minmax(0,1fr);
-    align-items:center;
-    gap:9px;
-    padding:8px;
-    border:1px solid #dde4ec;
-    border-radius:15px;
-    background:#fff;
-    box-shadow:0 5px 15px rgba(15,23,42,.055);
-    overflow:hidden;
-    direction:ltr;
-  }
-
-  .qr-code-box{
-    width:clamp(165px,10.5vw,250px);
-    max-width:100%;
-    aspect-ratio:1/1;
-    margin:auto;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    padding:8px;
-    border:1px solid #d8e0e8;
-    border-radius:12px;
-    background:#fff;
-    box-shadow:0 2px 7px rgba(15,23,42,.045);
-  }
-
-  .qr-code-box canvas,
-  .qr-code-box img{
-    display:block;
-    width:100% !important;
-    height:100% !important;
-    max-width:100%;
-    max-height:100%;
-    object-fit:contain;
-  }
-
-  .qr-clinic-info{
-    min-width:0;
-    direction:rtl;
-    text-align:right;
-  }
-
-  .qr-room-number{
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    min-height:31px;
-    padding:4px 10px;
-    border-radius:9px;
-    background:#fff1f2;
-    color:#be123c;
-    font-size:clamp(12px,.9vw,17px);
-    font-weight:700;
-  }
-
-  .ground .qr-room-number{
-    background:#f1f5f9;
-    color:#475569;
-  }
-
-  .qr-clinic-name{
-    margin-top:7px;
-    color:#0f172a;
-    font-size:clamp(14px,1.05vw,20px);
-    line-height:1.28;
-    font-weight:700;
-    display:-webkit-box;
-    -webkit-line-clamp:2;
-    -webkit-box-orient:vertical;
-    overflow:hidden;
-  }
-
-  .qr-doctor-name{
-    margin-top:6px;
-    color:#334155;
-    font-size:clamp(12px,.9vw,17px);
-    line-height:1.3;
-    font-weight:700;
-    display:-webkit-box;
-    -webkit-line-clamp:2;
-    -webkit-box-orient:vertical;
-    overflow:hidden;
-  }
-
-  .qr-scan-label{
-    margin-top:8px;
-    display:inline-flex;
-    align-items:center;
-    gap:5px;
-    color:#64748b;
-    font-size:clamp(10px,.72vw,13px);
-    line-height:1.35;
-    font-weight:700;
-  }
-
-  .qr-scan-label::before{
-    content:"";
-    width:7px;
-    height:7px;
-    flex:0 0 auto;
-    border-radius:50%;
-    background:#16a34a;
-  }
-
-  .qr-display-footer{
-    min-height:43px;
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    padding:6px 16px;
-    background:#fff;
-    border-top:1px solid #e2e8f0;
-    color:#475569;
-    font-size:clamp(11px,.82vw,16px);
-    font-weight:700;
-  }
-
-  .qr-display-footer strong{color:#f3514c}
-
-  @media (min-width:901px){
-    #view-qr{
-      height:100vh;
-      height:100dvh;
-      min-height:0;
-      overflow:hidden;
-    }
-
-    .qr-display-shell{
-      height:100%;
-      min-height:0;
-      grid-template-rows:11% minmax(0,1fr) 5%;
-    }
-
-    .qr-display-header{
-      min-height:0;
-      padding:.65vh 1.35vw;
-      gap:1vw;
-    }
-
-    .qr-display-logo img{
-      height:6.8vh;
-      max-width:20vw;
-    }
-
-    .qr-display-body{
-      min-height:0;
-      padding:.65vh .8vw;
-      gap:.55vh;
-    }
-
-    .qr-floor-section{gap:.45vh}
-    .qr-floor-heading{min-height:3.5vh}
-
-    .qr-floor-title{
-      min-width:12vw;
-      padding:.45vh 1.4vw;
-      font-size:clamp(13px,1.65vh,28px);
-    }
-
-    .qr-floor-grid{gap:.5vh .45vw}
-
-    .qr-clinic-card{
-      padding:.45vh .42vw;
-      gap:.45vw;
-      border-radius:.8vw;
-      grid-template-columns:minmax(0,44%) minmax(0,1fr);
-    }
-
-    .qr-code-box{
-      width:min(18.5vh,10.8vw);
-      min-width:150px;
-      max-width:250px;
-      padding:.34vh;
-      border-radius:.65vw;
-    }
-  }
-
-  @media (max-width:900px){
-    .qr-display-shell{
-      display:block;
-      min-height:100vh;
-    }
-
-    .qr-display-header{
-      grid-template-columns:1fr;
-      gap:6px;
-      padding:12px;
-      text-align:center;
-    }
-
-    .qr-display-logo{justify-content:center}
-    .qr-display-hint{text-align:center}
-
-    .qr-display-body{
-      display:block;
-      padding:10px;
-    }
-
-    .qr-floor-section{
-      display:block;
-      margin-bottom:16px;
-    }
-
-    .qr-floor-heading{margin-bottom:8px}
-    .qr-floor-title{min-width:190px}
-
-    .qr-floor-grid,
-    .qr-floor-section.third .qr-floor-grid,
-    .qr-floor-section.ground .qr-floor-grid{
-      display:grid;
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      grid-template-rows:auto;
-      gap:9px;
-    }
-
-    .qr-clinic-card{
-      grid-template-columns:minmax(145px,42%) minmax(0,1fr);
-    }
-
-    .qr-code-box{width:min(190px,100%)}
-  }
-
-  @media (max-width:560px){
-    .qr-floor-grid,
-    .qr-floor-section.third .qr-floor-grid,
-    .qr-floor-section.ground .qr-floor-grid{
-      grid-template-columns:1fr;
-    }
-
-    .qr-clinic-card{
-      grid-template-columns:140px minmax(0,1fr);
-      padding:8px;
-    }
-
-    .qr-code-box{
-      width:132px;
-      padding:6px;
-    }
-
-    .qr-display-logo img{
-      width:min(260px,78vw);
-      height:auto;
-      max-height:72px;
-    }
-  }
 
 
 
@@ -5609,7 +5213,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
   .reception-shell,
   .admin-shell,
   .staff-admin-shell,
-  .qr-display-shell,
   #view-nurse,
   #view-patient,
   #view-tv .tv-footer{
@@ -5650,7 +5253,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
   .reception-shell::before,
   .admin-shell::before,
   .staff-admin-shell::before,
-  .qr-display-shell::before,
   #view-nurse::before,
   #view-patient::before{
     content:"";
@@ -5697,11 +5299,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     transform:rotate(-6deg) scale(1.17);
   }
 
-  .qr-display-shell::before{
-    right:-18%;
-    bottom:-20%;
-    transform:rotate(-7deg) scale(1.16);
-  }
 
   #view-patient::before{
     left:50%;
@@ -5716,7 +5313,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     .reception-shell::before,
     .admin-shell::before,
     .staff-admin-shell::before,
-    .qr-display-shell::before,
     #view-nurse::before,
     #view-patient::before{
       width:105vw;
@@ -5728,7 +5324,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     .reception-shell::before{ left:-38%; bottom:-16%; }
     .admin-shell::before{ right:-42%; top:32%; }
     .staff-admin-shell::before{ left:-38%; bottom:-15%; }
-    .qr-display-shell::before{ right:-40%; bottom:-14%; }
     #view-patient::before{
       width:118vw;
       bottom:-16%;
@@ -8655,7 +8250,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 }
 
 .scan-legend{display:none}
-:is(#view-tv.tv-twelve,#view-qr.scan-cycle) .scan-legend{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.15em 1.2em;padding:.18em .45em;background:white;border-bottom:1px solid #e4dce1;color:#304056;font-size:clamp(11px,1.52vh,30px);line-height:1.35;font-weight:700;direction:rtl}
+:is(#view-tv.tv-twelve) .scan-legend{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.15em 1.2em;padding:.18em .45em;background:white;border-bottom:1px solid #e4dce1;color:#304056;font-size:clamp(11px,1.52vh,30px);line-height:1.35;font-weight:700;direction:rtl}
 .scan-legend span{display:inline-flex;align-items:center;gap:.35em;white-space:nowrap}
 .scan-legend span::before{content:"";width:.75em;height:.75em;border-radius:50%;background:var(--mark)}
 .scan-legend b:not([hidden]){border-radius:5px;background:#f5e9ee;color:#852345;padding:0 .6em}
@@ -8667,18 +8262,11 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-tv.tv-twelve .toast-live{animation:scanToast 7.5s both}
 @keyframes scanToast{0%,100%{opacity:0;transform:translateY(100%)}5%,94%{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){#view-tv.tv-twelve .toast-live{animation:none}}
-#view-qr.scan-cycle .qr-display-shell{grid-template-rows:auto auto minmax(0,1fr) auto}
-#view-qr.scan-cycle .qr-display-header{background:linear-gradient(110deg,#f8f5f7,#fff 45%,#fbf5f7);border-bottom:1px solid #decbd2}
-#view-qr.scan-cycle .qr-display-title h1,#view-qr.scan-cycle .qr-room-number{color:#84213f}
 @media(orientation:landscape){
  #view-tv#view-tv.tv-twelve:not(.hidden-view){grid-template-rows:clamp(40px,7vh,124px) auto minmax(0,1fr) clamp(42px,6.4vh,130px)!important}
  #view-tv#view-tv.tv-twelve .scan-legend{grid-row:2}
  #view-tv#view-tv.tv-twelve .tv-dashboard{grid-row:3!important}
  #view-tv#view-tv.tv-twelve .tv-footer{grid-row:4!important}
- #view-qr.scan-cycle .qr-display-body{grid-template-rows:minmax(0,2fr) minmax(0,1.08fr)}
- #view-qr.scan-cycle .qr-floor-section{grid-template-rows:auto minmax(0,1fr);min-height:0}
- #view-qr.scan-cycle .qr-clinic-card{container-type:size;min-height:0;min-width:0}
- #view-qr.scan-cycle .qr-code-box{width:min(40cqw,88cqh);height:min(40cqw,88cqh);box-sizing:border-box;min-width:0;max-width:none;padding:clamp(6px,1.1cqw,18px);background:white}
 }
 </style>
 <style>
@@ -9295,21 +8883,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     <nav class="portal-shortcuts" aria-label="روابط المتابعة والعرض">
 <a href="#/mobile" class="portal-shortcut" title="متابعة الأدوار على الجوال"><span class="portal-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4M11 19h2"/></svg></span><span class="portal-shortcut-text"><strong>للعرض على الهاتف المحمول</strong><small>كل العيادات أو الدور الثالث أو الأرضي</small></span><span class="portal-shortcut-arrow" aria-hidden="true">←</span></a>
 
-      <a href="#/qr" class="portal-shortcut qr-shortcut" title="QR متابعة العيادات">
-        <span class="portal-shortcut-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="3" width="6" height="6" rx="1"/>
-            <rect x="15" y="3" width="6" height="6" rx="1"/>
-            <rect x="3" y="15" width="6" height="6" rx="1"/>
-            <path d="M15 15h2v2h-2zM19 15h2v4M15 19h4v2M21 21h.01"/>
-          </svg>
-        </span>
-        <span class="portal-shortcut-text">
-          <strong>Qr لمتابعة العيادة</strong>
-          <small>فتح شاشة أكواد المتابعة</small>
-        </span>
-        <span class="portal-shortcut-arrow" aria-hidden="true">←</span>
-      </a>
 
       <details class="portal-tv-menu">
         <summary class="portal-shortcut tv-shortcut" title="اختيار شاشة عرض متابعة الأدوار">
@@ -10743,47 +10316,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <nav class="mf-bottom-actions" aria-label="التواصل والتعليمات"><a class="mf-social mf-facebook" href="https://www.facebook.com/islahmedicalcomplex" target="_blank" rel="noopener noreferrer" aria-label="فيسبوك: لمتابعة الجدول اليومي وآخر التحديثات"><span class="mf-social-circle" aria-hidden="true">f</span><span>لمتابعة الجدول اليومي<br>وآخر التحديثات</span></a><button type="button" id="mf-help-open"><span aria-hidden="true">ⓘ</span> التعليمات</button><a class="mf-social mf-whatsapp" href="https://wa.me/201000620720" target="_blank" rel="noopener noreferrer" aria-label="واتساب المجمع للاستفسارات"><span class="mf-social-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-11.5 7.2L4 20l1.3-4.5A8 8 0 1 1 20 11.5Z"/><path d="M9 7.5c-.8 1.3.4 4 2.1 5.5 1.3 1.1 3.2 1.9 4.2.9l.5-1.1-2.2-1-1 .8c-1.1-.6-1.9-1.4-2.4-2.4l.7-1-1-2Z"/></svg></span><span>للاستفسارات</span></a></nav>
 <dialog id="mf-help-dialog" aria-labelledby="mf-help-title"><div class="mf-dialog-top"><h2 id="mf-help-title">تعليمات متابعة الدور</h2><button type="button" id="mf-help-close" aria-label="إغلاق التعليمات" autofocus>×</button></div><ol><li><strong>قبل دورك بحالتين:</strong> تواجد أمام العيادة.</li><li><strong>فاتك دورك؟</strong> يرجى إبلاغنا بوصولك.</li><li><strong>بعد تسجيل حضورك:</strong> تنتظر دخول حالتين، ثم تدخل.</li></ol></dialog>
 </section>
-<section id="view-qr" class="hidden-view">
-  <div class="qr-display-shell">
-    <header class="qr-display-header">
-      <div class="qr-display-logo">
-        <img src="logo.png" alt="مجمع الإصلاح الطبي" onerror="this.style.display='none'">
-      </div>
-
-      <div class="qr-display-title">
-        <h1>تابع دورك من هاتفك</h1>
-        <p>اختر عيادتك وامسح رمز QR لمتابعة رقم الدور مباشرة</p>
-      </div>
-
-      <div class="qr-display-hint">
-        <strong>امسح الكود</strong>
-        أو التقط صورة للشاشة للرجوع إليه
-      </div>
-    </header>
-
-    <div class="scan-legend" aria-label="دلالات الألوان"><span style="--mark:#136346">تعمل الآن</span><span style="--mark:#705091">انتظار بدء الكشف</span><span style="--mark:#ab7609">استراحة</span><span style="--mark:#a42e48">انتهت العيادة</span><span style="--mark:#12658b">استدعاء</span><span style="--mark:#475971">انتظار التشغيل</span><b hidden></b></div>
-  <main class="qr-display-body">
-      <section class="qr-floor-section third">
-        <div class="qr-floor-heading">
-          <h2 class="qr-floor-title">عيادات الدور الثالث</h2>
-        </div>
-        <div id="qrThirdFloorGrid" class="qr-floor-grid"></div>
-      </section>
-
-      <section class="qr-floor-section ground">
-        <div class="qr-floor-heading">
-          <h2 class="qr-floor-title">عيادات الدور الأرضي</h2>
-        </div>
-        <div id="qrGroundFloorGrid" class="qr-floor-grid"></div>
-      </section>
-    </main>
-
-    <footer class="qr-display-footer">
-      <strong>امسح QR عيادتك</strong>
-      <span>وتابع رقم دورك مباشرة من هاتفك</span>
-    </footer>
-  </div>
-</section>
 
 <!-- ============================================================
      5) شاشة الاستقبال
@@ -10958,16 +10490,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
             <div id="rcContinuationList" class="reception-missed-list"></div>
           </section>
 
-          <div class="reception-qr-wrap">
-            <p class="font-bold text-sm text-slate-800">كود المريض (QR)</p>
-            <p class="text-[11px] text-slate-500 mt-1 mb-2">خاص بالعيادة المختارة لمتابعة الدور من الموبايل</p>
-            <div id="qrBox" class="flex justify-center"></div>
-            <p id="qrLink" class="text-[9px] text-slate-400 mt-2 break-all"></p>
-            <div class="reception-actions">
-              <a id="rcOpenPatient" href="#" target="_blank" class="reception-action-btn bg-sky-600 text-white">فتح صفحة المريض</a>
-              <button id="rcCopyPatient" type="button" class="reception-action-btn bg-slate-100 text-slate-700">نسخ الرابط</button>
-            </div>
-          </div>
         </div>
       </dialog>
   </div>
@@ -11739,7 +11261,6 @@ function pageTitleForView(viewName){
     setup:"إعداد العيادة",
     nurse:"التمريض",
     tv:"شاشة الأدوار",
-    qr:"QR العيادات",
     reception:"الاستعلامات",
     patient:"متابعة الدور",
     "reception-login":"الاستعلامات",
@@ -12816,110 +12337,6 @@ function receptionStatusInfo(data){
   return { key:"idle", label:"في انتظار التشغيل", dot:"bg-slate-400" };
 }
 
-function receptionPatientUrl(roomId){
-  const url = new URL(location.href);
-  url.searchParams.set("room", roomId);
-  url.hash = "#/patient";
-  return url.toString();
-}
-
-function drawQR(roomId = receptionSelectedRoom){
-  const box = $("#qrBox");
-  if(!box || typeof QRCode === "undefined") return;
-  const url = receptionPatientUrl(roomId);
-  box.innerHTML = "";
-  $("#qrLink").textContent = url;
-  $("#rcOpenPatient").href = url;
-  new QRCode(box, { text:url, width:150, height:150, colorDark:"#0f4c6c", colorLight:"#ffffff" });
-}
-
-let qrDisplaySignature = "";
-
-function qrDisplayData(){
-  return ROOM_OPTIONS.map(room=>{
-    const data = receptionDataForRoom(room);
-    return {
-      room,
-      data,
-      clinicName:String(data.clinicName || data.specialty || room.place || "").trim(),
-      doctorName:doctorDisplayFromData(data)
-    };
-  });
-}
-
-function renderQrDashboard(){
-  const thirdGrid = $("#qrThirdFloorGrid");
-  const groundGrid = $("#qrGroundFloorGrid");
-  if(!thirdGrid || !groundGrid || typeof QRCode === "undefined") return;
-
-  const rows = qrDisplayData();
-  const signature = JSON.stringify(rows.map(item=>[
-    item.room.id,
-    item.room.floor,
-    item.clinicName,
-    item.doctorName
-  ]));
-
-  const thirdCount = rows.filter(item=>item.room.floor === "third").length;
-  const groundCount = rows.filter(item=>item.room.floor === "ground").length;
-
-  if(
-    signature === qrDisplaySignature &&
-    thirdGrid.children.length === thirdCount &&
-    groundGrid.children.length === groundCount
-  ) return;
-
-  qrDisplaySignature = signature;
-  thirdGrid.innerHTML = "";
-  groundGrid.innerHTML = "";
-
-  rows.forEach(item=>{
-    const targetGrid = item.room.floor === "ground" ? groundGrid : thirdGrid;
-
-    const card = document.createElement("article");
-    card.className = "qr-clinic-card";
-
-    const qrBox = document.createElement("div");
-    qrBox.className = "qr-code-box";
-    qrBox.setAttribute("aria-label", "QR متابعة حجرة " + item.room.id);
-
-    const info = document.createElement("div");
-    info.className = "qr-clinic-info";
-
-    const roomNumber = document.createElement("div");
-    roomNumber.className = "qr-room-number num";
-    roomNumber.textContent = "حجرة " + item.room.id;
-
-    const clinicName = document.createElement("div");
-    clinicName.className = "qr-clinic-name";
-    clinicName.textContent = item.clinicName || item.room.place;
-
-    const doctorName = document.createElement("div");
-    doctorName.className = "qr-doctor-name";
-    doctorName.textContent =
-      item.doctorName && item.doctorName !== "لا يوجد طبيب مسجل"
-        ? item.doctorName
-        : "الطبيب غير محدد";
-
-    const scanLabel = document.createElement("div");
-    scanLabel.className = "qr-scan-label";
-    scanLabel.textContent = "امسح الكود لمتابعة الدور";
-
-    info.append(roomNumber,clinicName,doctorName,scanLabel);
-    card.append(qrBox,info);
-    targetGrid.appendChild(card);
-
-    const url = receptionPatientUrl(item.room.id);
-    new QRCode(qrBox,{
-      text:url,
-      width:300,
-      height:300,
-      colorDark:"#111827",
-      colorLight:"#ffffff",
-      correctLevel:QRCode.CorrectLevel.M
-    });
-  });
-}
 
 function receptionPendingContinuation(data){
   return Object.entries(data.continuationTurns || {})
@@ -13005,7 +12422,6 @@ function renderReceptionDetail(){
 
   $("#rcBookingStatus").dataset.bookingRoom = room.id;
   renderBookingStatus();
-  drawQR(room.id);
   window.officialCounts?.render();
 }
 
@@ -14376,7 +13792,6 @@ function handleAllClinicsSnapshot(snapshot){
 
   if(!$("#view-reception").classList.contains("hidden-view")) renderReceptionDashboard();
   if(!$("#view-admin").classList.contains("hidden-view")) renderAdminDashboard();
-  if(!$("#view-qr").classList.contains("hidden-view")) renderQrDashboard();
 }
 
 function startAllClinicsListener(){
@@ -14392,7 +13807,7 @@ function stopAllClinicsListener(){
 }
 
 function syncAllClinicsListenerForView(viewName){
-  if(["mobile","tv","reception","admin","qr"].includes(viewName)){
+  if(["mobile","tv","reception","admin"].includes(viewName)){
     startAllClinicsListener();
   }else{
     stopAllClinicsListener();
@@ -14469,7 +13884,7 @@ function isAdminUser(user = auth.currentUser){
 }
 
 const VIEWS = [
-  "mobile","home","login","nurse-individual","setup","nurse","tv","qr","reception","patient","reception-login",
+  "mobile","home","login","nurse-individual","setup","nurse","tv","reception","patient","reception-login",
   "staff-manager-login","staff-manager","admin-login","admin"
 ];
 const SETUP_KEY = (AUTH_SCOPE === "nurse-individual" ? "islahIndividualQueueSetup:" : "islahQueueSetup:") + DISPLAY_SLOT_ID;
@@ -14661,7 +14076,6 @@ function stopScanCycle(){
   if(scanCycleTimer === null) return;
   clearInterval(scanCycleTimer);
   scanCycleTimer = null;
-  $("#view-qr").classList.remove("scan-cycle");
   $("#tvPublicFollowSlide").hidden = true;
   document.querySelectorAll(".scan-legend b").forEach(b=>b.hidden=true);
 }
@@ -14805,7 +14219,6 @@ function route(){
   else if(h === "tv-third-slideshow") { setTvDisplayMode("third-slideshow"); show("tv"); startClock(); }
   else if(h === "tv-third") { setTvDisplayMode("third"); show("tv"); startClock(); }
   else if(h === "tv-ground") { setTvDisplayMode("ground"); show("tv"); startClock(); }
-  else if(h === "qr")   { show("qr"); renderQrDashboard(); }
   else if(h === "admin-login"){
     if(isAdminUser()){ show("admin"); renderAdminDashboard(); }
     else show("admin-login");
@@ -19812,7 +19225,7 @@ async function handleNursingAuthStateChanged(user){
     sessionStorage.removeItem(SETUP_KEY);
     setupData = null;
     const currentView = (location.hash || "#/home").replace("#/","");
-    if(!["nurse-individual","mobile","mobile-third","mobile-ground","home","nurse","setup","nursing-control","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","reception","patient","clinics-manager","nursing-manager","staff-manager-login","staff-manager","admin-login","admin"].includes(currentView)){
+    if(!["nurse-individual","mobile","mobile-third","mobile-ground","home","nurse","setup","nursing-control","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","reception","patient","clinics-manager","nursing-manager","staff-manager-login","staff-manager","admin-login","admin"].includes(currentView)){
       location.hash = "#/home";
     }
     route();
@@ -19834,7 +19247,7 @@ async function handleNursingAuthStateChanged(user){
 
   if(isAdminUser(user)){
     const currentView = (location.hash || "#/home").replace("#/", "");
-    if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","patient","admin","admin-login","setup","nurse"].includes(currentView)) location.hash = "#/admin";
+    if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","patient","admin","admin-login","setup","nurse"].includes(currentView)) location.hash = "#/admin";
     syncAdminRoomControls();
     route();
     return;
@@ -19844,7 +19257,7 @@ async function handleNursingAuthStateChanged(user){
     stopAdminAuditListener();
     stopAdminPresenceListener();
     const currentView = (location.hash || "#/home").replace("#/", "");
-    if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","patient","staff-manager","staff-manager-login"].includes(currentView)) location.hash = AUTH_SCOPE === "nursing-manager" ? "#/nursing-manager" : "#/clinics-manager";
+    if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","patient","staff-manager","staff-manager-login"].includes(currentView)) location.hash = AUTH_SCOPE === "nursing-manager" ? "#/nursing-manager" : "#/clinics-manager";
     route();
     return;
   }
@@ -19853,13 +19266,13 @@ async function handleNursingAuthStateChanged(user){
     stopAdminAuditListener();
     stopAdminPresenceListener();
     const currentView = (location.hash || "#/home").replace("#/", "");
-    if(!["mobile","mobile-third","mobile-ground","home", "tv", "tv-scan-cycle", "tv-third-qr", "tv-floors-qr", "tv-ground-qr", "tv-slideshow", "tv-individual", "tv-third", "tv-third-slideshow", "tv-ground", "qr", "patient"].includes(currentView)) location.hash = "#/reception";
+    if(!["mobile","mobile-third","mobile-ground","home", "tv", "tv-scan-cycle", "tv-third-qr", "tv-floors-qr", "tv-ground-qr", "tv-slideshow", "tv-individual", "tv-third", "tv-third-slideshow", "tv-ground", "patient"].includes(currentView)) location.hash = "#/reception";
     route();
     return;
   }
 
   const currentView = (location.hash || "#/home").replace("#/","");
-  if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","qr","reception","patient"].includes(currentView)){
+  if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","reception","patient"].includes(currentView)){
     if(!isSharedNurseUser(user)){
       const authorizedRoom = authorizedRoomForUser(user);
       if(!authorizedRoom){
@@ -19963,18 +19376,6 @@ $("#receptionDetail")?.addEventListener("click", e=>{
   if(e.target === e.currentTarget) e.currentTarget.close();
 });
 
-$("#rcCopyPatient")?.addEventListener("click", async ()=>{
-  const url = receptionPatientUrl(receptionSelectedRoom);
-  try{
-    await navigator.clipboard.writeText(url);
-    const btn = $("#rcCopyPatient");
-    const old = btn.textContent;
-    btn.textContent = "تم النسخ ✓";
-    setTimeout(()=>btn.textContent = old, 1200);
-  }catch(e){
-    prompt("انسخ رابط المريض:", url);
-  }
-});
 
 
 ["#nurseBookingStatus", "#ptBookingStatus"].forEach(selector=>{
