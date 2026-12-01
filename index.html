@@ -7856,165 +7856,12 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 </style>
 
 <style id="mobile-follow-styles">
-#view-mobile{max-width:760px;margin:auto;padding:16px 12px 32px;color:#253348;direction:rtl;height:auto;overflow:visible}
-#view-mobile *{box-sizing:border-box}
-#view-mobile .mf-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#view-mobile h1{font-size:24px;font-weight:800;margin:16px 0}
-#view-mobile a{color:#a3334e;text-decoration:none}
-#view-mobile .mf-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-#view-mobile .mf-tabs a{padding:10px 13px;border:1px solid #e1bac4;border-radius:12px;background:#fff;font-weight:700}
-#view-mobile .mf-tabs a[aria-current="page"]{background:#a3334e;color:#fff}
-#view-mobile .mf-help{background:#fff8eb;border:1px solid #edce91;border-radius:16px;padding:16px;line-height:1.9;margin:16px 0}
-#view-mobile .mf-help h2{font-weight:800;font-size:18px;margin:0 0 8px}
-#view-mobile .mf-floor{font-size:21px;font-weight:800;margin:24px 0 12px}
-#view-mobile .mf-card{background:white;border:1px solid #d9e0e9;border-radius:16px;margin:12px 0;overflow:hidden;box-shadow:0 3px 12px #14223909}
-#view-mobile .mf-head{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f1f4f8;padding:13px}
-#view-mobile .mf-head h3{font-size:19px;font-weight:800;margin:0;overflow-wrap:anywhere}
-#view-mobile .mf-room{white-space:nowrap;font-weight:700;font-size:14px}
-#view-mobile .mf-body{padding:14px;line-height:1.7}
-#view-mobile .mf-status{display:inline-block;padding:4px 9px;border-radius:8px;background:#edf0f4;margin:8px 0;font-size:14px}
-#view-mobile .mf-card[data-status="active"] .mf-status{background:#e6f5eb;color:#166534}
-#view-mobile .mf-card[data-status="waiting"] .mf-status{background:#f1eafa;color:#7136a3}
-#view-mobile .mf-card[data-status="finished"] .mf-status{background:#fff0f0;color:#aa283b}
-#view-mobile .mf-card[data-status="break"] .mf-status{background:#fff5d9;color:#855300}
-#view-mobile .mf-number{text-align:center;padding:14px 8px;background:#f7f9fc;border-radius:12px;margin:8px 0}
-#view-mobile .mf-number strong{display:block;font-size:56px;line-height:1.3;font-weight:800}
-#view-mobile .mf-number.mf-message strong{font-size:23px}
-#view-mobile .mf-strip{padding:9px 0;border-top:1px solid #edf0f4;overflow-wrap:anywhere}
-
 #view-home .portal-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important}
 #view-home .portal-shortcuts .portal-shortcut{display:flex!important;flex-direction:column!important;justify-content:center!important;text-align:center!important;gap:6px!important;padding:10px 5px!important;min-height:88px!important;height:100%!important}
 #view-home .portal-shortcuts .portal-shortcut-icon{width:30px!important;height:30px!important;padding:5px!important}
 #view-home .portal-shortcuts .portal-shortcut-icon svg{width:100%!important;height:100%!important}
 #view-home .portal-shortcuts .portal-shortcut-text strong{font-size:13px!important;line-height:1.5!important;white-space:normal!important}
 #view-home .portal-shortcuts .portal-shortcut-text small,#view-home .portal-shortcuts .portal-shortcut-arrow{display:none!important}
-#view-mobile{background:linear-gradient(135deg,#fff,#f1f5f9);max-width:760px}
-#view-mobile .mf-brand{text-align:center;padding:16px 0;border-bottom:1px solid #e2e8f0}
-#view-mobile .mf-brand img{width:190px;max-width:70%;height:auto;margin:auto}
-#view-mobile .mf-brand p{font-size:22px;color:#8d2345;font-weight:800;margin:12px 0 0}
-#view-mobile .mf-floor{text-align:center;background:linear-gradient(135deg,#7f1d3d,#b53a5d);color:#fff;border-radius:30px;padding:10px 18px;margin:24px 0 12px}
-#view-mobile .mf-floor[data-floor="ground"]{background:linear-gradient(135deg,#374151,#64748b)}
-#view-mobile .mq-card{display:flex;flex-direction:column;height:auto;min-height:0;margin:12px 0;border:1px solid #cbd5e1;border-radius:17px;overflow:hidden;background:white;box-shadow:0 5px 14px #0f172a10;--mq-ink:#64748b;--mq-soft:#f1f5f9;--mq-head:#64748b}
-#view-mobile .mq-card[data-status="active"]{--mq-ink:#166534;--mq-soft:#ecfdf5;--mq-head:#15803d}
-#view-mobile .mq-card[data-waiting="true"]{--mq-ink:#7136a3;--mq-soft:#f5f0fc;--mq-head:#8561a6}
-#view-mobile .mq-card[data-status="finished"]{--mq-ink:#b42332;--mq-soft:#fff1f2;--mq-head:#c93443}
-#view-mobile .mq-card[data-status="break"]{--mq-ink:#92400e;--mq-soft:#fff8eb;--mq-head:#c58b32}
-#view-mobile .mq-card-title{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;background:var(--mq-head);color:#fff}
-#view-mobile .mq-clinic-name{font-size:20px;font-weight:800;line-height:1.4;margin:0;overflow-wrap:anywhere}
-#view-mobile .mq-room-badge{font-size:14px;font-weight:700;white-space:nowrap;padding:4px 8px;border-radius:8px;background:#ffffff25}
-#view-mobile .mq-card-body{padding:12px;display:flex;flex-direction:column;gap:9px}
-#view-mobile .mq-doctor{font-size:19px;font-weight:700;line-height:1.5;margin:0}
-#view-mobile .mq-status{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mq-ink);margin:0}
-#view-mobile .mq-status-dot{width:9px;height:9px;background:var(--mq-head);border-radius:50%;flex-shrink:0}
-#view-mobile .mq-number-box{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 8px;gap:8px;background:var(--mq-soft);border:1px solid #e2e8f0;border-radius:14px;color:var(--mq-ink)}
-#view-mobile .mq-number-label{font-size:15px;font-weight:700}
-#view-mobile .mq-number{font-size:66px;line-height:1.2;font-weight:800;text-align:center}
-#view-mobile .mq-card[data-waiting="true"] .mq-number,#view-mobile .mq-card[data-status="idle"] .mq-number,#view-mobile .mq-card[data-status="finished"] .mq-number{font-size:26px;line-height:1.6}
-#view-mobile .mq-missed-summary{order:3;background:#fff4ef;border:1px solid #fed7aa;padding:10px;border-radius:12px}
-#view-mobile .mq-missed-summary-head{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:700;margin-bottom:6px}
-#view-mobile .mq-missed-public-list{display:flex;gap:6px;flex-wrap:wrap}
-#view-mobile .mq-public-chip{font-size:21px;font-weight:700;border-radius:8px;padding:3px 9px;background:#ffedd5;color:#9a3412}
-#view-mobile .mq-public-chip[data-turn-status="done"]{background:#dcfce7;color:#166534}
-#view-mobile .mq-missed-empty{font-size:14px;color:#64748b}
-#view-mobile .mq-continuation-summary{order:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;border-radius:12px;border:1px solid #bbdfca;background:#edf8f1;color:#276749;font-size:15px;font-weight:700}
-#view-mobile .mq-booking{font-size:14px;font-weight:700;color:#b42332;text-align:center}
-
-#view-mobile .mf-color-guide{padding:14px;margin:16px 0;background:#fff;border:1px solid #e2e8f0;border-radius:14px}
-#view-mobile .mf-color-guide h2{font-size:17px;font-weight:800;margin:0 0 10px}
-#view-mobile .mf-color-guide ul{display:flex;flex-wrap:wrap;gap:10px 16px;list-style:none;padding:0;margin:0}
-#view-mobile .mf-color-guide li{display:flex;align-items:center;gap:7px;font-size:14px;line-height:1.6}
-#view-mobile .mf-color-dot{width:13px;height:13px;flex:0 0 13px;border-radius:50%}
-
-
-/* Compact public mobile cards; TV and control views are unaffected. */
-#view-mobile{padding:10px 10px 24px}
-#view-mobile .mf-brand{padding:8px 0}
-#view-mobile .mf-brand img{width:160px}
-#view-mobile .mf-brand p{font-size:20px;margin:8px 0 0}
-#view-mobile .mf-top h1{font-size:20px;margin:10px 0}
-#view-mobile .mf-tabs{gap:6px;margin:8px 0}
-#view-mobile .mf-tabs a{padding:7px 9px;font-size:13px}
-#view-mobile .mf-help{padding:10px 12px;margin:10px 0;line-height:1.7;font-size:14px}
-#view-mobile .mf-help h2{font-size:16px;margin-bottom:4px}
-#view-mobile .mf-color-guide{padding:10px 12px;margin:10px 0}
-#view-mobile .mf-color-guide h2{font-size:15px;margin-bottom:6px}
-#view-mobile .mf-color-guide ul{gap:5px 12px}
-#view-mobile .mf-color-guide li{font-size:12px}
-#view-mobile .mf-floor{font-size:18px;margin:14px 0 8px;padding:7px 12px}
-#view-mobile .mq-card{margin:8px 0;border-radius:14px}
-#view-mobile .mq-card-title{padding:8px 10px;gap:8px}
-#view-mobile .mq-clinic-name{font-size:18px;line-height:1.35}
-#view-mobile .mq-room-badge{font-size:12px;padding:3px 6px}
-#view-mobile .mq-card-body{padding:9px;gap:6px}
-#view-mobile .mq-doctor{font-size:17px;line-height:1.4}
-#view-mobile .mq-status{font-size:12px}
-#view-mobile .mq-number-box{padding:8px 6px;gap:3px}
-#view-mobile .mq-number-label{font-size:13px}
-#view-mobile .mq-number{font-size:54px}
-#view-mobile .mq-card[data-waiting="true"] .mq-number,#view-mobile .mq-card[data-status="finished"] .mq-number{font-size:22px;line-height:1.4}
-#view-mobile .mq-missed-summary,#view-mobile .mq-continuation-summary{padding:7px 9px;font-size:13px}
-#view-mobile .mq-missed-summary-head{font-size:13px;margin-bottom:4px}
-#view-mobile .mq-missed-empty{font-size:12px}
-#view-mobile .mq-public-chip{font-size:18px;padding:2px 7px}
-#view-mobile .mq-card[data-status="active"][data-recall="true"][data-waiting="false"]{--mq-ink:#075985;--mq-soft:#e0f2fe;--mq-head:#0369a1}
-#view-mobile .mf-empty{padding:16px 12px;background:#fff;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;line-height:1.7;text-align:center}
-
-/* Patient-facing mobile presentation only. */
-#view-mobile{max-width:760px;padding:12px 10px calc(148px + env(safe-area-inset-bottom));background:linear-gradient(165deg,#fffaf9 0,#f5f7fb 500px,#f8fafc 100%);min-height:100vh}
-#view-mobile .mf-patient-header{position:relative;isolation:isolate;overflow:hidden;text-align:center;padding:22px 16px 0;border:1px solid #ead8de;border-radius:26px;background:linear-gradient(135deg,#fff 20%,#fff0f1 100%);box-shadow:0 10px 28px #7f1d3d0c}
-#view-mobile .mf-patient-header:before,#view-mobile .mf-patient-header:after{content:"";position:absolute;z-index:-1;width:270px;height:270px;border:1px solid #a3334e17;border-radius:50%;pointer-events:none}
-#view-mobile .mf-patient-header:before{top:-170px;right:-125px;border-width:22px}
-#view-mobile .mf-patient-header:after{bottom:-190px;left:-130px;border-width:32px}
-#view-mobile .mf-logo{display:block;width:190px;max-width:65%;height:auto;max-height:95px;object-fit:contain;margin:0 auto 12px}
-#view-mobile .mf-welcome{font-size:12px;color:#7c6670;margin:0 0 6px}
-#view-mobile .mf-patient-header h1{font-size:clamp(23px,6vw,32px);font-weight:800;color:#852544;line-height:1.45;margin:0 0 16px}
-#view-mobile .mf-time-panel{display:flex;align-items:center;justify-content:center;gap:20px;width:fit-content;max-width:100%;margin:0 auto 16px;padding:10px 22px;background:#ffffffd9;border:1px solid #eee0e5;border-radius:18px;box-shadow:0 3px 12px #7f1d3d06}
-#view-mobile .mf-time-main{display:flex;flex-direction:column;gap:3px;padding-left:20px;border-left:1px solid #e9dce1}
-#view-mobile #mf-clock{font-size:27px;line-height:1.3;color:#243449;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-#view-mobile .mf-time-main span{font-size:11px;color:#7a8291}
-#view-mobile .mf-day-main{display:flex;flex-direction:column;gap:4px}
-#view-mobile #mf-day{color:#a3334e;font-size:19px}
-#view-mobile #mf-date{font-size:12px;color:#64748b}
-#view-mobile .mf-header-foot{margin:0 -16px;background:linear-gradient(110deg,#7e2442,#ad3c5a);color:white;padding:8px;font-size:12px}
-#view-mobile .mf-select-heading{font-size:17px;font-weight:800;margin:18px 2px 9px;color:#334155}
-#view-mobile .mf-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px}
-#view-mobile .mf-tabs a{display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.6;padding:8px 5px;min-height:48px;border-radius:12px}
-#view-mobile .mf-legend{padding:0;background:#fff;overflow:hidden}
-#view-mobile .mf-legend summary{display:flex;justify-content:space-between;align-items:center;cursor:pointer;list-style:none;padding:12px 14px;font-size:15px;font-weight:800;color:#475569}
-#view-mobile .mf-legend summary::-webkit-details-marker{display:none}
-#view-mobile .mf-legend[open] summary{border-bottom:1px solid #edf0f5}
-#view-mobile .mf-legend[open] summary>span{transform:rotate(180deg)}
-#view-mobile .mf-legend ul{display:flex;flex-direction:column;gap:0;padding:0 14px}
-#view-mobile .mf-legend li{align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid #f1f5f9;font-size:14px}
-#view-mobile .mf-legend li:last-child{border:0}
-#view-mobile .mf-legend .mf-color-dot{margin-top:5px}
-#view-mobile .mf-legend li strong{font-size:14px;color:#334155}
-#view-mobile .mf-legend li p{font-size:12px;line-height:1.7;color:#64748b;margin:3px 0 0}
-#view-mobile #mf-connection{display:flex;align-items:center;gap:8px;font-size:12px;color:#287346;margin:12px 3px}
-#view-mobile #mf-connection:before{content:"";width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#22a45b;box-shadow:0 0 0 4px #22a45b12;animation:mf-live-pulse 2s ease-in-out infinite}
-#view-mobile #mf-connection[data-connection="offline"]{color:#b42332;background:#fff1f2;padding:10px;border:1px solid #fecdd3;border-radius:10px}
-#view-mobile #mf-connection[data-connection="offline"]:before{background:#d43b4c;animation:none;box-shadow:none}
-@keyframes mf-live-pulse{50%{box-shadow:0 0 0 7px #22a45b00;opacity:.55}}
-@media(prefers-reduced-motion:reduce){#view-mobile #mf-connection:before{animation:none}}
-#view-mobile .mf-floor{display:flex;align-items:center;gap:10px;text-align:right;background:linear-gradient(100deg,#fff,#fff1f5);color:#862846;border:1px solid #ead5dc;border-right:5px solid #a3334e;border-radius:15px;box-shadow:0 3px 12px #7f1d3d05;font-size:19px;padding:11px 13px;margin:20px 0 10px}
-#view-mobile .mf-floor:after{content:"";flex:1;height:1px;background:linear-gradient(to left,#b34c6b66,transparent)}
-#view-mobile .mf-floor[data-floor="ground"]{background:linear-gradient(100deg,#fff,#edf3f9);color:#40566e;border-color:#d4dfeb;border-right-color:#64748b}
-#view-mobile .mf-floor[data-floor="ground"]:after{background:linear-gradient(to left,#64748b66,transparent)}
-#view-mobile .mf-bottom-actions{position:fixed;z-index:90;bottom:0;left:0;right:0;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#ffffffed;border-top:1px solid #e2e8f0;box-shadow:0 -5px 24px #3341550b;backdrop-filter:blur(12px)}
-#view-mobile .mf-social{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:10px;line-height:1.5;color:#526174;font-weight:700}
-#view-mobile .mf-facebook{grid-column:1;grid-row:1}
-#view-mobile .mf-whatsapp{grid-column:3;grid-row:1}
-#view-mobile .mf-social-circle{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;font-size:29px;font-family:Arial,sans-serif;background:#eef4ff;color:#1877f2;border:1px solid #d6e5ff}
-#view-mobile .mf-whatsapp .mf-social-circle{background:#eaf9ef;color:#168746;border-color:#ccebd7}
-#view-mobile .mf-social-circle svg{width:25px;height:25px}
-#view-mobile #mf-help-open{grid-column:2;grid-row:1;border:1px solid #ead2da;background:#fff6f8;color:#8d2c49;padding:10px 12px;min-height:44px;border-radius:24px;font-size:13px;font-weight:800;cursor:pointer}
-#view-mobile #mf-help-dialog{position:fixed;inset:0;margin:auto;width:calc(100% - 32px);max-width:430px;max-height:80dvh;overflow:auto;border:1px solid #eed8df;border-radius:22px;padding:20px;color:#334155;background:#fff;box-shadow:0 20px 80px #17203340;direction:rtl}
-#view-mobile #mf-help-dialog::backdrop{background:#15223555;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
-#view-mobile .mf-dialog-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
-#view-mobile .mf-dialog-top h2{font-size:20px;font-weight:800;color:#8d2c49;margin:0}
-#view-mobile #mf-help-close{width:44px;height:44px;border:0;border-radius:50%;background:#f9edf1;color:#8d2c49;font-size:28px;cursor:pointer;flex-shrink:0}
-#view-mobile #mf-help-dialog ol{padding-right:22px;line-height:1.9;font-size:16px;margin:0}
-#view-mobile #mf-help-dialog li{margin:10px 0}
 </style>
 
 <style id="nursing-number-buttons-layout">
@@ -8852,6 +8699,33 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .ground-floor .clinic-grid{width:100%!important;max-width:none!important;margin:0!important;}
 #view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-topbar::before,#view-tv#view-tv.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-topbar::after{display:none!important;}
 </style>
+<style id="tv-twelve-phone-layout">
+/* Plain all-clinic TV route on small screens only; no floor or QR cycle changes. */
+@media (max-width:900px), (max-width:1050px) and (pointer:coarse){
+  html:has(#view-tv.tv-twelve.tv-all-mobile-layout:not(.hidden-view)),body:has(#view-tv.tv-twelve.tv-all-mobile-layout:not(.hidden-view)){height:auto!important;overflow-y:auto!important;overflow-x:hidden!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout:not(.hidden-view){position:relative!important;inset:auto!important;height:auto!important;min-height:100dvh!important;max-height:none!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto auto auto!important;overflow:visible!important;--space:8px}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .tv-topbar{grid-row:1!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;grid-template-areas:"datetime brand" "center center"!important;padding:8px 12px!important;gap:6px!important;overflow:visible!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .tv-brand img{height:42px!important;max-width:42vw!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .tv-slogan{font-size:20px!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .scan-legend{grid-row:2!important;font-size:12px!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .tv-dashboard{grid-row:3!important;grid-template-rows:auto auto!important;height:auto!important;max-height:none!important;overflow:visible!important;align-content:start!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .floor-section{height:auto!important;min-height:0!important;grid-template-rows:auto auto!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .clinic-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:none!important;grid-auto-rows:auto!important;height:auto!important;min-height:0!important;overflow:visible!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .queue-card[data-status]{height:auto!important;min-height:0!important;max-height:none!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .queue-card-title,#view-tv#view-tv.tv-twelve.tv-all-mobile-layout .queue-card-body{zoom:1!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .queue-card[data-status] .queue-card-body{min-height:170px!important;max-height:none!important;flex:1 1 auto!important;grid-template-rows:auto auto minmax(min-content,1fr) auto!important;overflow:visible!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .queue-card[data-status] .queue-card-body[data-twelve-hours]{grid-template-rows:auto auto auto minmax(min-content,1fr) auto!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout :is(.queue-clinic-name,.queue-doctor){white-space:normal!important;overflow-wrap:anywhere!important;overflow:visible!important;text-overflow:clip!important;display:block!important;-webkit-line-clamp:unset!important;line-height:1.3!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .queue-card[data-status] .queue-number-box{min-height:100px!important;height:auto!important;overflow:visible!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"] .queue-number{font-size:clamp(40px,14cqi,72px)!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .queue-missed-public-list{flex-wrap:wrap!important;overflow:visible!important;height:auto!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .tv-footer{grid-row:4!important;flex-wrap:wrap!important;overflow:visible!important}
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout #twelveLatest:not([hidden]){max-width:100%!important;flex-basis:100%!important}
+}
+@media (max-width:550px){
+  #view-tv#view-tv.tv-twelve.tv-all-mobile-layout .clinic-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
 </head>
 <body>
 <div id="networkStatusIndicator" class="network-status-indicator" role="status" aria-live="polite">
@@ -8881,7 +8755,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     </header>
 
     <nav class="portal-shortcuts" aria-label="روابط المتابعة والعرض">
-<a href="#/mobile" class="portal-shortcut" title="متابعة الأدوار على الجوال"><span class="portal-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4M11 19h2"/></svg></span><span class="portal-shortcut-text"><strong>للعرض على الهاتف المحمول</strong><small>كل العيادات أو الدور الثالث أو الأرضي</small></span><span class="portal-shortcut-arrow" aria-hidden="true">←</span></a>
+<a href="https://queue.islah.me/" class="portal-shortcut" title="متابعة الأدوار على الجوال"><span class="portal-shortcut-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 5h4M11 19h2"/></svg></span><span class="portal-shortcut-text"><strong>للعرض على الهاتف المحمول</strong><small>كل العيادات أو الدور الثالث أو الأرضي</small></span><span class="portal-shortcut-arrow" aria-hidden="true">←</span></a>
 
 
       <details class="portal-tv-menu">
@@ -9858,7 +9732,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 
     <div class="grid grid-cols-2 gap-2 mt-4 text-center text-xs">
       <a href="#/tv" target="_blank" class="py-2.5 rounded-xl bg-white shadow-sm">شاشة التلفزيون</a>
-      <a href="#/patient" target="_blank" class="py-2.5 rounded-xl bg-white shadow-sm">رابط المريض</a>
+      <a href="https://queue.islah.me/" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-white shadow-sm">متابعة الأدوار</a>
     </div>
   </div>
 </section>
@@ -10305,17 +10179,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
   <button id="fsBtn" class="fixed bottom-4 left-4 bg-white/80 text-slate-600 text-xs px-3 py-2 rounded-lg shadow">ملء الشاشة</button>
 </section>
 
-<!-- ============================================================
-     شاشة QR المجمعة لمتابعة أدوار العيادات
-============================================================ -->
-<section id="view-mobile" class="hidden-view" dir="rtl">
-<header class="mf-patient-header"><div class="mf-header-glow" aria-hidden="true"></div><img src="logo.png" alt="مجمع الإصلاح الطبي" class="mf-logo"><p class="mf-welcome">أهلًا بكم في مجمع الإصلاح الطبي</p><h1>متابعة أدوار العيادات</h1><div class="mf-time-panel"><div class="mf-time-main"><time id="mf-clock">—</time><span>الوقت الآن</span></div><div class="mf-day-main"><strong id="mf-day">—</strong><time id="mf-date">—</time></div></div><div class="mf-header-foot">متابعة ميسّرة… لزيارة أكثر راحة</div></header>
-<div class="mf-select-heading">اختر طريقة العرض</div><nav class="mf-tabs" aria-label="اختر طريقة العرض"><a href="#/mobile" data-mf-mode="all">كل العيادات</a><a href="#/mobile-third" data-mf-mode="third">عيادات الدور الثالث</a><a href="#/mobile-ground" data-mf-mode="ground">عيادات الدور الأرضي</a></nav>
-<details class="mf-color-guide mf-legend"><summary>دلالات الألوان <span aria-hidden="true">⌄</span></summary><ul><li><span class="mf-color-dot" style="background:#15803d" aria-hidden="true"></span><div><strong>تعمل الآن</strong><p>العيادة الآن تعمل</p></div></li><li><span class="mf-color-dot" style="background:#c58b32" aria-hidden="true"></span><div><strong>استراحة مؤقتة</strong><p>الدكتور غير متواجد في فترة استراحة</p></div></li><li><span class="mf-color-dot" style="background:#c93443" aria-hidden="true"></span><div><strong>انتهت العيادة</strong><p>الدكتور انصرف من العيادة</p></div></li><li><span class="mf-color-dot" style="background:#8561a6" aria-hidden="true"></span><div><strong>لم يبدأ الكشف بعد</strong><p>في انتظار حضور الدكتور للبدء</p></div></li><li><span class="mf-color-dot" style="background:#0369a1" aria-hidden="true"></span><div><strong>استدعاء دور فائت أو استكمال كشف</strong><p>استدعاء من مرّ عليه دوره أو له استكمال كشف / إجراء</p></div></li></ul></details>
-<p id="mf-connection" role="status" aria-live="polite"></p><div id="mf-clinics">جارٍ تحميل بيانات العيادات…</div>
-<nav class="mf-bottom-actions" aria-label="التواصل والتعليمات"><a class="mf-social mf-facebook" href="https://www.facebook.com/islahmedicalcomplex" target="_blank" rel="noopener noreferrer" aria-label="فيسبوك: لمتابعة الجدول اليومي وآخر التحديثات"><span class="mf-social-circle" aria-hidden="true">f</span><span>لمتابعة الجدول اليومي<br>وآخر التحديثات</span></a><button type="button" id="mf-help-open"><span aria-hidden="true">ⓘ</span> التعليمات</button><a class="mf-social mf-whatsapp" href="https://wa.me/201000620720" target="_blank" rel="noopener noreferrer" aria-label="واتساب المجمع للاستفسارات"><span class="mf-social-circle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 11.5a8 8 0 0 1-11.5 7.2L4 20l1.3-4.5A8 8 0 1 1 20 11.5Z"/><path d="M9 7.5c-.8 1.3.4 4 2.1 5.5 1.3 1.1 3.2 1.9 4.2.9l.5-1.1-2.2-1-1 .8c-1.1-.6-1.9-1.4-2.4-2.4l.7-1-1-2Z"/></svg></span><span>للاستفسارات</span></a></nav>
-<dialog id="mf-help-dialog" aria-labelledby="mf-help-title"><div class="mf-dialog-top"><h2 id="mf-help-title">تعليمات متابعة الدور</h2><button type="button" id="mf-help-close" aria-label="إغلاق التعليمات" autofocus>×</button></div><ol><li><strong>قبل دورك بحالتين:</strong> تواجد أمام العيادة.</li><li><strong>فاتك دورك؟</strong> يرجى إبلاغنا بوصولك.</li><li><strong>بعد تسجيل حضورك:</strong> تنتظر دخول حالتين، ثم تدخل.</li></ol></dialog>
-</section>
 
 <!-- ============================================================
      5) شاشة الاستقبال
@@ -11044,7 +10907,6 @@ const nurseInitialConnectionTimer = setTimeout(()=>{
   updateNurseConnectionIndicator();
 }, NETWORK_WARNING_DELAY_MS);
 function updateNetworkStatusIndicator(){
-  if(document.getElementById("view-mobile") && !document.getElementById("view-mobile").classList.contains("hidden-view")) renderMobileFollow();
   const indicator = document.getElementById("networkStatusIndicator");
   const statusText = document.getElementById("networkStatusText");
   // A browser can incorrectly say "offline" while the Firebase socket still works.
@@ -11506,7 +11368,6 @@ function bookingBadge(roomId){
   return '<span class="booking-badge" data-booking-room="' + roomId + '" data-booking="' + info.key + '">' + info.label + '</span>';
 }
 function renderBookingStatus(){
-  if(document.getElementById("view-mobile") && !document.getElementById("view-mobile").classList.contains("hidden-view")) renderMobileFollow();
   document.querySelectorAll("[data-booking-room]").forEach(el=>{
     const info = bookingInfo(el.dataset.bookingRoom);
     el.dataset.booking = info.key;
@@ -11720,6 +11581,7 @@ function setTvDisplayMode(mode = "all"){
   if(activityWasInFooter !== thirdFixed) renderTvActivityPanel(false);
   overview.querySelectorAll(".queue-missed-public-list > *, .third-continuation-chips > *").forEach(node=>node.style.removeProperty("font-size"));
   overview.classList.toggle("tv-twelve", tvDisplayMode === "all");
+  overview.classList.toggle("tv-all-mobile-layout", tvDisplayMode === "all" && location.hash === "#/tv");
   if(tvDisplayMode === "all"){
     overview.querySelectorAll(".queue-clinic-name,.queue-doctor,.queue-status,.queue-number-label,.queue-number")
       .forEach(node=>node.style.removeProperty("font-size"));
@@ -12191,6 +12053,7 @@ function scheduleTvTextFit(){
 function fitTvText(){
   const tv = $("#view-tv");
   if(tv?.classList.contains("tv-twelve")){
+    if(tv.classList.contains("tv-all-mobile-layout") && matchMedia("(max-width:900px), (max-width:1050px) and (pointer:coarse)").matches) return;
     if(tv.classList.contains("hidden-view") || !matchMedia("(orientation:landscape)").matches) return;
     tv.querySelectorAll(".queue-card").forEach(card=>{
       card.style.removeProperty("--tv12-content-fit");
@@ -13780,7 +13643,6 @@ function handleAllClinicsSnapshot(snapshot){
   );
 
   receptionClinicsData = clinics;
-  if(!$("#view-mobile").classList.contains("hidden-view")) renderMobileFollow();
   trackReceptionQueueChanges(clinics);
 
   const tvVisible = !$("#view-tv").classList.contains("hidden-view");
@@ -13807,7 +13669,7 @@ function stopAllClinicsListener(){
 }
 
 function syncAllClinicsListenerForView(viewName){
-  if(["mobile","tv","reception","admin"].includes(viewName)){
+  if(["tv","reception","admin"].includes(viewName)){
     startAllClinicsListener();
   }else{
     stopAllClinicsListener();
@@ -13884,7 +13746,7 @@ function isAdminUser(user = auth.currentUser){
 }
 
 const VIEWS = [
-  "mobile","home","login","nurse-individual","setup","nurse","tv","reception","patient","reception-login",
+  "home","login","nurse-individual","setup","nurse","tv","reception","patient","reception-login",
   "staff-manager-login","staff-manager","admin-login","admin"
 ];
 const SETUP_KEY = (AUTH_SCOPE === "nurse-individual" ? "islahIndividualQueueSetup:" : "islahQueueSetup:") + DISPLAY_SLOT_ID;
@@ -13932,144 +13794,6 @@ function show(v){
   }
 }
 
-/* Independent public mobile renderer: no TV markup, CSS or writes. */
-function createMobileQueueCard(room){
-  const card = document.createElement("article");
-  card.id = "mobileRoom" + room.id;
-  card.className = "mq-card";
-  card.dataset.status = "idle";
-  card.dataset.floor = room.floor;
-  card.innerHTML =
-    '<div class="mq-card-title">' +
-      '<h3 class="mq-clinic-name">' + room.place + '</h3>' +
-      '<span class="mq-room-badge">غرفة ' + room.id + '</span>' +
-    '</div>' +
-    '<div class="mq-card-body">' +
-      '<p class="mq-doctor">—</p>' +
-      '<p class="mq-status"><span class="mq-status-dot"></span><span class="mq-status-label">في انتظار التشغيل</span></p>' +
-      '<div class="mq-number-box">' +
-        '<span class="mq-number-label">الكشف الحالي بالداخل</span>' +
-        '<strong class="mq-number num">—</strong>' +
-        '<span class="mq-booking"></span>' +
-      '</div>' +
-      '<div class="mq-continuation-summary"><span>استكمال كشف</span><strong class="mq-continuation-public num">—</strong></div>' +
-      '<div class="mq-missed-summary">' +
-        '<div class="mq-missed-summary-head"><span>الأدوار الفائتة</span><span class="mq-missed-count num">٠</span></div>' +
-        '<div class="mq-missed-public-list"><span class="mq-missed-empty">لا يوجد أدوار فائتة</span></div>' +
-      '</div>' +
-    '</div>';
-  return card;
-}
-
-function updateMobileQueueCard(room, data, card){
-  if(!card) return false;
-
-  const status = DASHBOARD_STATUS[data.status] ? data.status : "idle";
-  const current = typeof data.current === "number" ? data.current : 0;
-  const displayCurrent = typeof data.displayCurrent === "number" ? data.displayCurrent : current;
-  const recallMode = Boolean(data.recallMode && typeof data.recallNumber === "number");
-  const closed = status === "finished" || status === "idle";
-  const waitingAtZero = (data.prepared === true || status === "active" || status === "idle") && current === 0 && status !== "finished" && status !== "break";
-  const clinicName = data.clinicName || data.specialty || room.place;
-  const doctor = doctorDisplayFromData(data);
-
-  card.dataset.clinicName = clinicName;
-  card.dataset.hasDoctor = doctor && doctor !== "—" && doctor !== "لا يوجد طبيب مسجل" ? "true" : "false";
-  card.dataset.status = status;
-  card.dataset.recall = recallMode ? "true" : "false";
-  card.dataset.waiting = waitingAtZero ? "true" : "false";
-  card.querySelector(".mq-clinic-name").textContent = clinicName;
-  card.querySelector(".mq-doctor").textContent = doctor;
-  const finished = status === "finished";
-  card.querySelector(".mq-status-label").textContent = finished
-    ? "انتهت العيادة"
-    : waitingAtZero
-      ? "لم يبدأ الكشف بعد"
-      : recallMode
-      ? "إعادة استدعاء رقم فائت"
-      : status === "active"
-        ? "تعمل الآن"
-        : DASHBOARD_STATUS[status];
-  card.querySelector(".mq-number-label").textContent = finished
-    ? "حالة العيادة"
-    : waitingAtZero || status === "idle"
-      ? ""
-    : recallMode
-      ? "إعادة نداء دور فائت"
-      : "الكشف الحالي بالداخل";
-  card.querySelector(".mq-number").textContent = finished ? "انتهت العيادة" : waitingAtZero ? "لم يبدأ الكشف بعد" : status === "idle" ? "لم يبدأ الكشف بعد" : closed ? "—" : ar(displayCurrent);
-
-  const continuationNumbers = Object.entries(data.continuationTurns || {}).filter(([,v])=>v && v.status !== "done").map(([k])=>Number(k)).filter(n=>Number.isInteger(n)&&n>0).sort((a,b)=>a-b);
-  const summary = card.querySelector(".mq-continuation-public");
-  const shown = continuationNumbers.slice(0,4);
-  summary.textContent = shown.length ? shown.map(ar).join(" · ") + (continuationNumbers.length > 4 ? " +" + ar(continuationNumbers.length - 4) : "") : "—";
-  if(recallMode && data.recallKind === "continuation"){
-    card.querySelector(".mq-status-label").textContent = "استكمال كشف";
-    card.querySelector(".mq-number-label").textContent = "استكمال كشف";
-  }
-  /* ملخص الأدوار الفائتة داخل كارت العيادة على شاشة العرض */
-  const publicMissed = Object.entries(data.missedTurns || {})
-    .map(([key,value])=>({ number:Number(key), ...(value || {}) }))
-    .filter(item=>Number.isFinite(item.number) && item.number > 0);
-  const publicPending = publicMissed.filter(item=>item.status !== "done").sort((a,b)=>a.number-b.number);
-  const publicDone = publicMissed.filter(item=>item.status === "done")
-    .sort((a,b)=>(b.completedAt || 0) - (a.completedAt || 0));
-  const pendingLimit = Math.min(publicPending.length, 4);
-  const visiblePublicTurns = publicPending.slice(0, pendingLimit)
-    .concat(publicDone.slice(0, Math.max(0, 5 - pendingLimit)));
-  const missedCountEl = card.querySelector(".mq-missed-count");
-  const missedListEl = card.querySelector(".mq-missed-public-list");
-  card.dataset.hasMissed = publicMissed.length ? "true" : "false";
-  missedCountEl.textContent = ar(publicPending.length);
-  missedListEl.innerHTML = "";
-  if(!publicMissed.length){
-    missedListEl.innerHTML = '<span class="mq-missed-empty">لا يوجد أدوار فائتة</span>';
-  }else{
-    visiblePublicTurns.forEach(item=>{
-      const chip = document.createElement("span");
-      chip.className = "mq-public-chip";
-      chip.dataset.turnStatus = item.status || "missed";
-      chip.textContent = item.status === "done"
-        ? "✓ " + ar(item.number)
-        : item.status === "recalling"
-          ? "↻ " + ar(item.number)
-          : ar(item.number);
-      chip.title = item.status === "done" ? "انتهى" : item.status === "recalling" ? "يتم استدعاؤه الآن" : "دور فائت";
-      missedListEl.appendChild(chip);
-    });
-    if(publicPending.length > 4){
-      const more = document.createElement("span");
-      more.className = "mq-public-more";
-      more.textContent = "+" + ar(publicPending.length - 4);
-      missedListEl.appendChild(more);
-    }
-  }
-
-  card.querySelector('.mq-booking').textContent = data.status === 'finished' || bookingStateForToday(room.id).closed === true ? 'الحجز مغلق' : '';
-}
-
-function renderMobileFollow(){
- const root=document.getElementById('view-mobile');
- const mode=location.hash==='#/mobile-third'?'third':location.hash==='#/mobile-ground'?'ground':'all';
- root.querySelectorAll('[data-mf-mode]').forEach(a=>{if(a.dataset.mfMode===mode)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
- const mobileOnline=firebaseConnected && navigator.onLine!==false;
- const indicator=document.getElementById('mf-connection');
- indicator.dataset.connection=mobileOnline?'online':'offline';
- indicator.textContent=mobileOnline?'متصل بمتابعة الأدوار':'الاتصال منقطع — البيانات المعروضة قد تكون غير محدثة';
- const box=document.getElementById('mf-clinics');box.replaceChildren();
- const make=(tag,cls,value)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;};
- if(!Object.keys(receptionClinicsData).length&&!firebaseConnected){box.textContent='في انتظار الاتصال لتحميل بيانات العيادات…';return;}
- ['third','ground'].filter(f=>mode==='all'||f===mode).forEach(f=>{
- const title=make('h2','mf-floor',f==='third'?'عيادات الدور الثالث':'عيادات الدور الأرضي');title.dataset.floor=f;box.append(title);
- const visibleRooms=ROOM_OPTIONS.filter(r=>r.floor===f).filter(room=>{
-   const d=receptionDataForRoom(room);
-   const named=value=>typeof value==='string' && value.trim()!=='' && value.trim()!=='—';
-   return named(d.clinicName||d.specialty) && named(d.doctor);
- });
- if(!visibleRooms.length) box.append(make('p','mf-empty','لا توجد عيادات مُعلنة حاليًا في هذا الدور'));
- visibleRooms.forEach(room=>{const card=createMobileQueueCard(room);updateMobileQueueCard(room,receptionDataForRoom(room),card);box.append(card);});
- });
-}
 
 let scanCycleTimer = null;
 function stopScanCycle(){
@@ -14198,8 +13922,7 @@ function route(){
     return;
   }
   syncAdminRoomControls();
-  if(["mobile","mobile-third","mobile-ground"].includes(h)){ show("mobile"); renderMobileFollow(); }
-  else if(h === "nurse-individual"){
+  if(h === "nurse-individual"){
     if(!nursingAuthReady) return;
     if(restoreIndividualShortcut()) return;
     if(individualNurseIdentity()){
@@ -19628,32 +19351,6 @@ route();
 })();
 </script>
 
-<script id="mobile-patient-interactions">
-/* Mobile-only clock and native modal; no queue writes or TV handlers. */
-(()=>{
- const root=document.getElementById('view-mobile');
- const dialog=document.getElementById('mf-help-dialog');
- const open=document.getElementById('mf-help-open');
- const close=document.getElementById('mf-help-close');
- let scrollPosition=0,previousOverflow='',overflowLocked=false;
- function unlock(){if(!overflowLocked)return;document.body.style.overflow=previousOverflow;overflowLocked=false;window.scrollTo(0,scrollPosition);}
- open.addEventListener('click',()=>{
-  if(dialog.open)return;
-  scrollPosition=window.scrollY;previousOverflow=document.body.style.overflow;
-  dialog.showModal();document.body.style.overflow='hidden';overflowLocked=true;
- });
- close.addEventListener('click',()=>dialog.close());
- dialog.addEventListener('close',unlock);
- new MutationObserver(()=>{if(root.classList.contains('hidden-view')&&dialog.open){dialog.close();unlock();}}).observe(root,{attributes:true,attributeFilter:['class']});
- const clock=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',hour:'numeric',minute:'2-digit',hour12:true});
- const day=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',weekday:'long'});
- const date=new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',day:'numeric',month:'long',year:'numeric'});
- function tick(){if(root.classList.contains('hidden-view'))return;const now=new Date();document.getElementById('mf-clock').textContent=clock.format(now);document.getElementById('mf-day').textContent=day.format(now);document.getElementById('mf-date').textContent=date.format(now);}
- tick();setInterval(tick,1000);
- new MutationObserver(tick).observe(root,{attributes:true,attributeFilter:['class']});
- for(const event of ['online','offline'])window.addEventListener(event,()=>{if(root.classList.contains('hidden-view'))return;const indicator=document.getElementById('mf-connection');const online=firebaseConnected&&navigator.onLine!==false;indicator.dataset.connection=online?'online':'offline';indicator.textContent=online?'متصل بمتابعة الأدوار':'الاتصال منقطع — البيانات المعروضة قد تكون غير محدثة';});
-})();
-</script>
 <script id="islah-nurse-code-update-check">
 /* GitHub Pages code updates for personal nursing entry only; no Firebase reads or writes. */
 (() => {
