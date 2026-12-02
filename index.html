@@ -8828,18 +8828,33 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 </style>
 <link rel="stylesheet" href="./tailwind.css">
 <style id="tv12-fixed-footer">
-/* TV12 landscape: fixed guidance + rotating local updates in the existing footer. */
+/* TV12 landscape: two fixed guidance lines + two local updates in the existing footer. */
 @media (min-width:901px) and (orientation:landscape) and (not (pointer:coarse)), (min-width:1051px) and (orientation:landscape){
 #view-tv#view-tv.tv-twelve .tv-footer{box-sizing:border-box;flex-wrap:nowrap!important;direction:rtl;gap:.55vw!important;padding:.25vh .65vw!important;min-height:0!important;overflow:hidden!important}
 #view-tv#view-tv.tv-twelve .tv-footer-ticker{order:0;flex:1 1 0!important;min-width:0!important;width:auto!important;height:100%!important;display:flex!important;align-items:center!important;white-space:normal!important;overflow:hidden!important}
 #view-tv#view-tv.tv-twelve .tv-footer-track{display:flex!important;width:100%!important;max-width:100%!important;min-width:0!important;height:100%!important;justify-content:center!important;align-items:center!important;padding:0!important;animation:none!important;transform:none!important;will-change:auto!important}
 #view-tv#view-tv.tv-twelve .tv-footer-message{flex:1 1 0!important;min-width:0!important;white-space:normal!important;text-wrap:balance;text-align:center!important;font-size:min(1.45vw,2.35vh)!important;line-height:1.2!important;color:#84213f!important;margin:0!important;padding:0!important;animation:none!important;transform:none!important}
-#view-tv#view-tv.tv-twelve .tv-footer-message::before{display:none!important}
+#view-tv#view-tv.tv-twelve .tv-footer-message::before,#view-tv#view-tv.tv-twelve .tv-footer-message::after,#view-tv#view-tv.tv-twelve .tv-footer-ticker::before{display:none!important}
+#view-tv#view-tv.tv-twelve .tv-footer-message:has(.third-guidance-first){display:grid!important;grid-template-rows:repeat(2,minmax(0,1fr));height:100%!important;align-items:stretch!important;font-size:min(1.22vw,2.0vh)!important;line-height:1.1!important;color:#334155!important;gap:0!important}
+#view-tv#view-tv.tv-twelve :is(.third-guidance-first,.third-guidance-second){display:flex!important;align-items:center;justify-content:center;gap:.35em;min-width:0;min-height:0;margin:0!important;padding:0!important;text-align:center;white-space:nowrap}
+#view-tv#view-tv.tv-twelve .third-guidance-emphasis{color:#84213f!important;font-weight:700}
+#view-tv#view-tv.tv-twelve .third-guidance-first::before,#view-tv#view-tv.tv-twelve .third-guidance-second::before{content:"";display:block!important;flex:0 0 .95em;width:.95em;height:.95em;background:#84213f;mask-size:contain;mask-repeat:no-repeat;mask-position:center}
+#view-tv#view-tv.tv-twelve .third-guidance-first::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 6v6l4 2'/%3E%3C/svg%3E")}
+#view-tv#view-tv.tv-twelve .third-guidance-second::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 6v7m0 3v2'/%3E%3C/svg%3E")}
+#view-tv#view-tv.tv-twelve .queue-card[data-status][data-third-has-continuation="true"] .queue-card-body .continuation-summary{display:grid!important;grid-template-rows:minmax(0,40fr) minmax(0,60fr)!important;grid-template-columns:minmax(0,1fr)!important;justify-items:stretch!important;align-items:stretch!important;padding:0 .2em!important;gap:0!important;font-size:min(3.8cqi,1.65vh)!important}
+#view-tv#view-tv.tv-twelve .continuation-summary>span:first-child{display:flex!important;align-items:center;justify-content:center;min-height:0;margin:0!important;padding:0!important;line-height:1!important}
+#view-tv#view-tv.tv-twelve .continuation-summary .third-continuation-chips[hidden]{height:100%;min-height:0;align-items:center;justify-content:safe center;font-size:min(4.5cqi,1.55vh);line-height:1;gap:.12em}
+#view-tv#view-tv.tv-twelve .third-continuation-chips>span{height:100%;max-height:100%;min-height:0!important;line-height:1!important;padding:0 .16em!important}
 #view-tv#view-tv.tv-twelve #twelveLatest[hidden]{display:none!important}
 #view-tv#view-tv.tv-twelve #twelveLatest:not([hidden]){order:1;position:static!important;inset:auto!important;flex:0 0 35%!important;width:35%!important;max-width:35%!important;min-width:0!important;height:100%!important;max-height:100%!important;display:grid!important;grid-template-rows:auto minmax(0,1fr);align-items:center!important;justify-content:stretch!important;gap:.10vh!important;box-sizing:border-box;padding:.08vh .55vw!important;margin:0!important;border:0!important;border-inline-start:1px solid #decbd2!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;overflow:hidden!important;opacity:1!important;transform:none!important;animation:none!important;text-align:center!important}
-#view-tv#view-tv.tv-twelve #twelveLatest>strong{display:block!important;font-size:min(1.15vw,1.8vh)!important;line-height:1.12!important;white-space:nowrap!important;color:#84213f!important}
-#view-tv#view-tv.tv-twelve #twelveLatest .scan-events{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important}
-#view-tv#view-tv.tv-twelve #twelveLatest .scan-events>div{min-width:0;max-width:100%;color:#334155;font-size:min(1.15vw,1.82vh);line-height:1.12;font-weight:700;text-wrap:balance;overflow-wrap:anywhere;text-align:center}
+#view-tv#view-tv.tv-twelve #twelveLatest>strong{display:flex!important;align-items:center;justify-content:center;gap:.35em;font-size:min(1.15vw,1.40vh)!important;line-height:1!important;white-space:nowrap!important;color:#84213f!important}
+#view-tv#view-tv.tv-twelve #twelveLatest>strong::before{content:"";width:.95em;height:.95em;background:#84213f;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8'%3E%3Cpath d='M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4M12 1v1'/%3E%3C/svg%3E") center/contain no-repeat}
+#view-tv#view-tv.tv-twelve #twelveLatest .scan-events{display:grid!important;grid-template-rows:repeat(2,minmax(0,1fr));gap:.12vh;align-items:stretch!important;min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve #twelveLatest .scan-events>div{display:flex;align-items:center;gap:.4em;min-width:0;min-height:0;max-width:100%;padding:0 .3em;color:#334155;background:#eaf4ef;border:0;border-radius:3px;font-size:min(1.03vw,1.28vh);line-height:1.05;font-weight:700;overflow:hidden;text-align:center}
+#view-tv#view-tv.tv-twelve #twelveLatest .scan-events>div:nth-child(2){background:#f1f3f5}
+#view-tv#view-tv.tv-twelve .tv12-update-time{flex:none;white-space:nowrap;color:#475569;border-inline-end:1px solid #cbd5e1;padding-inline-end:.4em;font-size:.9em}
+#view-tv#view-tv.tv-twelve .tv12-update-text{flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#166534}
+#view-tv#view-tv.tv-twelve #twelveLatest .scan-events>div:nth-child(2) .tv12-update-text{color:#334155}
 #view-tv#view-tv.tv-twelve #fsBtn{opacity:0;transition:opacity .15s ease}
 #view-tv#view-tv.tv-twelve #fsBtn:is(:hover,:focus-visible){opacity:1}
 :fullscreen #view-tv#view-tv.tv-twelve #fsBtn{display:none!important}
@@ -11679,11 +11694,12 @@ function setTvDisplayMode(mode = "all"){
   const activity = overview.querySelector("#tvActivityPanel");
   const footer = overview.querySelector(".tv-footer");
   const ticker = footer.querySelector(".tv-footer-ticker");
-  const guidance = thirdFixed ? "تواجد أمام العيادة قبل دورك بوقت كافٍ. فاتك دورك؟ أبلغنا فور وصولك أمام العيادة، وانتظر حالتين بعد تسجيل حضورك." : "يرجى التواجد أمام العيادة قبل دورك بحالتين؛ وفي حال فوات دورك، تنتظر دخول حالتين بعد حضورك إلى المجمع.";
+  const structuredGuidance = thirdFixed || tv12FixedFooterEnabled();
+  const guidance = structuredGuidance ? "تواجد أمام العيادة قبل دورك بوقت كافٍ. فاتك دورك؟ أبلغنا فور وصولك أمام العيادة، وانتظر حالتين بعد تسجيل حضورك." : "يرجى التواجد أمام العيادة قبل دورك بحالتين؛ وفي حال فوات دورك، تنتظر دخول حالتين بعد حضورك إلى المجمع.";
   ticker.setAttribute("aria-label", guidance);
   const guidanceNode = ticker.querySelector(".tv-footer-message");
   guidanceNode.textContent = guidance;
-  if(thirdFixed){
+  if(structuredGuidance){
     const firstEnd = guidance.indexOf(".") + 1;
     const first = document.createElement("span");
     first.className = "third-guidance-first";
@@ -11805,18 +11821,23 @@ function renderTv12FixedFooter(now = Date.now()){
   if(twelveToastTimer){clearTimeout(twelveToastTimer);twelveToastTimer = undefined;}
   box.classList.remove("toast-live");
   if(!items.length){box.hidden = true;return;}
-  const latestTs = Number(items[0].ts) || now;
-  const idx = Math.floor(Math.max(0,now-latestTs)/6000) % items.length;
-  const item = items[idx];
-  const minutes = Math.max(0,Math.floor((now-(Number(item.ts)||now))/60000));
-  const age = minutes === 0 ? "الآن" : minutes === 1 ? "منذ دقيقة" : minutes === 2 ? "منذ دقيقتين" : "منذ " + ar(minutes) + (minutes <= 10 ? " دقائق" : " دقيقة");
-  const heading = "آخر التحديثات · " + age;
-  const message = String(item.text || "").replace(/\s*—\s*غرفة\s*([0-9٠-٩۰-۹]+)\s*:/u, " ($1) — ").replace(/بدأت العيادة العمل/u,"بدء الكشف").replace(/اكتمل العدد المتاح لهذه الفترة/u,"إغلاق الحجز");
   const title = box.querySelector("strong");
   const events = box.querySelector(".scan-events");
-  if(title.textContent !== heading) title.textContent = heading;
-  if(events.textContent !== message || events.childElementCount !== 1){
-    const row = document.createElement("div");row.textContent = message;row.title = item.text;events.replaceChildren(row);
+  if(title.textContent !== "آخر التحديثات") title.textContent = "آخر التحديثات";
+  const rows = items.map(item=>{
+    const message = String(item.text || "").replace(/\s*—\s*غرفة\s*([0-9٠-٩۰-۹]+)\s*:/u, " ($1) — ").replace(/بدأت العيادة العمل/u,"بدء الكشف").replace(/اكتمل العدد المتاح لهذه الفترة/u,"إغلاق الحجز");
+    return {time:tvActivityClock(item.ts), message, full:String(item.text || "")};
+  });
+  if(events.childElementCount !== rows.length || rows.some((item,i)=>{
+    const row = events.children[i];
+    return row?.querySelector(".tv12-update-time")?.textContent !== item.time || row?.querySelector(".tv12-update-text")?.textContent !== item.message || row?.title !== item.full;
+  })){
+    events.replaceChildren(...rows.map(item=>{
+      const row = document.createElement("div");row.title = item.full;
+      const time = document.createElement("span");time.className = "tv12-update-time";time.textContent = item.time;
+      const message = document.createElement("span");message.className = "tv12-update-text";message.textContent = item.message;
+      row.append(time,message);return row;
+    }));
   }
   box.hidden = false;
 }
