@@ -8747,6 +8747,55 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 @media(max-width:600px){#islahQrLinksDialog .iql-main{grid-template-columns:1fr;gap:12px}#islahQrLinksDialog .iql-card{padding:16px}#islahQrLinksDialog .iql-code{width:min(100%,240px)}#islahQrLinksDialog .iql-header img{height:48px}}
 @media(max-height:520px) and (min-width:601px){#islahQrLinksDialog .iql-header img{height:34px;margin-bottom:4px}#islahQrLinksDialog .iql-header{padding:8px}#islahQrLinksDialog h1{font-size:23px}#islahQrLinksDialog .iql-card{gap:6px;padding:10px}#islahQrLinksDialog h2{font-size:22px}#islahQrLinksDialog .iql-code{width:min(100%,40vh,220px)}#islahQrLinksDialog .iql-footer{padding-bottom:8px}}
 </style>
+<style id="tv-twelve-stable-display">
+/* Twelve-clinic view only: reserve both optional rows, never scale the entire card. */
+#view-tv#view-tv.tv-twelve .queue-card:not([data-third-has-continuation="true"]) .continuation-summary,
+#view-tv#view-tv.tv-twelve .queue-card:not([data-has-missed="true"]) .queue-missed-summary{display:none!important}
+#view-tv#view-tv.tv-twelve .continuation-summary:has(.third-continuation-chips) .continuation-public{display:none!important}
+#view-tv#view-tv.tv-twelve .continuation-summary .third-continuation-chips[hidden]{display:flex!important;direction:rtl;min-width:0;align-items:center;justify-content:center;gap:.18em;flex-wrap:wrap;font-weight:700;line-height:1.15}
+#view-tv#view-tv.tv-twelve .third-continuation-chips>span{display:inline-flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;padding:.04em .22em;border:1px solid #90c9ef;border-radius:.3em;background:#fff;color:#075985;box-sizing:border-box}
+#view-tv#view-tv.tv-twelve .third-reached{display:block!important;text-align:center;color:var(--ink);font-size:clamp(10px,3.2cqi,28px);font-weight:700;line-height:1.2}
+@media (orientation:landscape) and (min-width:901px) and (pointer:fine), (orientation:landscape) and (min-width:1051px){
+#view-tv#view-tv.tv-twelve:not(.hidden-view){--space:clamp(3px,.65vh,16px);--floor-title-h:3.05vh;--floor-gap:.45vh;--floor-head:calc(var(--floor-title-h) + var(--floor-gap));grid-template-rows:7vh 3.6vh minmax(0,1fr) 5.6vh!important}
+#view-tv#view-tv.tv-twelve .scan-legend{min-height:0;flex-wrap:nowrap;gap:.6vw;font-size:min(1.55vh,1.1vw);padding:0 .4vw;overflow:hidden}
+#view-tv#view-tv.tv-twelve .scan-legend b{white-space:nowrap}
+#view-tv#view-tv.tv-twelve .tv-dashboard{grid-template-rows:minmax(0,calc((100% - 2 * var(--space) - 2 * var(--floor-head)) * 2 / 3 + var(--space) + var(--floor-head))) minmax(0,1fr)!important;gap:var(--space)!important}
+#view-tv#view-tv.tv-twelve .floor-section{grid-template-rows:var(--floor-title-h) minmax(0,1fr)!important;gap:var(--floor-gap)!important}
+#view-tv#view-tv.tv-twelve .floor-title{font-size:min(2.25vh,1.7vw)!important;line-height:1.1!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status]{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:16% minmax(0,1fr)!important;min-height:0!important;max-height:none!important}
+#view-tv#view-tv.tv-twelve .queue-card-title{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;min-height:0!important;height:100%!important;padding:.12vh .5vw!important;zoom:1!important;gap:.3vw!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve .queue-clinic-name{display:block!important;align-content:center;align-self:stretch!important;min-height:0!important;width:100%!important;white-space:normal!important;overflow-wrap:anywhere!important;-webkit-line-clamp:unset!important;text-overflow:clip!important;line-height:1.12!important;font-size:min(5.3cqi,2.6vh)!important}
+#view-tv#view-tv.tv-twelve .room-badge{min-width:0!important;white-space:nowrap!important;font-size:min(4.5cqi,2.1vh)!important;padding:.1em .4em!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-card-body,
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-card-body[data-twelve-hours]{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,.95fr)!important;grid-template-rows:minmax(0,2.6fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.15fr) minmax(0,1.15fr)!important;padding:.35vh .38vw!important;gap:.22vh .28vw!important;align-items:stretch!important;min-height:0!important;overflow:hidden!important;zoom:1!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-doctor{grid-area:1/1!important;display:block!important;align-content:center;align-self:stretch!important;width:100%!important;min-height:0!important;white-space:normal!important;overflow-wrap:anywhere!important;text-overflow:clip!important;text-align:center!important;line-height:1.15!important;font-size:min(5.5cqi,2.7vh)!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-status{grid-area:2/1!important;width:100%!important;min-width:0!important;min-height:0!important;justify-content:center!important;gap:.25em!important;white-space:nowrap!important;font-size:min(3.8cqi,1.75vh)!important;line-height:1.1!important;padding:.05em .2em!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status]:is([data-status="idle"],[data-status="finished"],[data-waiting="true"])[data-recall="false"] .queue-status{visibility:hidden!important}
+#view-tv#view-tv.tv-twelve .queue-card-body[data-twelve-hours]::after{content:attr(data-third-hours);grid-area:3/1!important;align-self:center!important;text-align:center!important;font-size:min(3.45cqi,1.5vh)!important;line-height:1.12!important;white-space:normal!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-number-box,
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-card-body[data-twelve-hours] .queue-number-box{grid-area:1/2/4/3!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:18% 49% 15% 18%!important;align-items:stretch!important;justify-items:stretch!important;gap:0!important;padding:.15vh .25vw!important;min-height:0!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-number-label{grid-row:1!important;display:block!important;align-content:center;text-align:center!important;width:100%!important;min-height:0!important;white-space:normal!important;font-size:min(3.8cqi,1.8vh)!important;line-height:1.08!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-number{grid-row:2!important;display:block!important;align-content:center;align-self:stretch!important;width:100%!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;line-height:1!important;white-space:normal!important;overflow-wrap:anywhere!important;overflow:hidden!important;font-size:min(6.4cqi,2.8vh)!important}
+#view-tv#view-tv.tv-twelve .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"] .queue-number{font-size:min(19cqi,7.2vh)!important;white-space:nowrap!important;overflow-wrap:normal!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .third-reached{grid-row:3!important;align-content:center;white-space:nowrap;overflow:hidden;font-size:min(3.5cqi,1.6vh)!important;line-height:1.05!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-number-box .booking-badge{grid-row:4!important;width:100%!important;min-height:0!important;margin:0!important;padding:0 .12em!important;align-content:center;line-height:1.08!important;font-size:min(3.25cqi,1.45vh)!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .continuation-summary,
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-card-body[data-twelve-hours] .continuation-summary{grid-area:4/1/5/3!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;align-self:stretch!important;min-width:0!important;min-height:0!important;margin:0!important;padding:.06em .35em!important;gap:.35em!important;overflow:hidden!important;font-size:min(3.7cqi,1.8vh)!important;line-height:1.1!important}
+#view-tv#view-tv.tv-twelve .continuation-summary>span:first-child{flex:none;white-space:nowrap}
+#view-tv#view-tv.tv-twelve .continuation-summary .third-continuation-chips[hidden]{flex:1 1 0;justify-content:flex-start;flex-wrap:nowrap;overflow:hidden;height:100%;gap:.18em;font-size:min(4.3cqi,1.9vh);line-height:1.05}
+#view-tv#view-tv.tv-twelve .third-continuation-chips>span{flex:0 0 auto;max-height:100%;padding:.02em .18em}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-missed-summary,
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-card-body[data-twelve-hours] .queue-missed-summary{grid-area:5/1/6/3!important;display:flex!important;flex-direction:row!important;align-items:center!important;align-self:stretch!important;gap:.3em!important;min-width:0!important;min-height:0!important;padding:.05em .3em!important;overflow:hidden!important;font-size:min(3.7cqi,1.8vh)!important;line-height:1.05!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status][data-status="finished"] .queue-card-body .queue-missed-summary,
+#view-tv#view-tv.tv-twelve .queue-card[data-status]:not([data-has-missed="true"]) .queue-card-body .queue-missed-summary,
+#view-tv#view-tv.tv-twelve .queue-card[data-status]:not([data-third-has-continuation="true"]) .queue-card-body .continuation-summary{display:none!important}
+#view-tv#view-tv.tv-twelve .queue-missed-summary-head{display:flex!important;flex:0 0 auto!important;white-space:nowrap!important;gap:.2em!important;font-size:inherit!important;line-height:1.05!important}
+#view-tv#view-tv.tv-twelve .queue-missed-public-list{display:flex!important;flex:1 1 0!important;min-width:0!important;min-height:0!important;height:100%!important;align-items:center!important;justify-content:flex-start!important;flex-wrap:nowrap!important;margin:0!important;gap:.15em!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve .queue-missed-summary :is(.queue-public-chip,.queue-public-more,.queue-missed-count){flex:0 0 auto!important;font-size:min(4.15cqi,1.9vh)!important;line-height:1.05!important;padding:.02em .18em!important;min-width:0!important;white-space:nowrap!important}
+#view-tv#view-tv.tv-twelve .queue-missed-summary .queue-missed-count{font-size:inherit!important}
+#view-tv#view-tv.tv-twelve .queue-missed-public-list>*{max-height:100%}
+}
+</style>
 <link rel="stylesheet" href="./tailwind.css">
 </head>
 <body>
@@ -11412,6 +11461,7 @@ function renderBookingStatus(){
       el.textContent = info.label;
     }
   });
+  if($("#view-tv").matches(".tv-twelve:not(.hidden-view)")) scheduleTvTextFit();
   const button = $("#rcBookingToggle");
   if(button){
     const closed = bookingStateForToday(receptionSelectedRoom).closed === true;
@@ -11568,6 +11618,12 @@ function noteIndividualRoom(roomId){
 function setTvDisplayMode(mode = "all"){
   stopTvPageTimer();
   stopTvIndividualTimer();
+  if(tvDisplayMode === "all"){
+    $("#view-tv").querySelectorAll("[data-tv12-fit]").forEach(node=>{
+      node.style.removeProperty("font-size");
+      delete node.dataset.tv12Fit;
+    });
+  }
   tvDisplayMode = ["third", "ground", "slideshow", "third-slideshow", "individual"].includes(mode) ? mode : "all";
   const overview = $("#view-tv");
   // Presentation only: restore shared elements when leaving the fixed third-floor screen.
@@ -11642,7 +11698,7 @@ function setTvDisplayMode(mode = "all"){
     $("#tvPageProgress").hidden = true;
     $("#tvPageProgress").classList.remove("running");
     $("#tvSlogan").textContent = tvDisplayMode === "third" ? "متابعة أدوار عيادات الدور الثالث" : tvDisplayMode === "ground" ? "متابعة أدوار عيادات الدور الأرضي" : "متابعة أدوار العيادات";
-    if(thirdFixed) scheduleTvTextFit();
+    if(thirdFixed || tvDisplayMode === "all") scheduleTvTextFit();
     return;
   }
   tvPageIndex = 0;
@@ -11962,7 +12018,7 @@ function updateQueueCard(room, data){
 
   const continuationNumbers = Object.entries(data.continuationTurns || {}).filter(([,v])=>v && v.status !== "done").map(([k])=>Number(k)).filter(n=>Number.isInteger(n)&&n>0).sort((a,b)=>a-b);
   const summary = card.querySelector(".continuation-public");
-  const fixedFloorSummary = tvDisplayMode === "third" || tvDisplayMode === "ground";
+  const fixedFloorSummary = tvDisplayMode === "third" || tvDisplayMode === "ground" || tvDisplayMode === "all";
   const shown = continuationNumbers.slice(0,4);
   card.dataset.thirdHasContinuation = continuationNumbers.length ? "true" : "false";
   summary.textContent = shown.length ? shown.map(ar).join(tvDisplayMode === "all" ? " │ " : " · ") + (continuationNumbers.length > 4 ? " +" + ar(continuationNumbers.length - 4) : "") : "—";
@@ -12078,23 +12134,44 @@ function fitTvText(){
   if(tv?.classList.contains("tv-twelve")){
     if(tv.classList.contains("tv-all-mobile-layout") && matchMedia("(max-width:900px), (max-width:1050px) and (pointer:coarse)").matches) return;
     if(tv.classList.contains("hidden-view") || !matchMedia("(orientation:landscape)").matches) return;
+    // Only fit individual fields inside their reserved cells; never zoom a card.
+    if(!matchMedia("(orientation:landscape) and (min-width:901px) and (pointer:fine), (orientation:landscape) and (min-width:1051px)").matches) return;
+    const visible = node=>node && node.getClientRects().length && getComputedStyle(node).visibility !== "hidden";
+    const fitField = node=>{
+      if(!visible(node) || !node.clientWidth || !node.clientHeight) return;
+      node.style.removeProperty("font-size");
+      const initial = parseFloat(getComputedStyle(node).fontSize);
+      const fits = ()=>node.scrollWidth <= node.clientWidth+1 && node.scrollHeight <= node.clientHeight+1;
+      if(!initial || fits()) return;
+      let low = 1, high = initial;
+      for(let i=0;i<10;i++){
+        const mid = (low+high)/2;
+        node.style.setProperty("font-size",mid+"px","important");
+        if(fits()) low=mid; else high=mid;
+      }
+      node.style.setProperty("font-size",low+"px","important");
+      node.dataset.tv12Fit = "true";
+    };
     tv.querySelectorAll(".queue-card").forEach(card=>{
       card.style.removeProperty("--tv12-content-fit");
-      const body = card.querySelector(".queue-card-body");
-      const box = card.querySelector(".queue-number-box");
-      const continuation = card.querySelector(".continuation-summary");
-      const status = card.querySelector(".queue-status");
-      const fits = ()=>body.scrollHeight <= body.clientHeight + 1 &&
-        box.scrollHeight <= box.clientHeight + 1 && box.scrollWidth <= box.clientWidth + 1 &&
-        continuation.getBoundingClientRect().top + 1 >= status.getBoundingClientRect().bottom;
-      if(fits()) return;
-      let low = .25, high = 1;
-      for(let pass=0;pass<7;pass++){
-        const scale = (low+high)/2;
-        card.style.setProperty("--tv12-content-fit",scale);
-        if(fits()) low=scale; else high=scale;
-      }
-      card.style.setProperty("--tv12-content-fit",low);
+      card.querySelectorAll(".queue-clinic-name,.queue-doctor,.queue-status,.queue-number-label,.queue-number,.third-reached,.booking-badge").forEach(fitField);
+      card.querySelectorAll(".queue-missed-public-list,.third-continuation-chips").forEach(list=>{
+        const items = Array.from(list.children);
+        items.forEach(item=>{item.style.removeProperty("font-size");delete item.dataset.tv12Fit;});
+        if(!visible(list) || !list.clientWidth || !items.length || list.scrollWidth<=list.clientWidth+1) return;
+        const sizes=items.map(item=>parseFloat(getComputedStyle(item).fontSize));
+        const apply=scale=>items.forEach((item,i)=>{
+          item.style.setProperty("font-size",Math.max(1,sizes[i]*scale)+"px","important");
+          item.dataset.tv12Fit="true";
+        });
+        let low=.1,high=1;
+        for(let i=0;i<10;i++){
+          const mid=(low+high)/2;
+          apply(mid);
+          if(list.scrollWidth<=list.clientWidth+1) low=mid;else high=mid;
+        }
+        apply(low);
+      });
     });
     return;
   }
@@ -13869,13 +13946,13 @@ function startFloorQrCycle(routeName){
   if(floorQrTimer !== null) return;
   floorQrRoute = routeName;
   $("#view-tv").classList.add("tv-floor-qr-large");
-  const phases = routeName === "#/tv-ground-qr" ? ["ground", "qr"] : routeName === "#/tv-third-qr" ? ["third", "qr"] : ["third", "ground", "qr"];
+  const phases = routeName === "#/tv-scan-cycle" ? ["all", "qr"] : routeName === "#/tv-ground-qr" ? ["ground", "qr"] : routeName === "#/tv-third-qr" ? ["third", "qr"] : ["third", "ground", "qr"];
   let index = 0;
   setTvDisplayMode(phases[0]); show("tv"); startClock();
   renderBookingStatus(); scheduleTvTextFit();
   const slide = $("#tvFloorFollowSlide");
   const badge = document.querySelector("#view-tv .scan-legend b");
-  const nextPhaseLabel = phase => phase === "ground" ? "الدور الأرضي" : phase === "qr" ? "كود المتابعة" : "الدور الثالث";
+  const nextPhaseLabel = phase => phase === "all" ? "الأدوار" : phase === "ground" ? "الدور الأرضي" : phase === "qr" ? "كود المتابعة" : "الدور الثالث";
   let until = performance.now() + 15000;
   const updateCountdown = (now)=>{
     const remaining = Math.max(0, Math.min(15000, until-now));
@@ -13958,7 +14035,7 @@ function route(){
   }
   else if(h === "home")      { show("home"); }
   else if(h === "tv")   { setTvDisplayMode("all"); show("tv"); startClock(); }
-  else if(h === "tv-scan-cycle"){startScanCycle();}
+  else if(h === "tv-scan-cycle"){startFloorQrCycle(location.hash);}
   else if(h === "tv-third-qr" || h === "tv-floors-qr" || h === "tv-ground-qr"){startFloorQrCycle(location.hash);}
   else if(h === "tv-slideshow") { setTvDisplayMode("slideshow"); show("tv"); startClock(); }
   else if(h === "tv-individual") { location.replace("#/tv"); return; }
