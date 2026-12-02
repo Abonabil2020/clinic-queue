@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json" id="appManifest">
-<link rel="preload" href="./fonts/RB-Regular.otf" as="font" type="font/otf" crossorigin>
+<link rel="preload" href="./fonts/RB-Regular.ttf" as="font" type="font/otf" crossorigin>
 <link rel="preload" href="./fonts/RB-Bold.ttf" as="font" type="font/ttf" crossorigin>
 <script>
 function redirectLegacyQueueFollow(){
@@ -52,7 +52,7 @@ function redirectLegacyQueueFollow(){
   /* ===== خط RB — الملفات الفعلية داخل مجلد fonts بجوار index.html ===== */
   @font-face{
     font-family:'RB';
-    src:url('./fonts/RB-Regular.otf') format('opentype');
+    src:url('./fonts/RB-Regular.ttf') format('opentype'); /* الملف OpenType رغم إن امتداده .ttf */
     font-weight:400;
     font-style:normal;
     font-display:swap;
@@ -10522,6 +10522,10 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 </section>
 
 <script>
+/* أدوات مساعدة: لازم تتعرّف قبل أي كود بيستخدمها (زي متابعة حالة الاتصال بـ Firebase) */
+const $ = (s) => document.querySelector(s);
+const ar = (n) => Number(n).toLocaleString("ar-EG");
+
 /* ==========================================================
    ①  إعدادات Firebase — ضع بيانات مشروعك هنا
    ========================================================== */
@@ -11183,8 +11187,7 @@ const EMBEDDED_STAFF_IMPORT = {"source":"تحكم أدوار العيادات2.x
 /* ==========================================================
    ②  أدوات مساعدة
    ========================================================== */
-const $ = (s) => document.querySelector(s);
-const ar = (n) => Number(n).toLocaleString("ar-EG");
+/* $ و ar اتنقلوا لأول السكريبت علشان يكونوا جاهزين قبل أي استخدام */
 
 function pageTitleForView(viewName){
   const titles = {
