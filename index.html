@@ -9602,6 +9602,39 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-footer #tvActivityPanel .tv-activity-item{font-size:clamp(12px,min(1.35vw,1.95vh),42px)!important;line-height:1.15!important;}
 #view-tv#view-tv.tv-floor-qr-large.tv-floor-only.tv-floor-ground:not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual) .tv-footer #tvActivityPanel .tv-activity-list{gap:.2vh!important;}
 }
+/* Fixed floor TVs only — reserve independent rows for crowded cards. */
+@media (min-width:901px) and (orientation:landscape){
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status]{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:12% minmax(0,1fr)!important;min-height:0!important;--floor-rows:minmax(0,26fr) minmax(0,17fr) minmax(0,19fr) minmax(0,23fr) minmax(0,15fr);}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve).tv-floor-ground .queue-card[data-status]{grid-template-rows:10% minmax(0,1fr)!important;--floor-rows:minmax(0,27fr) minmax(0,18fr) minmax(0,19fr) minmax(0,21fr) minmax(0,15fr);}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-card-title{min-height:0!important;height:100%!important;box-sizing:border-box!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-clinic-name{align-self:stretch!important;align-content:center;min-height:0!important;width:100%!important;line-height:1.1!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-card-body{display:grid!important;grid-template-rows:var(--floor-rows)!important;grid-template-columns:minmax(0,1fr) minmax(0,.94fr)!important;align-items:stretch!important;align-content:stretch!important;min-height:0!important;height:100%!important;box-sizing:border-box!important;gap:.3vh .5vw!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-doctor{grid-area:1/1!important;display:block!important;align-self:stretch!important;align-content:center;min-height:0!important;line-height:1.1!important;white-space:normal!important;overflow-wrap:anywhere!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-card-body[data-third-hours]::after{grid-area:2/1!important;align-self:center!important;font-size:min(5.1cqi,2.5vh)!important;line-height:1.13!important;white-space:normal!important;overflow-wrap:normal!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve).tv-floor-ground .queue-card-body[data-third-hours]::after{font-size:min(6.8cqi,3.1vh)!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-card-body .queue-status{grid-area:3/1!important;align-self:center!important;justify-self:center!important;display:flex!important;justify-content:center!important;align-items:center!important;width:max-content!important;max-width:100%!important;min-height:0!important;max-height:100%!important;box-sizing:border-box!important;margin:0!important;padding:.06em .2em!important;gap:.2em!important;line-height:1.2!important;white-space:normal!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-card-body:not([data-third-hours]) .queue-status{grid-area:3/1!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-status-label{min-width:0;overflow-wrap:normal;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-number-box{grid-area:1/2/5/3!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;align-items:stretch!important;justify-items:stretch!important;min-height:0!important;height:100%!important;box-sizing:border-box!important;gap:0!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status]:is([data-status="active"],[data-status="break"])[data-waiting="false"] .queue-number-box{grid-template-rows:minmax(0,19fr) minmax(0,56fr) minmax(0,10fr) minmax(0,15fr)!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status]:is([data-status="active"],[data-status="break"])[data-waiting="false"] .queue-number-label{grid-area:1/1!important;align-self:stretch!important;align-content:center;display:block!important;min-height:0!important;margin:0!important;padding:0!important;line-height:1.1!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-number{grid-area:1/1!important;display:block!important;align-self:stretch!important;justify-self:stretch!important;align-content:center;min-height:0!important;max-height:none!important;width:100%!important;margin:0!important;padding:0!important;line-height:1.08!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status]:is([data-status="active"],[data-status="break"])[data-waiting="false"] .queue-number{grid-area:2/1!important;align-self:stretch!important;justify-self:stretch!important;line-height:1!important;white-space:nowrap!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status]:is([data-status="active"],[data-status="break"])[data-waiting="false"] .third-reached{grid-area:3/1!important;align-self:stretch!important;align-content:center;min-height:0!important;line-height:1.05!important;padding:0!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status]:is([data-status="active"],[data-status="break"])[data-waiting="false"] .booking-badge[data-booking="closed"]{grid-area:4/1!important;align-self:stretch!important;align-content:center;min-height:0!important;max-height:100%!important;width:100%!important;margin:0!important;padding:0 .15em!important;box-sizing:border-box!important;line-height:1.08!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .continuation-summary{grid-area:4/1!important;display:flex!important;flex-direction:column!important;align-self:stretch!important;align-items:center!important;justify-content:center!important;min-height:0!important;max-height:100%!important;box-sizing:border-box!important;margin:0!important;padding:.06em .12em!important;gap:.06em!important;line-height:1.06!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .continuation-summary > span:first-child{flex:0 0 auto;line-height:1.25;white-space:nowrap;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve).tv-floor-ground .continuation-summary > span:first-child{font-size:min(5cqi,2.4vh)!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .continuation-summary .third-continuation-chips[hidden]{flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:100%!important;align-items:center!important;justify-content:center!important;gap:.08em!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .third-continuation-chips > span{height:auto!important;min-height:0!important;max-height:100%!important;line-height:1.28!important;padding:.03em .12em!important;box-sizing:border-box!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-missed-summary{grid-area:5/1/6/3!important;display:flex!important;align-self:stretch!important;align-items:center!important;flex-wrap:nowrap!important;min-height:0!important;height:100%!important;max-height:100%!important;margin:0!important;padding:.04em .15em!important;gap:.15em!important;box-sizing:border-box!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-missed-summary-head{min-width:0!important;flex:0 0 auto!important;white-space:nowrap!important;gap:.15em!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-missed-public-list{flex:1 1 0!important;min-width:0!important;min-height:0!important;height:100%!important;align-items:center!important;justify-content:flex-start!important;gap:.12em!important;margin:0!important;overflow:hidden!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-missed-summary :is(.queue-public-chip,.queue-missed-count,.queue-public-more){height:auto!important;min-height:0!important;max-height:100%!important;line-height:1.28!important;padding:.03em .12em!important;box-sizing:border-box!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-missed-summary .queue-missed-count{font-size:inherit!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status] .queue-missed-summary .queue-public-more{font-size:min(6.2cqi,3.3vh)!important;}
+#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status]:not([data-third-has-continuation="true"]) .continuation-summary,#view-tv#view-tv#view-tv.tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve) .queue-card[data-status]:not(:has(.queue-public-chip)) .queue-missed-summary{display:none!important;}
+}
 </style>
 </main>
   <button id="adminBackToTop" class="admin-back-to-top" type="button" aria-label="العودة إلى أعلى صفحة الأدمن" title="العودة إلى أعلى الصفحة">↑</button>
@@ -11525,7 +11558,7 @@ function renderBookingStatus(){
       el.textContent = info.label;
     }
   });
-  if($("#view-tv").matches(".tv-twelve:not(.hidden-view)")) scheduleTvTextFit();
+  if($("#view-tv").matches(".tv-twelve:not(.hidden-view), .tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.hidden-view)") ) scheduleTvTextFit();
   const button = $("#rcBookingToggle");
   if(button){
     const closed = bookingStateForToday(receptionSelectedRoom).closed === true;
@@ -12230,6 +12263,70 @@ function scheduleTvTextFit(){
 }
 function fitTvText(){
   const tv = $("#view-tv");
+  // Fixed-floor display only: independent, bounded text fitting, no card zoom.
+  tv?.querySelectorAll("[data-floor-cell-fit]").forEach(node=>{
+    node.style.removeProperty("font-size");
+    delete node.dataset.floorCellFit;
+  });
+  const floorCells = tv?.matches(".tv-floor-only:is(.tv-floor-third,.tv-floor-ground):not(.tv-third-slideshow):not(.tv-paged):not(.tv-individual):not(.tv-twelve):not(.hidden-view)") && matchMedia("(min-width:901px) and (orientation:landscape)").matches;
+  if(floorCells){
+    const visible = node=>node && node.getClientRects().length && getComputedStyle(node).visibility !== "hidden";
+    const own = (node,size)=>{
+      node.style.setProperty("font-size",size+"px","important");
+      node.dataset.floorCellFit = "true";
+    };
+    const fitCell = (node,extra=()=>true)=>{
+      if(!visible(node) || !node.clientWidth || !node.clientHeight) return;
+      node.style.removeProperty("font-size");
+      const initial = parseFloat(getComputedStyle(node).fontSize);
+      const fits = ()=>node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1 && extra();
+      if(!initial || fits()) return;
+      let low=1, high=initial;
+      for(let i=0;i<10;i++){
+        const mid=(low+high)/2;
+        own(node,mid);
+        if(fits()) low=mid; else high=mid;
+      }
+      own(node,low);
+    };
+    const inside = (child,parent)=>{
+      const a=child.getBoundingClientRect(),b=parent.getBoundingClientRect();
+      return a.left>=b.left-1 && a.right<=b.right+1 && a.top>=b.top-1 && a.bottom<=b.bottom+1;
+    };
+    tv.querySelectorAll(".queue-card").forEach(card=>{
+      if(!visible(card)) return;
+      card.querySelectorAll(".queue-clinic-name,.queue-doctor,.queue-number-label,.queue-number,.third-reached,.booking-badge").forEach(node=>fitCell(node));
+      const status=card.querySelector(".queue-status");
+      if(status) fitCell(status,()=>Array.from(status.children).every(child=>inside(child,status)));
+      card.querySelectorAll(".continuation-summary,.queue-missed-summary").forEach(summary=>{
+        if(!visible(summary)) return;
+        const list=summary.querySelector(".third-continuation-chips,.queue-missed-public-list");
+        if(!visible(list)) return;
+        const items=Array.from(list.children);
+        const head=summary.querySelector(".queue-missed-summary-head");
+        const count=head?.querySelector(".queue-missed-count");
+        const label=summary.querySelector(":scope > span:first-child");
+        const nodes=[...items,head,count,label].filter(Boolean);
+        nodes.forEach(node=>node.style.removeProperty("font-size"));
+        const sizes=nodes.map(node=>parseFloat(getComputedStyle(node).fontSize));
+        const noOverflow=node=>node.scrollWidth<=node.clientWidth+1 && node.scrollHeight<=node.clientHeight+1;
+        const fits=()=>noOverflow(summary) && noOverflow(list) && items.every(item=>inside(item,list) && noOverflow(item)) && (!head || inside(head,summary)) && (!label || inside(label,summary));
+        if(fits()) return;
+        let scaleAll=false;
+        const apply=scale=>nodes.forEach((node,i)=>own(node,Math.max(1,sizes[i]*(scaleAll || items.includes(node) ? scale : 1))));
+        apply(.05);
+        if(!fits()) scaleAll=true;
+        let low=.05,high=1;
+        for(let i=0;i<10;i++){
+          const mid=(low+high)/2;
+          apply(mid);
+          if(fits()) low=mid; else high=mid;
+        }
+        apply(low);
+      });
+    });
+    return;
+  }
   if(tv?.classList.contains("tv-twelve")){
     if(tv.classList.contains("tv-all-mobile-layout") && matchMedia("(max-width:900px), (max-width:1050px) and (pointer:coarse)").matches) return;
     if(tv.classList.contains("hidden-view") || !matchMedia("(orientation:landscape)").matches) return;
