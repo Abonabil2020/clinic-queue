@@ -8827,6 +8827,24 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 }
 </style>
 <link rel="stylesheet" href="./tailwind.css">
+<style id="tv12-fixed-footer">
+/* TV12 landscape: fixed guidance + rotating local updates in the existing footer. */
+@media (min-width:901px) and (orientation:landscape) and (not (pointer:coarse)), (min-width:1051px) and (orientation:landscape){
+#view-tv#view-tv.tv-twelve .tv-footer{box-sizing:border-box;flex-wrap:nowrap!important;direction:rtl;gap:.55vw!important;padding:.25vh .65vw!important;min-height:0!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve .tv-footer-ticker{order:0;flex:1 1 0!important;min-width:0!important;width:auto!important;height:100%!important;display:flex!important;align-items:center!important;white-space:normal!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve .tv-footer-track{display:flex!important;width:100%!important;max-width:100%!important;min-width:0!important;height:100%!important;justify-content:center!important;align-items:center!important;padding:0!important;animation:none!important;transform:none!important;will-change:auto!important}
+#view-tv#view-tv.tv-twelve .tv-footer-message{flex:1 1 0!important;min-width:0!important;white-space:normal!important;text-wrap:balance;text-align:center!important;font-size:min(1.45vw,2.35vh)!important;line-height:1.2!important;color:#84213f!important;margin:0!important;padding:0!important;animation:none!important;transform:none!important}
+#view-tv#view-tv.tv-twelve .tv-footer-message::before{display:none!important}
+#view-tv#view-tv.tv-twelve #twelveLatest[hidden]{display:none!important}
+#view-tv#view-tv.tv-twelve #twelveLatest:not([hidden]){order:1;position:static!important;inset:auto!important;flex:0 0 35%!important;width:35%!important;max-width:35%!important;min-width:0!important;height:100%!important;max-height:100%!important;display:grid!important;grid-template-rows:auto minmax(0,1fr);align-items:center!important;justify-content:stretch!important;gap:.10vh!important;box-sizing:border-box;padding:.08vh .55vw!important;margin:0!important;border:0!important;border-inline-start:1px solid #decbd2!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;overflow:hidden!important;opacity:1!important;transform:none!important;animation:none!important;text-align:center!important}
+#view-tv#view-tv.tv-twelve #twelveLatest>strong{display:block!important;font-size:min(1.15vw,1.8vh)!important;line-height:1.12!important;white-space:nowrap!important;color:#84213f!important}
+#view-tv#view-tv.tv-twelve #twelveLatest .scan-events{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:0!important;height:100%!important;overflow:hidden!important}
+#view-tv#view-tv.tv-twelve #twelveLatest .scan-events>div{min-width:0;max-width:100%;color:#334155;font-size:min(1.15vw,1.82vh);line-height:1.12;font-weight:700;text-wrap:balance;overflow-wrap:anywhere;text-align:center}
+#view-tv#view-tv.tv-twelve #fsBtn{opacity:0;transition:opacity .15s ease}
+#view-tv#view-tv.tv-twelve #fsBtn:is(:hover,:focus-visible){opacity:1}
+:fullscreen #view-tv#view-tv.tv-twelve #fsBtn{display:none!important}
+}
+</style>
 </head>
 <body>
 <div id="networkStatusIndicator" class="network-status-indicator" role="status" aria-live="polite">
@@ -11776,13 +11794,42 @@ function saveTvActivity(){
   }catch(e){}
 }
 
+// Presentation only: reuse the existing local TV activity list and clock tick.
+function tv12FixedFooterEnabled(){
+  return tvDisplayMode === "all" && matchMedia("(min-width:901px) and (orientation:landscape) and (not (pointer:coarse)), (min-width:1051px) and (orientation:landscape)").matches;
+}
+function renderTv12FixedFooter(now = Date.now()){
+  if(!tv12FixedFooterEnabled()) return;
+  const box = $("#twelveLatest");
+  const items = tvActivityItems.slice(0,2);
+  if(twelveToastTimer){clearTimeout(twelveToastTimer);twelveToastTimer = undefined;}
+  box.classList.remove("toast-live");
+  if(!items.length){box.hidden = true;return;}
+  const latestTs = Number(items[0].ts) || now;
+  const idx = Math.floor(Math.max(0,now-latestTs)/6000) % items.length;
+  const item = items[idx];
+  const minutes = Math.max(0,Math.floor((now-(Number(item.ts)||now))/60000));
+  const age = minutes === 0 ? "الآن" : minutes === 1 ? "منذ دقيقة" : minutes === 2 ? "منذ دقيقتين" : "منذ " + ar(minutes) + (minutes <= 10 ? " دقائق" : " دقيقة");
+  const heading = "آخر التحديثات · " + age;
+  const message = String(item.text || "").replace(/\s*—\s*غرفة\s*([0-9٠-٩۰-۹]+)\s*:/u, " ($1) — ").replace(/بدأت العيادة العمل/u,"بدء الكشف").replace(/اكتمل العدد المتاح لهذه الفترة/u,"إغلاق الحجز");
+  const title = box.querySelector("strong");
+  const events = box.querySelector(".scan-events");
+  if(title.textContent !== heading) title.textContent = heading;
+  if(events.textContent !== message || events.childElementCount !== 1){
+    const row = document.createElement("div");row.textContent = message;row.title = item.text;events.replaceChildren(row);
+  }
+  box.hidden = false;
+}
+
 function renderTvActivityPanel(highlight = false){
   const list = $("#tvActivityList");
   const count = $("#tvActivityCount");
   const panel = $("#tvActivityPanel");
   if(!list || !count || !panel) return;
 
-  if(highlight && $("#view-tv").matches(".tv-twelve:not(.hidden-view)")){
+  if(tv12FixedFooterEnabled()) renderTv12FixedFooter();
+  if(!tv12FixedFooterEnabled() && highlight && $("#view-tv").matches(".tv-twelve:not(.hidden-view)")){
+    $("#twelveLatest strong").textContent = "آخر التحديثات";
     const box = $("#twelveLatest");
     const rows = tvActivityItems.slice(0,2).map(item=>{
       const row = document.createElement("div");
@@ -13948,7 +13995,7 @@ function startScanCycle(){
     if(now >= until){
       codes = !codes;
       until = now + 15000;
-      $("#twelveLatest").hidden = true;
+      if(!tv12FixedFooterEnabled()) $("#twelveLatest").hidden = true;
       paint();
     }
     const badge = document.querySelector("#view-tv .scan-legend b");
@@ -19154,6 +19201,7 @@ function startClock(){
     const timeText = now.toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",hour12:true});
     const dayText = now.toLocaleDateString("ar-EG",{weekday:"long"});
     const dateText = now.toLocaleDateString("ar-EG",{day:"numeric",month:"long",year:"numeric"});
+    if(tv12FixedFooterEnabled() && $("#view-tv").matches(".tv-twelve:not(.hidden-view)")) renderTv12FixedFooter(now.getTime());
 
     ["#tvClock","#ptClock"].forEach(selector=>{
       const el = $(selector);
