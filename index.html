@@ -8801,6 +8801,29 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-tv#view-tv.tv-twelve .queue-card[data-status]:is([data-status="idle"],[data-status="finished"],[data-waiting="true"])[data-recall="false"] .queue-number{grid-row:2/4!important}
 #view-tv#view-tv.tv-twelve .queue-card[data-status] .continuation-summary>span:first-child{line-height:1.05!important}
 #view-tv#view-tv.tv-twelve .queue-missed-summary .queue-public-chip{height:auto!important;min-height:0!important}
+/* TV12: enlarge the current turn, reserve only visible number metadata. */
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-card-body,
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-card-body[data-twelve-hours]{grid-template-rows:minmax(0,1.85fr) minmax(0,1.20fr) minmax(0,1.15fr) minmax(0,1.55fr) minmax(0,1.25fr)!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-number-box,
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-card-body[data-twelve-hours] .queue-number-box{align-content:stretch!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-recall="true"] .queue-number-box{--tv12-reached-row:15%}
+#view-tv#view-tv.tv-twelve .queue-card[data-status]:not([data-status="finished"]) .queue-number-box:has(.booking-badge[data-booking="closed"]){--tv12-booking-row:22%}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-number-box,
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-card-body[data-twelve-hours] .queue-number-box{grid-template-rows:19% minmax(0,1fr) var(--tv12-reached-row,0%) var(--tv12-booking-row,0%)!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-number-label{font-size:min(4.7cqi,2.45vh)!important;line-height:1.05!important;font-weight:700!important;align-self:stretch!important}
+#view-tv#view-tv.tv-twelve .queue-card:is([data-status="active"],[data-status="break"])[data-waiting="false"] .queue-number{font-size:min(39cqi,16vh)!important;line-height:.84!important;align-content:center!important;text-align:center!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status]:is([data-status="idle"],[data-waiting="true"])[data-recall="false"] .queue-number-box{grid-template-rows:0 minmax(0,1fr) 0 var(--tv12-booking-row,0%)!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status]:is([data-status="idle"],[data-status="finished"],[data-waiting="true"])[data-recall="false"] .queue-number{grid-row:2!important;line-height:1.15!important;align-content:center!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-status{font-size:min(4.9cqi,2.45vh)!important;align-self:center!important;height:100%!important;box-sizing:border-box!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-status-label{line-height:1.05!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-status-dot{width:.52em!important;height:.52em!important}
+#view-tv#view-tv.tv-twelve .queue-card-body[data-twelve-hours]::after{font-size:min(4.25cqi,2.15vh)!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .queue-missed-summary{gap:.35em!important;flex-wrap:nowrap!important;justify-content:flex-start!important;font-size:min(4.7cqi,2.4vh)!important}
+#view-tv#view-tv.tv-twelve .queue-missed-public-list{justify-content:flex-start!important;gap:.2em!important}
+#view-tv#view-tv.tv-twelve .queue-missed-summary :is(.queue-public-chip,.queue-public-more){font-size:min(5.6cqi,2.8vh)!important;line-height:1!important}
+#view-tv#view-tv.tv-twelve .queue-missed-summary .queue-missed-count{line-height:1!important}
+#view-tv#view-tv.tv-twelve .queue-card[data-status] .continuation-summary{font-size:min(4.5cqi,2.25vh)!important}
+#view-tv#view-tv.tv-twelve .continuation-summary .third-continuation-chips[hidden]{font-size:min(5.3cqi,2.65vh);justify-content:flex-start;gap:.12em}
 }
 </style>
 <link rel="stylesheet" href="./tailwind.css">
