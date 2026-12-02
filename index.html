@@ -11156,25 +11156,29 @@ window.addEventListener("offline", ()=>{
   updateAdminMetricsConnectivity();
 });
 
-networkConnectionRef.on("value", snapshot=>{
-  firebaseConnected = snapshot.val() === true;
-  firebaseConnectionKnown = true;
-  if(adminPresenceListening && !firebaseConnected) renderAdminConnectionsCount(0,true);
-  if(firebaseConnected && nurseInitialConnectionPending){
-    clearTimeout(nurseInitialConnectionTimer);
-    nurseInitialConnectionPending = false;
-  }
-  updateNetworkStatusIndicator();
-  updateAdminMetricsConnectivity();
+/* Firebase بيشغّل متابعة الاتصال فوراً أول مرة (والحالة لسه غير متصل)،
+   فبنأجّل التسجيل لحد ما السكريبت كله يخلص تحميل وكل المتغيرات تكون جاهزة */
+setTimeout(()=>{
+  networkConnectionRef.on("value", snapshot=>{
+    firebaseConnected = snapshot.val() === true;
+    firebaseConnectionKnown = true;
+    if(adminPresenceListening && !firebaseConnected) renderAdminConnectionsCount(0,true);
+    if(firebaseConnected && nurseInitialConnectionPending){
+      clearTimeout(nurseInitialConnectionTimer);
+      nurseInitialConnectionPending = false;
+    }
+    updateNetworkStatusIndicator();
+    updateAdminMetricsConnectivity();
 
-  renderBookingStatus();
-  if(firebaseConnected && shortcutRoom && location.hash === "#/nurse-individual") route();
+    renderBookingStatus();
+    if(firebaseConnected && shortcutRoom && location.hash === "#/nurse-individual") route();
 
-  if(firebaseConnected) recordDailyVisit().catch(()=>{});
-  if(firebaseConnected && AUTH_SCOPE === "nurse-individual" && !nursingAuthReady && auth.currentUser){
-    scheduleIndividualNurseAuthRetry(auth.currentUser, 200);
-  }
-});
+    if(firebaseConnected) recordDailyVisit().catch(()=>{});
+    if(firebaseConnected && AUTH_SCOPE === "nurse-individual" && !nursingAuthReady && auth.currentUser){
+      scheduleIndividualNurseAuthRetry(auth.currentUser, 200);
+    }
+  });
+}, 0);
 
 updateNetworkStatusIndicator();
 updateAdminMetricsConnectivity();
