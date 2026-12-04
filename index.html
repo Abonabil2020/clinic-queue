@@ -13893,6 +13893,7 @@ function show(v){
   $("#receptionReturnManager").classList.toggle("hidden-view", !fromManager);
   $("#receptionLoginReturnManager").classList.toggle("hidden-view", !fromManager);
   syncAllClinicsListenerForView(v);
+  syncNurseDirectoryListener(v);
   window.officialCounts?.sync(v);
   if(v === "nurse"){
     saveNursingResume();
@@ -14146,6 +14147,7 @@ let staffDirectoryState = {
 };
 let staffDirectoryListening = false;
 let staffDirectoryLoaded = false;
+let staffDirectoryFresh = false;
 
 /* التعديلات اليدوية لا تذهب إلى Firebase إلا بعد الاعتماد */
 let staffManualDraftState = null;
@@ -14207,6 +14209,7 @@ function parseDirectoryCollection(value){
 function handleStaffDirectorySnapshot(snapshot){
   const data = snapshot.val() || {};
   staffDirectoryLoaded = true;
+  staffDirectoryFresh = true;
   staffDirectoryState = {
     lastClinicsImport:data.lastClinicsImport || null,
     ready:data.meta?.ready === true,
@@ -14240,7 +14243,23 @@ function startStaffDirectoryListener(){
   });
 }
 
+/* Personal nursing accounts need the staff list only on the setup screen.
+   Pause the listener elsewhere, keeping the last loaded list in memory. */
+function syncNurseDirectoryListener(viewName){
+  if(AUTH_SCOPE !== "nurse-individual" || !hasNursingDirectoryAccess()) return;
+  if(viewName === "setup"){
+    if(!staffDirectoryListening) staffDirectoryFresh = false;
+    startStaffDirectoryListener();
+    return;
+  }
+  if(staffDirectoryListening){
+    staffDirectoryRef.off("value", handleStaffDirectorySnapshot);
+    staffDirectoryListening = false;
+  }
+}
+
 function stopStaffDirectoryListener(){
+  staffDirectoryFresh = false;
   if(clinicLogQuery){clinicLogQuery.off();clinicLogQuery=null;$("#clinicLogList").replaceChildren();$("#clinicLogSummary").textContent="سجل آخر التعديلات";}
   if(staffDirectoryListening){
     staffDirectoryRef.off("value", handleStaffDirectorySnapshot);
@@ -15354,6 +15373,11 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
   if(!nurse || (!individual && !selectableNurseNames().includes(nurse))) return void (msg.textContent = "اختر اسمك من قائمة التمريض");
   const takeover = nursingSetupMode === "enter" && periodIsCurrent(nursingPeriod);
   const edit = nursingSetupMode === "edit";
+  if(!takeover && AUTH_SCOPE === "nurse-individual" && !staffDirectoryFresh){
+    /* Retry the staff list if a previous read was rejected and stopped the listener. */
+    startStaffDirectoryListener();
+    return void (msg.textContent = "جاري تحديث قوائم العيادات والأطباء… حاول مرة أخرى بعد ثانية.");
+  }
   const clinicHours = takeover ? nursingPeriod.clinicHours : readClinicHours("setupHours");
   if(!takeover && !clinicHours) return void (msg.textContent = "أدخل موعد بداية ونهاية العيادة بشكل صحيح، وحدد صباحًا أو مساءً. النهاية يجب أن تكون بعد البداية.");
   const clinic = findSpecialtyById($("#setupClinic").value);
@@ -19033,7 +19057,7 @@ async function handleNursingAuthStateChanged(user){
     route();
     return;
   }
-  startStaffDirectoryListener();
+  if(!hasNursingDirectoryAccess(user)) startStaffDirectoryListener();
 
   if(hasNursingDirectoryAccess(user)){
     stopAdminAuditListener(); stopAdminPresenceListener();
