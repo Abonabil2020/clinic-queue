@@ -20,8 +20,28 @@ function redirectLegacyQueueFollow(){
   location.replace("https://queue.islah.me/");
   return true;
 }
+function normalizeLegacyNurseEntry(){
+  const view = location.hash;
+  if(view && !["#", "#/login", "#/setup", "#/nurse", "#/nursing-control"].includes(view)) return false;
+  const url = new URL(location.href);
+  const individual = url.searchParams.get("nurse-access") === "individual";
+  let previous = "";
+  try { previous = sessionStorage.getItem("islahAuthScope:" + location.pathname) || ""; } catch(e) {}
+  const room = url.searchParams.get("room");
+  const roomOnly = (!view || view === "#") && Boolean(room) && !individual && previous !== "admin";
+  const oldRoomRoute = ["#/setup", "#/nurse"].includes(view) && !individual && previous !== "admin";
+  const oldControl = view === "#/nursing-control" && !individual;
+  if(view !== "#/login" && !roomOnly && !oldRoomRoute && !oldControl) return false;
+  url.searchParams.set("nurse-access", "individual");
+  if(room) url.searchParams.set("legacy-room", room);
+  else url.searchParams.delete("legacy-room");
+  url.hash = "#/nurse-individual";
+  history.replaceState(history.state, "", url);
+  return true;
+}
 (function(){
   if(redirectLegacyQueueFollow()) return;
+  normalizeLegacyNurseEntry();
   var individualNurse = new URLSearchParams(location.search).get("nurse-access") === "individual";
   if(individualNurse && (!location.hash || location.hash === "#")){
     var entry = new URL(location.href);
@@ -38,7 +58,10 @@ function redirectLegacyQueueFollow(){
     document.getElementById("appManifest").setAttribute("href", manifest);
   }
   updateInstallManifest();
-  window.addEventListener("hashchange", updateInstallManifest);
+  window.addEventListener("hashchange", ()=>{
+    normalizeLegacyNurseEntry();
+    updateInstallManifest();
+  });
 })();
 </script>
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
@@ -8916,34 +8939,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
   </main>
 </section>
 
-<!-- ============================================================
-     1) شاشة تسجيل دخول التمريض
-============================================================ -->
-<section id="view-login" class="hidden-view min-h-screen flex items-center justify-center p-5">
-  <div class="w-full max-w-sm bg-white rounded-3xl shadow-xl shadow-slate-300/40 p-7">
-    <div class="text-center mb-6">
-      <img src="logo.png" alt="" class="site-login-logo" onerror="this.style.display='none'">
-      <h1 id="loginRoomTitle" class="text-2xl font-bold">تسجيل دخول التمريض</h1>
-      <p class="text-slate-500 text-sm mt-1">حساب موحد للتمريض — اختر الحجرة بعد تسجيل الدخول</p>
-    </div>
-    <label class="block text-sm mb-1 text-slate-600">اسم المستخدم</label>
-    <input id="loginEmail" type="text" inputmode="text" autocomplete="username" autocapitalize="none" autocorrect="off" dir="ltr"
-      class="w-full mb-4 px-4 py-3 rounded-xl bg-slate-100 outline-none focus:ring-2 focus:ring-sky-500 text-left" placeholder="">
-    <label class="block text-sm mb-1 text-slate-600">كلمة المرور</label>
-    <input id="loginPass" type="password" autocomplete="current-password"
-      class="w-full mb-5 px-4 py-3 rounded-xl bg-slate-100 outline-none focus:ring-2 focus:ring-sky-500" placeholder="••••••••">
-    <button id="loginBtn" class="w-full py-3.5 rounded-xl text-white font-bold text-lg" style="background:var(--navy)">
-      تسجيل الدخول
-    </button>
-    <a href="#/home" class="portal-back-btn block text-center">العودة إلى الصفحة الرئيسية</a>
-    <p id="loginMsg" class="text-red-600 text-sm mt-3 text-center min-h-[20px]"></p>
-  </div>
-</section>
-
-<!-- ============================================================
-     دخول الأدمن — حساب واحد للتحكم في جميع الحجرات
-============================================================ -->
-
 <section id="view-nurse-individual" class="hidden-view min-h-screen flex items-center justify-center p-5" dir="rtl">
   <form id="individualNurseLogin">
     <header class="individual-nurse-header">
@@ -10560,27 +10555,6 @@ const ROOM_OPTIONS = [
   { id:"109", floor:"ground", floorName:"الدور الأرضي", place:"حجرة القلب" }
 ];
 
-/*
-  حساب مستقل لكل حجرة.
-  اسم المستخدم الذي يكتبه التمريض هو رقم الحجرة، مثل 301 أو 104.
-  البريد هو الحساب المقابل الذي يجب إنشاؤه في Firebase Authentication.
-  غيّر قيمة email فقط هنا إذا كانت حسابات Firebase الحالية تستخدم عناوين مختلفة.
-*/
-const ROOM_ACCOUNTS = [
-  { roomId:"301", username:"301", email:"room301@islah.clinic" },
-  { roomId:"303", username:"303", email:"room303@islah.clinic" },
-  { roomId:"307", username:"307", email:"room307@islah.clinic" },
-  { roomId:"308", username:"308", email:"room308@islah.clinic" },
-  { roomId:"309", username:"309", email:"room309@islah.clinic" },
-  { roomId:"310", username:"310", email:"room310@islah.clinic" },
-  { roomId:"311", username:"311", email:"room311@islah.clinic" },
-  { roomId:"312", username:"312", email:"room312@islah.clinic" },
-  { roomId:"104", username:"104", email:"room104@islah.clinic" },
-  { roomId:"105", username:"105", email:"room105@islah.clinic" },
-  { roomId:"320", username:"320", email:"room320@islah.clinic" },
-  { roomId:"109", username:"109", email:"room109@islah.clinic" }
-];
-
 // Separate persistent authentication for each staff interface.
 const RECEPTION_MANAGER_ENTRY_KEY = "islahReceptionFromManager:" + location.pathname;
 function receptionManagerEntry(){
@@ -10588,6 +10562,7 @@ function receptionManagerEntry(){
   catch(error){ return ""; }
 }
 const AUTH_SCOPE_KEY = "islahAuthScope:" + location.pathname;
+// "nurse" is retained only as the existing neutral Firebase namespace for home/public views; no nursing login uses it.
 const AUTH_SCOPES = ["nurse", "nurse-individual", "reception", "clinics-manager", "nursing-manager", "admin"];
 const INDIVIDUAL_NURSE_MODE_PARAM = "nurse-access";
 function rememberIndividualNurseRoute(){
@@ -10606,10 +10581,10 @@ function authScopeForRoute(hash, previous = "nurse", search = location.search){
   if(["staff-manager", "staff-manager-login"].includes(view))
     return ["clinics-manager", "nursing-manager"].includes(previous) ? previous : "clinics-manager";
   const individualRoute = new URLSearchParams(search).get(INDIVIDUAL_NURSE_MODE_PARAM) === "individual";
-  if(view === "nursing-control" || view === "login") return individualRoute ? "nurse-individual" : "nurse";
+  if(view === "nursing-control" || view === "login") return "nurse-individual";
   if(["setup", "nurse"].includes(view)){
     if(previous === "admin") return "admin";
-    return individualRoute || previous === "nurse-individual" ? "nurse-individual" : "nurse";
+    return "nurse-individual";
   }
   if(individualRoute && previous === "nurse") return "nurse-individual";
   return AUTH_SCOPES.includes(previous) ? previous : "nurse";
@@ -10622,6 +10597,7 @@ try { sessionStorage.setItem(AUTH_SCOPE_KEY, AUTH_SCOPE); } catch(e) {}
 let authScopeReloading = false;
 function ensureAuthScope(){
   if(authScopeReloading) return false;
+  normalizeLegacyNurseEntry();
   rememberIndividualNurseRoute();
   const next = authScopeForRoute(location.hash, AUTH_SCOPE);
   if(next === AUTH_SCOPE) return true;
@@ -10710,21 +10686,17 @@ const MAX_NUMBER = 50;
 
 const queueApp = firebase.initializeApp(firebaseConfig, "islah-" + AUTH_SCOPE);
 const auth = queueApp.auth();
-const NURSING_EMAIL = "nurse@islah.clinic";
-function isSharedNurseUser(user = auth.currentUser){
-  return Boolean(user && !user.isAnonymous && String(user.email || "").toLowerCase() === NURSING_EMAIL);
-}
 let individualNursingAccount = null;
 function individualNurseIdentity(user = auth.currentUser){
   return user && individualNursingAccount?.uid === user.uid ? individualNursingAccount : null;
 }
 function hasNursingDirectoryAccess(user = auth.currentUser){
-  return isSharedNurseUser(user) || Boolean(individualNurseIdentity(user));
+  return Boolean(individualNurseIdentity(user));
 }
 function showNursingLogin(){
   if(AUTH_SCOPE === "nurse-individual"){ show("nurse-individual"); loadIndividualNurseNames(); return; }
-  $("#loginEmail").value = "nurse";
-  show("login");
+  location.hash = AUTH_SCOPE === "admin" ? "#/admin-login" : "#/nurse-individual";
+  route();
 }
 const clinicRef = queueApp.database().ref("clinics/" + DISPLAY_SLOT_ID);
 const allClinicsRef = queueApp.database().ref("clinics");
@@ -11196,7 +11168,6 @@ const EMBEDDED_STAFF_IMPORT = {"source":"تحكم أدوار العيادات2.x
 function pageTitleForView(viewName){
   const titles = {
     home:"نظام متابعة الأدوار",
-    login:"دخول التمريض",
     "nurse-individual":"دخول التمريض",
     setup:"إعداد العيادة",
     nurse:"التمريض",
@@ -12574,7 +12545,7 @@ function auditActorInfo(context = {}){
     role = "nursing_manager";
     actorName = "مسؤول التمريض";
   }else{
-    roomId = roomId || authorizedRoomForUser(user) || DISPLAY_SLOT_ID;
+    roomId = roomId || DISPLAY_SLOT_ID;
     actorName = individualNurseIdentity()?.name || String(currentNursingIdentity()?.nurse || context.nurseName || setupData?.nurse || "").trim();
     if(!actorName || actorName === "—") actorName = "تمريض حجرة " + roomId;
   }
@@ -13887,7 +13858,7 @@ function isAdminUser(user = auth.currentUser){
 }
 
 const VIEWS = [
-  "home","login","nurse-individual","setup","nurse","tv","reception","patient","reception-login",
+  "home","nurse-individual","setup","nurse","tv","reception","patient","reception-login",
   "staff-manager-login","staff-manager","admin-login","admin"
 ];
 const SETUP_KEY = (AUTH_SCOPE === "nurse-individual" ? "islahIndividualQueueSetup:" : "islahQueueSetup:") + DISPLAY_SLOT_ID;
@@ -14065,6 +14036,11 @@ function route(){
   syncAdminRoomControls();
   if(h === "nurse-individual"){
     if(!nursingAuthReady) return;
+    // An explicit legacy room link is a hint only; never resume/take over automatically.
+    if(new URLSearchParams(location.search).has("legacy-room")){
+      shortcutRoom = null;
+      shortcutPeriod = null;
+    }
     if(restoreIndividualShortcut()) return;
     if(individualNurseIdentity()){
       clearNursingSetupRoom();
@@ -14146,7 +14122,14 @@ function route(){
   else { show("nurse"); }
 }
 window.addEventListener("hashchange", ()=>{
-  if(location.hash === "#/home") clearNursingResume();
+  if(location.hash === "#/home"){
+    clearNursingResume();
+    const url = new URL(location.href);
+    if(url.searchParams.has("legacy-room")){
+      url.searchParams.delete("legacy-room");
+      history.replaceState(history.state,"",url);
+    }
+  }
   route();
 });
 
@@ -14768,7 +14751,7 @@ window.addEventListener("pageshow",()=>{ if(nursingResumePending) route(); });
 
 function nursingRoomAccess(){
   if(AUTH_SCOPE === "nurse-individual") return Boolean(individualNurseIdentity());
-  return Boolean(auth.currentUser && (isAdminUser() || hasNursingDirectoryAccess() || (!auth.currentUser.isAnonymous && authorizedRoomForUser(auth.currentUser) === DISPLAY_SLOT_ID)));
+  return Boolean(auth.currentUser && isAdminUser());
 }
 function currentNursingIdentity(){
   const entry = nursingRooms[DISPLAY_SLOT_ID];
@@ -15052,7 +15035,7 @@ function clearNursingSetupRoom(){
   else sessionStorage.removeItem(SETUP_ROOM_STEP_KEY);
 }
 function setupWizardRooms(){
-  return isAdminUser() || hasNursingDirectoryAccess() ? ROOM_OPTIONS : !auth.currentUser || auth.currentUser.isAnonymous ? [] : ROOM_OPTIONS.filter(room=>room.id === authorizedRoomForUser(auth.currentUser));
+  return isAdminUser() || hasNursingDirectoryAccess() ? ROOM_OPTIONS : [];
 }
 function setSetupWizardStep(step){
   closeClinicMenu();closeDoctorMenu();closeNurseMenu();
@@ -15077,6 +15060,7 @@ function renderRoomGrid(){
   grid.replaceChildren();
 
   const rooms = setupWizardRooms();
+  const legacyRoomHint = AUTH_SCOPE === "nurse-individual" ? new URLSearchParams(location.search).get("legacy-room") : null;
   const floors = [
     { key: "third", title: "عيادات الدور الثالث" },
     { key: "ground", title: "عيادات الدور الأرضي" }
@@ -15110,6 +15094,9 @@ function renderRoomGrid(){
 
       const name = document.createElement("strong");
       name.textContent = room.place;
+      if(legacyRoomHint === room.id){
+        name.textContent += " — الحجرة من الرابط";
+      }
 
       tile.append(name, num);
       tile.addEventListener("click", ()=>{
@@ -15148,6 +15135,11 @@ $("#setupRoomSelect").addEventListener("change",()=>{
   const roomId = $("#setupRoomSelect").value;
   if(!roomId){ pendingSetupRoom = ""; return; }
   if(!setupWizardRooms().some(room=>room.id === roomId)) return;
+  if(AUTH_SCOPE === "nurse-individual" && new URLSearchParams(location.search).has("legacy-room")){
+    const url = new URL(location.href);
+    url.searchParams.delete("legacy-room");
+    history.replaceState(history.state,"",url);
+  }
   setNursingRoomOpening(true);
   if(!auth.currentUser){
     pendingSetupRoom = roomId;
@@ -18468,9 +18460,6 @@ document.querySelectorAll(".statusBtn").forEach(btn=>{
 /* ==========================================================
    ⑧  تسجيل الدخول والخروج
    ========================================================== */
-$("#loginBtn").addEventListener("click", doLogin);
-$("#loginPass").addEventListener("keydown", e=>{ if(e.key === "Enter") doLogin(); });
-
 const LOGIN_ERRORS = {
   "auth/invalid-email":         "صيغة البريد الإلكتروني غير صحيحة",
   "auth/user-not-found":        "لا يوجد حساب بهذا البريد — تأكد إنك عملته في Authentication",
@@ -18482,29 +18471,6 @@ const LOGIN_ERRORS = {
   "auth/operation-not-allowed": "تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase",
   "auth/user-disabled":         "هذا الحساب معطّل"
 };
-
-function loginEmailFromUsername(value){
-  const entered = String(value || "").trim().toLowerCase();
-  if(!entered) return "";
-  if(entered === "nurse") return NURSING_EMAIL;
-  if(entered.includes("@")) return entered;
-
-  const compact = entered.replace(/\s+/g, "");
-  const roomId = compact.replace(/^(?:room|clinic)/, "");
-  return ROOM_ACCOUNTS.find(item=>item.username === roomId)?.email || "";
-}
-
-function authorizedRoomForUser(user){
-  const email = String(user?.email || "").trim().toLowerCase();
-  if(!email) return "";
-
-  const exactAccount = ROOM_ACCOUNTS.find(item=>item.email.toLowerCase() === email);
-  if(exactAccount) return exactAccount.roomId;
-
-  /* يسمح باستخدام نفس اسم الحساب مع نطاق بريد مختلف إذا كان الجزء الأول 301 أو room301 */
-  const emailUsername = email.split("@")[0].replace(/^(?:room|clinic)/, "");
-  return ROOM_ACCOUNTS.find(item=>item.username === emailUsername)?.roomId || "";
-}
 
 function canControlCurrentRoom(){
   return !nursingSetupSaving && !nursingResumePending && (isAdminUser() || (nursingRoomAccess() && nursingRoomLoaded && Boolean(currentNursingIdentity()) && currentNursingIdentity().sessionStart === nursingLiveSessionStart && nursingHandoverMatches({handoverId:nursingLiveHandoverId})));
@@ -18532,47 +18498,6 @@ function openAuthorizedRoom(roomId, hash = "#/setup"){
   location.hash = hash;
   route();
 }
-
-function doLogin(){
-  if(AUTH_SCOPE === "nurse-individual"){ showNursingLogin(); return; }
-  const em = loginEmailFromUsername($("#loginEmail").value);
-  const pw = $("#loginPass").value;
-  const msg = $("#loginMsg");
-  const button = $("#loginBtn");
-
-  msg.textContent = "";
-  if(!em) return void (msg.textContent = "اسم المستخدم غير صحيح. اكتب nurse");
-  if(!pw) return void (msg.textContent = "اكتب كلمة المرور");
-
-  button.disabled = true;
-  button.textContent = "جاري الدخول...";
-  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)
-    .then(()=>auth.signInWithEmailAndPassword(em, pw))
-    .then(credential=>{
-      $("#loginPass").value = "";
-      if(isSharedNurseUser(credential.user)){
-        nursingSetupMode = "enter";
-        location.hash = "#/setup";
-        route();
-        return;
-      }
-      const roomId = authorizedRoomForUser(credential.user);
-      if(!roomId){
-        msg.textContent = "هذا الحساب غير مربوط بأي حجرة";
-        return auth.signOut();
-      }
-      openAuthorizedRoom(roomId, "#/setup");
-    })
-    .catch(err=>{
-      msg.textContent = (LOGIN_ERRORS[err.code] || "تعذّر تسجيل الدخول") + " ";
-      console.error("Firebase auth error:", err.code, err.message);
-    })
-    .finally(()=>{
-      button.disabled = false;
-      button.textContent = "تسجيل الدخول";
-    });
-}
-
 
 const individualNurseNameKey = "islahIndividualNurseName:" + location.pathname;
 const individualNurseForm = $("#individualNurseLogin");
@@ -19102,6 +19027,12 @@ async function handleNursingAuthStateChanged(user){
     auth.signOut().catch(()=>route());
     route(); return;
   }
+  if(!hasNursingDirectoryAccess(user) && !isAdminUser(user) && !isStaffManagerUser(user) && !isReceptionUser(user)){
+    stopAdminAuditListener(); stopAdminPresenceListener(); stopStaffDirectoryListener();
+    await auth.signOut().catch(()=>{});
+    route();
+    return;
+  }
   startStaffDirectoryListener();
 
   if(hasNursingDirectoryAccess(user)){
@@ -19135,21 +19066,6 @@ async function handleNursingAuthStateChanged(user){
     return;
   }
 
-  const currentView = (location.hash || "#/home").replace("#/","");
-  if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","reception","patient"].includes(currentView)){
-    if(!isSharedNurseUser(user)){
-      const authorizedRoom = authorizedRoomForUser(user);
-      if(!authorizedRoom){
-        $("#loginMsg").textContent = "هذا الحساب غير مربوط بأي حجرة";
-        auth.signOut();
-        return;
-      }
-      if(authorizedRoom !== DISPLAY_SLOT_ID){
-        openAuthorizedRoom(authorizedRoom, "#/setup");
-        return;
-      }
-    }
-  }
   route();
 }
 auth.onAuthStateChanged(handleNursingAuthStateChanged);
