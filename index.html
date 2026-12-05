@@ -11222,16 +11222,19 @@ function timeStr(ts){
 const OPERATIONAL_TIME_ZONE = "Africa/Cairo";
 const OPERATIONAL_RESET_HOUR = 3;
 
+/* Created once: building Intl.DateTimeFormat on every call is costly on low-end phones. */
+const operationalDayFormatter = new Intl.DateTimeFormat("en-CA",{
+  timeZone:OPERATIONAL_TIME_ZONE,
+  year:"numeric",
+  month:"2-digit",
+  day:"2-digit",
+  hour:"2-digit",
+  hourCycle:"h23"
+});
+
 function operationalDayKey(timestamp = Date.now()){
   const date = new Date(Number(timestamp) || Date.now());
-  const parts = new Intl.DateTimeFormat("en-CA",{
-    timeZone:OPERATIONAL_TIME_ZONE,
-    year:"numeric",
-    month:"2-digit",
-    day:"2-digit",
-    hour:"2-digit",
-    hourCycle:"h23"
-  }).formatToParts(date);
+  const parts = operationalDayFormatter.formatToParts(date);
 
   const values = {};
   parts.forEach(part=>{
@@ -11376,6 +11379,8 @@ function bookingInfo(roomId){
     : {key:"open", label:"الحجز مفتوح"};
 }
 function renderReceptionClosedBookings(){
+  /* Skip the hidden reception list on nursing and other screens; it renders again when shown. */
+  if($("#view-reception").classList.contains("hidden-view")) return;
   const list = $("#receptionClosedList");
   const count = $("#receptionClosedCount");
   if(!list || !count) return;
@@ -13901,6 +13906,8 @@ function show(v){
       if(location.hash === "#/nurse") syncWheel(state.current);
     });
   }
+
+  if(v === "patient") renderPatientMissedTurns();
 
   if(v === "tv" && Object.keys(receptionClinicsData).length){
     renderTvDashboardFromClinics(receptionClinicsData, false);
@@ -17809,6 +17816,8 @@ function renderAll(numberChanged){
 }
 
 function renderPatientMissedTurns(){
+  /* Skip while the patient view is hidden; show("patient") renders it on entry. */
+  if($("#view-patient").classList.contains("hidden-view")) return;
   const list = $("#ptMissedTurnsList");
   const empty = $("#ptMissedEmpty");
   const count = $("#ptMissedCount");
