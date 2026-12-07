@@ -12640,6 +12640,7 @@ const auditDisplayTime = new Intl.DateTimeFormat("ar-EG", {
 });
 
 function auditMatches(item, desired){
+  if(item.action === "clinic_status" && item.details?.initialPreparedActivation === true) return false;
   const {role, type, terms, from, to} = desired;
   if(role !== "all" && item.actorRole !== role) return false;
   if(type && auditActionGroup(item.action) !== Number(type)) return false;
@@ -18480,13 +18481,15 @@ document.querySelectorAll(".statusBtn").forEach(btn=>{
       return;
     }
 
+    const initialPreparedActivation = s === "active" && state.prepared === true && state.status !== "break";
     updateCurrentPeriod({ status:s, prepared:false, noWaitingNumber:null, noWaitingAt:null, updatedAt: firebase.database.ServerValue.TIMESTAMP })
       .then(()=>writeAuditLog({
         action:"clinic_status",
         roomId:DISPLAY_SLOT_ID,
         clinicName:state.clinicName,
         nurseName:state.nurse,
-        summary:s === "active" ? "تغيير حالة العيادة إلى تعمل الآن" : "تغيير حالة العيادة إلى استراحة"
+        summary:s === "active" ? "تغيير حالة العيادة إلى تعمل الآن" : "تغيير حالة العيادة إلى استراحة",
+        details:initialPreparedActivation ? {initialPreparedActivation:true} : null
       })).catch(()=>flashSync("تعذر تغيير الحالة؛ تحقق من الاتصال والفترة الحالية", false));
   });
 });
