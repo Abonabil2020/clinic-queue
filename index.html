@@ -13568,6 +13568,7 @@ receptionDesktopButton?.addEventListener("click",async()=>{
 });
 renderReceptionDesktopButton();
 function notifyReceptionDesktop(update){
+  if(update.kind === "status" && update.detail === "تغيير حالة العيادة: من ◷ في انتظار بدء الكشف إلى ◷ في انتظار بدء الكشف") return;
   if(!receptionDesktopEnabled || !isReceptionUser() || !("Notification" in window) || Notification.permission !== "granted" || (!document.hidden && document.hasFocus())) return;
   try{
     receptionDesktopNotice?.close();
