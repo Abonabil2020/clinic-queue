@@ -9882,14 +9882,20 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         </div>
         <!-- Clinic transfer step 2.1: preview only, no database operations. -->
         <button id="clinicTransferPreviewBtn" type="button" hidden style="display:none;width:100%;margin-top:8px;padding:10px;border:1px solid #0f766e;border-radius:10px;color:#0f766e;background:#f0fdfa;font-weight:700">↔ نقل العيادة (تجريبي)</button>
-        <dialog id="clinicTransferPreviewDialog" aria-labelledby="clinicTransferPreviewTitle" style="margin:auto;width:min(440px,calc(100vw - 32px));max-height:85dvh;overflow:auto;padding:20px;border:1px solid #cbd5e1;border-radius:16px;background:white;color:#334155;direction:rtl">
-          <h2 id="clinicTransferPreviewTitle" style="font-weight:700;font-size:18px;color:#0f766e">نقل العيادة — معاينة فقط</h2>
-          <p id="clinicTransferPreviewSource" style="margin:10px 0"></p>
-          <label for="clinicTransferPreviewRoom" style="display:block;font-weight:700">اختر الحجرة الجديدة</label>
-          <select id="clinicTransferPreviewRoom" style="width:100%;padding:10px;margin:8px 0;border:1px solid #cbd5e1;border-radius:8px;background:white;font-size:16px"></select>
-          <p id="clinicTransferPreviewSummary" aria-live="polite" style="margin:8px 0;color:#0f766e"></p>
-          <p style="font-size:13px;color:#92400e;background:#fffbeb;padding:10px;border-radius:8px">هذه معاينة فقط. لم يتم التحقق من إتاحة الحجرة، ولن يتم نقل أو حفظ أو تصفير أي بيانات.</p>
-          <button id="clinicTransferPreviewClose" type="button" style="width:100%;margin-top:12px;padding:10px;border-radius:8px;background:#f1f5f9;font-weight:700">إغلاق المعاينة</button>
+        <dialog id="clinicTransferPreviewDialog" aria-labelledby="clinicTransferPreviewTitle" style="margin:auto;width:min(540px,calc(100vw - 24px));max-height:85dvh;overflow:auto;padding:0;border:1px solid #99d5ce;border-radius:18px;background:white;color:#334155;direction:rtl;box-sizing:border-box">
+          <div style="background:#0f766e;color:white;padding:15px 16px">
+            <div style="font-size:12px;font-weight:700;opacity:.9">↔ إدارة نقل العيادات · معاينة تجريبية</div>
+            <h2 id="clinicTransferPreviewTitle" style="font-weight:700;font-size:19px;margin-top:4px">نقل العيادة إلى حجرة أخرى</h2>
+            <p style="font-size:12px;margin-top:4px">استكمال نفس الفترة دون تصفير الأدوار</p>
+          </div>
+          <div style="padding:14px">
+            <p id="clinicTransferPreviewSource" style="margin:0 0 12px;padding:10px;background:#f0fdfa;border-radius:10px;color:#115e59;font-weight:700"></p>
+            <p style="font-weight:700;margin-bottom:8px">اختر الحجرة المراد النقل إليها</p>
+            <div id="clinicTransferPreviewRoom" role="group" aria-label="حجرات النقل"></div>
+            <p id="clinicTransferPreviewSummary" aria-live="polite" style="margin:8px 0;color:#0f766e;font-weight:700"></p>
+            <p style="font-size:12px;color:#92400e;background:#fffbeb;padding:10px;border-radius:8px">معاينة فقط: لم يتم التحقق من إتاحة الحجرات. لن يتم نقل أو حفظ أو تصفير أي بيانات.</p>
+            <button id="clinicTransferPreviewClose" type="button" style="width:100%;margin-top:12px;padding:10px;border-radius:8px;background:#f1f5f9;font-weight:700">إغلاق المعاينة</button>
+          </div>
         </dialog>
         <p class="nursing-period-help">تعديل البيانات: يحافظ على الأدوار والفائت والحجز.<br>فترة جديدة: يصفّر الأدوار والفائت ويلغي قفل الحجز.</p>
       </details>
@@ -18649,18 +18655,45 @@ $("#clinicTransferPreviewBtn").addEventListener("click",()=>{
   if(!clinicTransferPreviewEligible() || !nursingServerAvailable() || location.hash !== "#/nurse") return;
   const dialog = $("#clinicTransferPreviewDialog");
   if(dialog.open) return;
-  const select = $("#clinicTransferPreviewRoom");
-  select.replaceChildren(new Option("اختر الحجرة", ""));
-  ROOM_OPTIONS.filter(room=>room.id !== DISPLAY_SLOT_ID).forEach(room=>{
-    select.add(new Option("حجرة " + room.id + " — " + room.floorName, room.id));
-  });
-  $("#clinicTransferPreviewSource").textContent = "من حجرة " + DISPLAY_SLOT_ID + " — " + CURRENT_ROOM.floorName + " | " + doctorDisplayFromData(state);
+  const gridRoot = $("#clinicTransferPreviewRoom");
+  gridRoot.replaceChildren();
+  const sourceId = DISPLAY_SLOT_ID;
+  const sourceSession = nursingLiveSessionStart;
+  for(const floor of ["third", "ground"]){
+    const rooms = ROOM_OPTIONS.filter(room=>room.floor === floor);
+    const heading = document.createElement("h3");
+    heading.textContent = rooms[0].floorName;
+    heading.style.cssText = "font-weight:700;font-size:13px;color:#475569;margin:10px 0 6px;border-bottom:1px solid #dbe4ea;padding-bottom:5px";
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px";
+    for(const room of rooms){
+      const current = room.id === sourceId;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.disabled = current;
+      btn.style.cssText = "min-width:0;min-height:76px;padding:7px 3px;border:1px solid #cbd5e1;border-radius:11px;background:#f8fafc;color:#334155;font-size:12px;line-height:1.35;overflow-wrap:anywhere;font-weight:700";
+      const name = document.createElement("span"); name.textContent = room.place; name.style.display = "block";
+      const number = document.createElement("span"); number.textContent = room.id; number.style.cssText = "display:block;margin-top:4px;font-size:15px";
+      btn.append(name,number);
+      if(current){
+        btn.style.background = "#e2e8f0";
+        const label = document.createElement("span"); label.textContent = "الحجرة الحالية"; label.style.cssText = "display:block;font-size:10px;color:#475569;margin-top:3px"; btn.append(label);
+      }else{
+        btn.setAttribute("aria-pressed","false");
+        btn.addEventListener("click",()=>{
+          if(!clinicTransferPreviewEligible() || !nursingServerAvailable() || location.hash !== "#/nurse" || DISPLAY_SLOT_ID !== sourceId || nursingLiveSessionStart !== sourceSession){ closeClinicTransferPreview(); return; }
+          gridRoot.querySelectorAll('button[aria-pressed]').forEach(other=>{other.setAttribute("aria-pressed","false");other.style.background="#f8fafc";other.style.borderColor="#cbd5e1";other.style.color="#334155";});
+          btn.setAttribute("aria-pressed","true"); btn.style.background="#ccfbf1";btn.style.borderColor="#0f766e";btn.style.color="#115e59";
+          $("#clinicTransferPreviewSummary").textContent = "معاينة النقل إلى " + room.place + " (" + room.id + ") — " + room.floorName;
+        });
+      }
+      grid.append(btn);
+    }
+    gridRoot.append(heading,grid);
+  }
+  $("#clinicTransferPreviewSource").textContent = "الحجرة الحالية: " + sourceId + " — " + CURRENT_ROOM.floorName + " | " + doctorDisplayFromData(state);
   $("#clinicTransferPreviewSummary").textContent = "";
   dialog.showModal();
-});
-$("#clinicTransferPreviewRoom").addEventListener("change",()=>{
-  const room = ROOM_OPTIONS.find(item=>item.id === $("#clinicTransferPreviewRoom").value && item.id !== DISPLAY_SLOT_ID);
-  $("#clinicTransferPreviewSummary").textContent = room ? "معاينة النقل إلى حجرة " + room.id + " — " + room.floorName : "";
 });
 $("#clinicTransferPreviewClose").addEventListener("click",closeClinicTransferPreview);
 
