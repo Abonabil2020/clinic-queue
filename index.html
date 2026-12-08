@@ -13942,7 +13942,31 @@ function renderTvDashboardFromClinics(clinics, allowChime = true){
   if(allowChime && shouldChime) chime();
 }
 
+// Keep the visible clinic at the same height during live reception updates on phones.
+function captureReceptionPhoneScroll(){
+  const view = $("#view-reception");
+  if(!view || view.classList.contains("hidden-view") ||
+     !window.matchMedia("(hover: none) and (pointer: coarse) and (orientation: portrait) and (max-width: 600px), (hover: none) and (pointer: coarse) and (orientation: landscape) and (max-height: 550px) and (max-width: 1100px)").matches) return;
+
+  const scrollY = window.scrollY;
+  if(scrollY <= 0) return;
+  const cards = view.querySelectorAll("#receptionClinicGrid .reception-clinic-card");
+  const anchor = Array.from(cards).find(card=>{
+    const rect = card.getBoundingClientRect();
+    return rect.height > 0 && rect.bottom > 0 && rect.top < window.innerHeight;
+  });
+  const roomId = anchor?.dataset.room;
+  const offset = anchor?.getBoundingClientRect().top;
+
+  return ()=>{
+    const card = roomId && view.querySelector('#receptionClinicGrid .reception-clinic-card[data-room="' + CSS.escape(roomId) + '"]');
+    const top = Math.max(0, card?.getClientRects().length ? window.scrollY + card.getBoundingClientRect().top - offset : scrollY);
+    if(Math.abs(window.scrollY - top) > 1) window.scrollTo({top, behavior:"instant"});
+  };
+}
+
 function handleAllClinicsSnapshot(snapshot){
+  const restoreReceptionScroll = captureReceptionPhoneScroll();
   const rawClinics = snapshot.val() || {};
   const clinics = Object.fromEntries(
     Object.entries(rawClinics).map(([key,value])=>[key, operationalDataForToday(value)])
@@ -13959,6 +13983,7 @@ function handleAllClinicsSnapshot(snapshot){
   }
 
   if(!$("#view-reception").classList.contains("hidden-view")) renderReceptionDashboard();
+  restoreReceptionScroll?.();
   if(!$("#view-admin").classList.contains("hidden-view")) renderAdminDashboard();
 }
 
@@ -19387,11 +19412,13 @@ $("#receptionDetail")?.addEventListener("click", e=>{
   $(selector).dataset.bookingRoom = DISPLAY_SLOT_ID;
 });
 bookingRef.on("value", snapshot=>{
+  const restoreReceptionScroll = captureReceptionPhoneScroll();
   bookingStates = snapshot.val() || {};
   bookingLoaded = true;
   trackTvBookingUpdates(bookingStates);
   trackReceptionBookingChanges(bookingStates);
   renderBookingStatus();
+  restoreReceptionScroll?.();
 }, ()=>{
   bookingLoaded = false;
   $("#rcBookingMessage").textContent = "تعذّر قراءة حالة الحجز. راجع صلاحيات Firebase.";
