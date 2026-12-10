@@ -18807,7 +18807,7 @@ if(AUTH_SCOPE === "nurse-individual"){
   try{ individualNurseNameField.value = localStorage.getItem(individualNurseNameKey) || ""; }catch(error){}
 }
 individualNurseNameToggle.addEventListener("click",()=>{
-  if(individualNurseNameResults.hidden) renderIndividualNurseNames("");
+  if(individualNurseNameResults.hidden) renderIndividualNurseNames(individualNurseNameField.value);
   else closeIndividualNurseNames();
 });
 individualNurseNameField.addEventListener("input",()=>{
@@ -18826,8 +18826,11 @@ individualNurseForm.addEventListener("keydown",event=>{
   }
 });
 individualNurseForm.addEventListener("focusout",event=>{
-  if(!individualNurseForm.contains(event.relatedTarget)) closeIndividualNurseNames();
+  if(event.relatedTarget && !individualNurseForm.contains(event.relatedTarget)) closeIndividualNurseNames();
 });
+document.addEventListener("pointerdown",event=>{
+  if(!individualNurseNameResults.hidden && !individualNurseForm.contains(event.target)) closeIndividualNurseNames();
+},{capture:true,passive:true});
 $("#individualNursePassword").addEventListener("focus",closeIndividualNurseNames);
 function setIndividualNursePasswordVisible(visible){
   const password = $("#individualNursePassword");
