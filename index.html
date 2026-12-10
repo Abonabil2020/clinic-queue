@@ -13116,9 +13116,34 @@ function buildDoctorPeriods(events){
     record(row,number,known ? (elapsed >= 30000 ? "estimated" : "short") : "unknown",elapsed);
     row.normal = null;
   }
+  function markUnknown(row,number){
+    if(number && !["estimated","done","quick"].includes(row.cases.get(number))) row.cases.set(number,"unknown");
+  }
+  function endRecall(row, known){
+    if(!row.recall) return;
+    const {number,elapsed} = row.recall;
+    if(known) record(row,number,elapsed < 30000 ? "quick" : "done",elapsed);
+    else markUnknown(row,number);
+    row.recall = null;
+  }
+  function endContinuation(row, known){
+    if(!row.continuation) return;
+    const {number,elapsed} = row.continuation;
+    // الاستكمال يضيف الوقت إلى الكشف الأصلي فقط، دون إنشاء كشف جديد.
+    const result = row.cases.get(number);
+    const duration = row.durations.get(number);
+    if(known && ["estimated","done","quick","short"].includes(result) && Number.isFinite(duration)){
+      const total = duration + elapsed;
+      row.durations.set(number,total);
+      if(result === "short" && total >= 30000) row.cases.set(number,"estimated");
+    }
+    row.continuation = null;
+  }
   function close(row,time,kind){
-    endNormal(row,kind === "confirmed" && !row.recall && !row.continuation);
-    if(row.recall) row.cases.set(row.recall.number,"unknown");
+    const confirmed = kind === "confirmed";
+    endNormal(row,confirmed && !row.recall && !row.continuation);
+    endRecall(row,confirmed);
+    endContinuation(row,confirmed);
     row.end = time;
     row.endKind = kind;
     rooms.delete(row.room);
@@ -13128,10 +13153,11 @@ function buildDoctorPeriods(events){
     if(!roomId) continue;
     let row = rooms.get(roomId);
     if(row){
-      const elapsed = createdAt-row.last;
+      const elapsed = Math.max(0,createdAt-row.last);
       if(!row.paused){
         if(row.recall) row.recall.elapsed += elapsed;
-        else if(row.normal && !row.continuation) row.normal.elapsed += elapsed;
+        else if(row.continuation) row.continuation.elapsed += elapsed;
+        else if(row.normal) row.normal.elapsed += elapsed;
       }
       row.last = createdAt;
     }
@@ -13152,9 +13178,8 @@ function buildDoctorPeriods(events){
         const next = Number(numbers[1]);
         if(next === number) break;
         endNormal(row,row.normal?.number === number && !row.recall && !row.continuation);
-        if(row.recall) row.cases.set(row.recall.number,"unknown");
-        row.recall = null;
-        row.continuation = null;
+        endRecall(row,true);
+        endContinuation(row,true);
         if(next > 0){
           if(row.prepared && row.start === null) row.start = createdAt;
           row.normal = {number:next,elapsed:0};
@@ -13179,24 +13204,31 @@ function buildDoctorPeriods(events){
         if(row.normal?.number === number) endNormal(row,true);
         break;
       case "continuation_call":
-        row.continuation = number;
+        if(!number || row.continuation?.number === number) break;
+        endNormal(row,true);
+        endRecall(row,true);
+        endContinuation(row,true);
+        row.continuation = {number,elapsed:0};
         break;
       case "continuation_done":
       case "continuation_back":
-        if(row.continuation === number) row.continuation = null;
+        if(row.continuation?.number === number) endContinuation(row,action === "continuation_done");
         break;
       case "recall_missed":
-        if(number && row.recall?.number !== number) row.recall = {number,elapsed:0};
+        if(!number || row.recall?.number === number) break;
+        endNormal(row,true);
+        endContinuation(row,true);
+        endRecall(row,true);
+        row.recall = {number,elapsed:0};
         break;
       case "recall_missed_again":
         record(row,number,"missed");
-        row.recall = null;
+        if(row.recall?.number === number) row.recall = null;
         break;
       case "recall_done":
       case "recall_done_with_continuation":
-        if(row.recall?.number === number) record(row,number,row.recall.elapsed < 30000 ? "quick" : "done",row.recall.elapsed);
-        else if(!["quick","done"].includes(row.cases.get(number))) row.cases.set(number,"unknown");
-        row.recall = null;
+        if(row.recall?.number === number) endRecall(row,true);
+        else markUnknown(row,number);
         break;
       case "clinic_finished": close(row,createdAt,"confirmed"); break;
       case "clinic_reset": close(row,null,"reset"); break;
@@ -13204,7 +13236,8 @@ function buildDoctorPeriods(events){
   }
   for(const row of rooms.values()){
     endNormal(row,false);
-    if(row.recall) row.cases.set(row.recall.number,"unknown");
+    endRecall(row,false);
+    endContinuation(row,false);
   }
   return periods.map(row=>{
     const counts = {estimated:0,done:0,quick:0,short:0,unknown:0,missed:0};
