@@ -64,12 +64,18 @@ function normalizeLegacyNurseEntry(){
   });
 })();
 </script>
+
+
+
 <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
 <link rel="dns-prefetch" href="//www.gstatic.com">
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="./bridge.js"></script>
+<script src="./browser-fence.js"></script>
+<script src="./transfer-view.js"></script>
 
 <style>
   /* ===== خط RB — الملفات الفعلية داخل مجلد fonts بجوار index.html ===== */
@@ -9006,6 +9012,16 @@ html.floor-qr-transition::view-transition{pointer-events:none}
   }
 }
 </style>
+<style>
+/* Transfer-only presentation. Ordinary cards retain their existing layout. */
+#view-tv#view-tv .queue-card[data-transfer25="out"][data-status="idle"][data-waiting="false"] .queue-number {font-size:clamp(13px,2.25vh,40px)!important;line-height:1.15!important;white-space:pre-line!important;color:#84213f!important;text-align:center}
+#view-tv .queue-card[data-transfer25="out"] .queue-status-label,#view-tv .queue-card[data-transfer25="in"] .queue-status-label {color:#84213f;font-weight:700}
+#view-tv .queue-card[data-transfer25="in"] .room-badge::after{content:" · من " attr(data-transfer-from);font-size:.8em;font-weight:700;white-space:nowrap}
+#view-tv .queue-card[data-transfer25="out"] .queue-number-box {background:#fff1f5!important}
+#view-tv .queue-card[data-transfer25="out"] .queue-missed-summary,#view-tv .queue-card[data-transfer25="out"] .continuation-summary {visibility:hidden!important}
+#view-reception .transfer25-notice,#rcTransfer25 {padding:7px 9px;margin:5px 0;border-radius:9px;background:#fff1f5;color:#84213f;font-weight:700;font-size:13px;line-height:1.35}
+#rcTransfer25:empty {display:none}
+</style>
 </head>
 <body>
 <div id="networkStatusIndicator" class="network-status-indicator" role="status" aria-live="polite">
@@ -9284,6 +9300,9 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         #periodReport dd.muted{color:#748494}
         #periodReport dd.on-time{color:#166341}
         #periodReport dd.late{color:#975009}
+        #periodReport .period-activity{margin-top:10px;color:#456071;font-size:13px}
+        #periodReport .period-activity summary{cursor:pointer;font-weight:700}
+        #periodReport .period-activity ul{margin-top:6px;padding-inline-start:18px;list-style:disc}
       </style>
       <div class="report-content">
       <div class="report-heading">
@@ -9291,6 +9310,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
       <p id="periodReportStatus" role="status"></p>
       <div id="periodReportBody" hidden>
         <div class="report-search"><label for="periodReportSearch">بحث</label><input id="periodReportSearch" type="search" placeholder="اسم الممرضة أو الطبيب أو العيادة أو الحجرة"></div>
+        <p class="period-activity">التقرير ينسب التجهيز لمن نفّذه، والاستلام اللاحق لا يُعد تجهيزًا جديدًا. التأخير يخص الفترة ولا يحدد المسؤول عنه دون سجل تكليف مسبق.</p>
         <div id="periodReportRows"></div>
       </div>
       </div>
@@ -9880,6 +9900,24 @@ html.floor-qr-transition::view-transition{pointer-events:none}
           <button id="resetSameClinicBtn" type="button" style="display:none" class="text-sm px-3 py-2 rounded-lg bg-slate-100 text-slate-600 font-bold">تصفير العيادة بنفس البيانات</button>
           <button id="nursingAddRoomBtn" type="button" class="text-sm px-3 py-2 rounded-lg bg-slate-100 text-slate-600 font-bold" style="display:none">إضافة حجرة ثانية (اختياري)</button>
         </div>
+        <!-- Protected clinic transfer -->
+        <button id="clinicTransferPreviewBtn" type="button" hidden style="display:none;width:100%;margin-top:8px;padding:10px;border:1px solid #7f1d3d;border-radius:10px;color:#7f1d3d;background:#fff1f5;font-weight:700">↔ نقل العيادة</button>
+        <dialog id="clinicTransferPreviewDialog" aria-labelledby="clinicTransferPreviewTitle" style="margin:auto;width:min(540px,calc(100vw - 24px));max-height:85dvh;overflow:auto;padding:0;border:1px solid #e4bccb;border-radius:18px;background:white;color:#334155;direction:rtl;box-sizing:border-box">
+          <div style="background:#7f1d3d;color:white;padding:15px 16px">
+            <div style="font-size:12px;font-weight:700;opacity:.9">↔ إدارة نقل العيادات</div>
+            <h2 id="clinicTransferPreviewTitle" style="font-weight:700;font-size:19px;margin-top:4px">نقل العيادة إلى حجرة أخرى</h2>
+            <p style="font-size:12px;margin-top:4px">استكمال نفس الفترة دون تصفير الأدوار</p>
+          </div>
+          <div style="padding:14px">
+            <p id="clinicTransferPreviewSource" style="margin:0 0 12px;padding:10px;background:#fff1f5;border-radius:10px;color:#84213f;font-weight:700"></p>
+            <p style="font-weight:700;margin-bottom:8px">اختر الحجرة المراد النقل إليها</p>
+            <div id="clinicTransferPreviewRoom" role="group" aria-label="حجرات النقل"></div>
+            <p id="clinicTransferPreviewSummary" aria-live="polite" style="margin:8px 0;color:#7f1d3d;font-weight:700"></p>
+            <p style="font-size:12px;color:#92400e;background:#fffbeb;padding:10px;border-radius:8px">يتم التحقق من الحجرة عند التأكيد فقط. تُنقل نفس الفترة دون تصفير.</p>
+            <button id="clinicTransferPreviewClose" type="button" style="width:100%;margin-top:12px;padding:10px;border-radius:8px;background:#f1f5f9;font-weight:700">إلغاء</button>
+            <button id="clinicTransferConfirm24" type="button" disabled style="width:100%;margin-top:8px;padding:12px;border-radius:10px;background:#7f1d3d;color:white;font-weight:700">تأكيد النقل</button>
+          </div>
+        </dialog>
         <p class="nursing-period-help">تعديل البيانات: يحافظ على الأدوار والفائت والحجز.<br>فترة جديدة: يصفّر الأدوار والفائت ويلغي قفل الحجز.</p>
       </details>
       </div>
@@ -10873,6 +10911,8 @@ const MAX_NUMBER = 50;
 
 const queueApp = firebase.initializeApp(firebaseConfig, "islah-" + AUTH_SCOPE);
 const auth = queueApp.auth();
+let transfer24Busy=false, transfer24Pending=null, transfer24Snapshot=null, transfer24HasSnapshot=false, transfer24PeriodId="";
+
 let individualNursingAccount = null;
 function individualNurseIdentity(user = auth.currentUser){
   return user && individualNursingAccount?.uid === user.uid ? individualNursingAccount : null;
@@ -11163,6 +11203,7 @@ function updateNetworkStatusIndicator(){
 }
 
 function updateNurseConnectionIndicator(){
+  syncClinicTransferPreview();
   const lock = document.getElementById("nurseOfflineLock");
   if(lock){
     lock.classList.toggle("hidden-view", nursingServerAvailable());
@@ -11383,7 +11424,7 @@ document.title = "نظام متابعة الأدوار";
 
 $("#setupRoomPlace").textContent = CURRENT_ROOM.place + " — " + CURRENT_ROOM.floorName;
 $("#setupRoomValue").textContent = "غرفة " + DISPLAY_SLOT_ID;
-$("#nurseRoomTitle").textContent = "لوحة التمريض — عيادة " + DISPLAY_SLOT_ID;
+$("#nurseRoomTitle").textContent = CURRENT_ROOM.place + " — " + DISPLAY_SLOT_ID;
 
 const STATUS = {
   active:   { label:"جاري الكشف",      dot:"bg-emerald-500", bg:"bg-emerald-100", text:"text-emerald-700" },
@@ -11886,6 +11927,8 @@ const TV_ACTIVITY_STORAGE_KEY = "islahTvRecentActivity:v1";
 const TV_ACTIVITY_LIMIT = 8;
 let tvActivityItems = [];
 let tvActivityPreviousClinics = null;
+let transfer25TvPreviousRaw = null;
+const transfer25TvLastIds = Object.create(null);
 let tvActivityPreviousBooking = null;
 let twelveToastTimer;
 let tvActivityPanelTimer = null;
@@ -12064,6 +12107,9 @@ function tvActivityRoomSnapshot(clinics){
 }
 
 function trackTvClinicUpdates(clinics){
+  const transferChanges = TransferView25.changes(transfer25TvPreviousRaw || {},clinics);
+  const hadPrevious = Boolean(transfer25TvPreviousRaw);
+  transfer25TvPreviousRaw = clinics;
   const next = tvActivityRoomSnapshot(clinics);
   if(!tvActivityPreviousClinics){
     tvActivityPreviousClinics = next;
@@ -12071,7 +12117,12 @@ function trackTvClinicUpdates(clinics){
     return;
   }
 
+  if(hadPrevious) transferChanges.moved.forEach(m=>{
+    noteIndividualRoom(m.to);
+    addTvActivity((m.clinicName || "العيادة") + ": انتقلت من حجرة " + m.from + " إلى حجرة " + m.to + " — " + TransferView25.floor(m.to),"transfer");
+  });
   ROOM_OPTIONS.forEach(room=>{
+    if(transferChanges.skip.has(room.id)) return;
     const prev = tvActivityPreviousClinics[room.id] || {};
     const curr = next[room.id] || {};
     const clinicLabel = curr.clinicName || room.place || "العيادة";
@@ -12121,7 +12172,7 @@ function trackTvBookingUpdates(nextBooking){
   ROOM_OPTIONS.forEach(room=>{
     const wasClosed = tvActivityPreviousBooking[room.id]?.closed === true;
     const isClosed = normalized[room.id]?.closed === true;
-    if(!wasClosed && isClosed){
+    if(!wasClosed && isClosed && !TransferView25.movedBooking(tvActivityPreviousBooking,normalized,room.id,receptionClinicsData)){
       noteIndividualRoom(room.id);
       const clinicLabel = tvActivityPreviousClinics?.[room.id]?.clinicName || room.place || "العيادة";
       addTvActivity(clinicLabel + " — غرفة " + room.id + ": اكتمل العدد المتاح لهذه الفترة","booking");
@@ -12315,8 +12366,27 @@ function updateQueueCard(room, data){
     }
   }
 
+  const moveIn = TransferView25.incoming(data,room.id);
+  const newTransfer = moveIn && transfer25TvLastIds[room.id] !== moveIn.id;
+  transfer25TvLastIds[room.id] = moveIn?.id || "";
+  const notice = TransferView25.notices(data,room.id,Date.now(),receptionClinicsData);
+  const transferBadge=card.querySelector(".room-badge");
+  if(notice.inc){transferBadge.dataset.transferFrom=notice.inc.from;transferBadge.title="انتقلت من حجرة " + notice.inc.from;}else{delete transferBadge.dataset.transferFrom;transferBadge.removeAttribute("title");}
+  if(notice.out){
+    card.dataset.transfer25="out";
+    card.dataset.clinicName=notice.out.clinicName || room.place;
+    card.querySelector(".queue-clinic-name").textContent=card.dataset.clinicName;
+    card.querySelector(".queue-doctor").textContent=notice.out.doctor || "";
+    card.dataset.hasDoctor=notice.out.doctor?"true":"false";
+    card.querySelector(".queue-status-label").textContent="انتقلت العيادة";
+    card.querySelector(".queue-number-label").textContent=TransferView25.floor(notice.out.to);
+    card.querySelector(".queue-number").textContent="انتقلت إلى حجرة " + notice.out.to + "\n" + TransferView25.floor(notice.out.to);
+  }else if(notice.inc){
+    card.dataset.transfer25="in";
+    card.querySelector(".queue-status-label").textContent += " · من حجرة " + notice.inc.from;
+  }else delete card.dataset.transfer25;
   const previous = dashboardLastNumbers[room.id];
-  const numberChanged = previous !== undefined && previous !== displayCurrent && status === "active";
+  const numberChanged = !newTransfer && !notice.out && previous !== undefined && previous !== displayCurrent && status === "active";
   dashboardLastNumbers[room.id] = displayCurrent;
 
   if(numberChanged){
@@ -12575,6 +12645,10 @@ function renderReceptionDetail(){
     continuationList.appendChild(chip);
   });
 
+  const rcNotice=TransferView25.notices(data,room.id,Date.now(),receptionClinicsData);
+  let rcTransfer=document.getElementById("rcTransfer25");
+  if(!rcTransfer){rcTransfer=document.createElement("p");rcTransfer.id="rcTransfer25";$("#rcLocation").insertAdjacentElement("afterend",rcTransfer);}
+  rcTransfer.textContent=transfer25NoticeText(rcNotice);
   const statusEl = $("#rcStatus");
   statusEl.className = "inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100 font-bold text-sm";
   if(status.key === "active") statusEl.classList.add("bg-emerald-100","text-emerald-700");
@@ -12615,7 +12689,7 @@ function renderReceptionDashboard(){
     if(!query) return true;
     const booking = bookingInfo(room.id);
     const missedNumbers = receptionPendingMissed(data).map(item=>item.number).join(" ");
-    const haystack = [room.id, room.place, room.floorName, data.clinicName, data.specialty, data.doctor, data.nurse,
+    const haystack = [room.id, room.place, room.floorName, data.clinicName, data.specialty, data.doctor, data.nurse, transfer25NoticeText(TransferView25.notices(data,room.id,Date.now(),receptionClinicsData)),
       status.label, data.status, booking.label, data.current, data.displayCurrent, data.recallNumber, missedNumbers]
       .filter(Boolean).join(" ");
     const searchable = normalizeReceptionDigits(haystack);
@@ -12694,6 +12768,8 @@ function renderReceptionDashboard(){
           '</div>' +
         '</div>' +
       '</div>';
+    const transferNoticeText=transfer25NoticeText(TransferView25.notices(data,room.id,Date.now(),receptionClinicsData));
+    if(transferNoticeText){const notice=document.createElement("p");notice.className="transfer25-notice";notice.textContent=transferNoticeText;card.querySelector(".reception-card-body").prepend(notice);}
     card.addEventListener("click", ()=>{
       receptionSelectedRoom = room.id;
       renderReceptionDashboard();
@@ -12745,6 +12821,11 @@ function auditActorInfo(context = {}){
   return {email,role,actorName,roomId};
 }
 
+// Existing rules require previousNurse and sessionStart whenever a nurse supplies details.
+function periodAuditDetails(committed,extra={}){
+  if(!committed || typeof committed.periodId!=="string" || !committed.periodId || !Number.isSafeInteger(committed.sessionStart) || committed.sessionStart<=0) return null;
+  return {...extra,previousNurse:String(committed.nurse||""),periodId:committed.periodId,sessionStart:committed.sessionStart};
+}
 async function writeAuditLog({action,summary,roomId="",clinicName="",nurseName="",details=null} = {}){
   try{
     const user = auth.currentUser;
@@ -12797,7 +12878,8 @@ const AUDIT_ACTION_GROUPS = [
   ["تصفير العيادة", /^clinic_reset$/],
   ["الفترة وحالة العيادة", /^(clinic_|no_waiting)/],
   ["الحجز", /^booking_/],
-  ["تعديل القوائم", /^(staff_|nursing_|clinics_)/]
+  ["تعديل القوائم", /^(staff_|nursing_|clinics_)/],
+  ["نقل العيادة", /^clinic_transfer$/]
 ];
 const AUDIT_PAGE_SIZE = 40;
 const adminAuditItems = new Map();
@@ -12816,6 +12898,7 @@ function auditText(value){
 }
 
 function auditActionGroup(action){
+  if(action === "clinic_transfer") return AUDIT_ACTION_GROUPS.length-1;
   return AUDIT_ACTION_GROUPS.findIndex(([,pattern])=>pattern.test(action));
 }
 
@@ -12832,7 +12915,7 @@ function auditMatches(item, desired){
   if(role !== "all" && item.actorRole !== role) return false;
   if(type && auditActionGroup(item.action) !== Number(type)) return false;
   if(terms.length){
-    const values = [item.actorName,item.clinicName,item.roomId,item.summary,item.details?.previousNurse];
+    const values = [item.actorName,item.clinicName,item.roomId,item.summary,item.details?.previousNurse,item.details?.doctor,item.details?.fromRoom,item.details?.toRoom];
     const searchText = auditText(values.join(" "));
     if(!terms.every(term=>/^\d+$/.test(term)
       ? searchText.split(/\D+/).includes(term)
@@ -12942,7 +13025,10 @@ function renderAdminAuditItem(item,open){
     ["الرقم قبل التغيير",turnChange?.[1]],
     ["الرقم بعد التغيير",turnChange?.[2]],
     ["التمريض السابق",item.action === "nurse_control_enter" && item.details?.previousNurse],
-    ["التمريض المستلم",item.action === "nurse_control_enter" && item.actorName]
+    ["التمريض المستلم",item.action === "nurse_control_enter" && item.actorName],
+    ["الطبيب",item.action === "clinic_transfer" && item.details?.doctor],
+    ["من حجرة",item.action === "clinic_transfer" && item.details?.fromRoom],
+    ["إلى حجرة",item.action === "clinic_transfer" && item.details?.toRoom]
   ];
   fields.forEach(([label,value])=>{
     if(value === false || value == null || value === "") return;
@@ -12983,31 +13069,98 @@ function reportClock(timestamp){
   const t = auditCairoParts(timestamp);
   return clinicHourText(t.hour*60+t.minute);
 }
+// Transfer logs are reserved to the transfer service by the protected rules.
+function reportTransfer(event){
+  const d=event.details, from=d?.fromRoom, to=d?.toRoom;
+  if(event.action !== "clinic_transfer" || !/^transfer_[-A-Za-z0-9_]{16,100}$/.test(event.id||"") ||
+    event.roomId!==from || from===to || !ROOM_OPTIONS.some(r=>r.id===from) || !ROOM_OPTIONS.some(r=>r.id===to) ||
+    typeof d.periodId!=="string" || !d.periodId.trim() || !Number.isSafeInteger(d.sessionStart) || d.sessionStart<=0 ||
+    !Number.isSafeInteger(event.createdAt) || event.createdAt<d.sessionStart) return null;
+  return {from,to,session:d.sessionStart,periodId:d.periodId,at:event.createdAt};
+}
+function reportTransferMatches(row,m){
+  return row && row.session===m.session && (!row.periodId || row.periodId===m.periodId);
+}
+// Legacy room-only events remain usable only along the current uninterrupted room history.
+function reportEventMatches(row,event){
+  const d=event.details||{};
+  return (!d.periodId || !row.periodId || d.periodId===row.periodId) &&
+    (!d.sessionStart || !row.session || Number(d.sessionStart)===row.session);
+}
+function reportResumesPeriod(row,event){
+  if(!row?.end || !row.periodId || !row.session || !reportEventMatches(row,event)) return false;
+  // A committed queue_number requires active status in the current browser.
+  if(event.action==="queue_number"){
+    const n=reportDigits(event.summary).match(/من\s+(\d+)\s+إلى\s+(\d+)$/);
+    return !!n && n[1]!==n[2];
+  }
+  return event.action==="clinic_status" && event.summary?.includes("تعمل الآن");
+}
+// Preparation actor is distinct from the assigned or later controlling nurse.
+function periodReportActor(event){
+  const name=typeof event.actorName==="string" ? event.actorName.trim() : "";
+  if(event.actorRole==="nurse") return name && name!=="—" && !/^تمريض حجرة\s/.test(name) ? name : "غير مسجّل";
+  if(event.actorRole==="admin") return name && name!=="—" ? "الإدارة ("+name+")" : "الإدارة";
+  if(event.actorRole==="nursing_manager") return "مسؤول التمريض";
+  if(event.actorRole==="clinics_manager") return "مسؤول العيادات";
+  if(event.actorRole==="staff_manager") return "مسؤول العيادات والتمريض";
+  if(event.actorRole==="reception") return "الاستعلامات";
+  return "غير مسجّل";
+}
+function periodReportAttributionMatches(row,event){
+  // Never infer the actor of a later event from the live room's current owner.
+  const d=event.details||{};
+  return !!row.periodId && row.session>0 && d.periodId===row.periodId && Number(d.sessionStart)===row.session;
+}
 function buildPeriodReport(events){
-  const rows = [], rooms = new Map();
+  const rows = [], rooms = new Map(), processedTransfers = new Set(), processedHandovers = new Set();
   for(const event of events){
     if(!event.roomId) continue;
     const prior = rooms.get(event.roomId);
+    if(event.action === "clinic_transfer"){
+      const m=reportTransfer(event);
+      if(!m || processedTransfers.has(event.id)) continue;
+      processedTransfers.add(event.id);
+      if(!prior?.event || prior.end || !reportTransferMatches(prior,m)){if(prior?.event)prior.transferUncertain=true;continue;}
+      // Leaving a room is availability, not the end of the ongoing period.
+      rooms.set(m.from,{end:m.at});
+      prior.periodId=m.periodId;
+      prior.room=m.to;
+      prior.route.push(m.to);
+      prior.activity.push({kind:"نقل العيادة",at:m.at,actor:periodReportActor(event),room:m.from+" ← "+m.to});
+      rooms.set(m.to,prior);
+      continue;
+    }
+    if(prior?.event && !["clinic_prepared","clinic_reset"].includes(event.action) && !reportEventMatches(prior,event)) continue;
+    if(prior?.event && reportResumesPeriod(prior,event)) prior.end=null;
     if(event.action === "clinic_prepared"){
       const session = Number(event.details?.sessionStart);
       const opened = session || event.createdAt;
-      const row = {event,session,opened,previous:prior?.end || 0,uncertain:!!prior && !prior.end};
+      const row = {event,session,opened,previous:prior?.end || 0,uncertain:!!prior && !prior.end,room:event.roomId,route:[event.roomId],periodId:event.details?.periodId||"",
+        activity:[{kind:"تجهيز الفترة",at:opened,actor:periodReportActor(event),room:event.roomId}]};
       rooms.set(event.roomId,row);
       rows.push(row);
     }else if(event.action === "clinic_reset"){
       rooms.set(event.roomId,{});
+    }else if(prior?.event && !prior.end && event.action === "nurse_control_enter"){
+      if(event.actorRole!=="nurse" || !periodReportAttributionMatches(prior,event)) continue;
+      if(event.id && processedHandovers.has(event.id)) continue;
+      if(event.id) processedHandovers.add(event.id);
+      prior.activity.push({kind:"استلام واستكمال",at:event.createdAt,actor:periodReportActor(event),room:event.roomId});
     }else if(prior && event.action === "clinic_finished"){
       if(!prior.end) prior.end = event.createdAt;
     }else if(prior?.event && !prior.end && !prior.first && event.action === "queue_number" &&
       /من 0 إلى [1-9]/.test(reportDigits(event.summary))){
       prior.first = event.createdAt;
+      prior.firstActor = periodReportAttributionMatches(prior,event) ? periodReportActor(event) : "غير مؤكد";
+      prior.activity.push({kind:"أول دور مسجّل",at:event.createdAt,actor:prior.firstActor,room:event.roomId});
     }else if(!prior && event.action === "clinic_finished"){
       rooms.set(event.roomId,{end:event.createdAt});
     }
   }
   return rows.map(row=>{
     const event = row.event;
-    const room = ROOM_OPTIONS.find(item=>item.id===event.roomId);
+    const room = ROOM_OPTIONS.find(item=>item.id===row.room);
     const live = room && adminRoomData(room);
     const samePeriod = row.session > 0 && Number(live?.sessionStart) === row.session;
     const storedHours = event.details?.clinicHours;
@@ -13027,10 +13180,14 @@ function buildPeriodReport(events){
         delay = Math.max(0,minute(row.opened)-Math.max(target,row.previous ? minute(row.previous) : -Infinity));
       }
     }
-    const nurse = event.actorRole === "nurse" && event.actorName ? event.actorName.trim() : "غير مسجّل";
+    const preparer = periodReportActor(event);
+    const nurse = event.actorRole === "admin" ? "الإدارة — تجهيز إداري" : preparer;
+    const assignedNurse = event.actorRole === "admin" && String(event.id||"").startsWith("transition_") && typeof event.details?.assignedNurse === "string" ? event.details.assignedNurse.trim() : "";
     const clinic = event.clinicName || "—";
-    return {nurse,clinic,doctor,room:event.roomId,opened:row.opened,previous:row.previous,
-      first:row.first,schedule,delay,key:reportSearchKey([nurse,clinic,doctor,samePeriod ? live.doctor : "",event.roomId].join(" "))};
+    // Delay is a room/period indicator only: no pre-preparation assignment history is available.
+    return {nurse,preparer,assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,
+      first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,
+      key:reportSearchKey([nurse,preparer,assignedNurse,clinic,doctor,samePeriod ? live.doctor : "",...row.route,...row.activity.map(a=>a.actor)].join(" "))};
   }).sort((a,b)=>a.opened-b.opened);
 }
 function reportMetric(label,value,tone=""){
@@ -13040,12 +13197,18 @@ function reportMetric(label,value,tone=""){
 function renderReportPeriod(row){
   const delayText = row.delay===null ? "—" : row.delay ? ar(row.delay)+" د" : "في الموعد";
   return '<article class="period-entry"><div class="clinic-line"><h4>'+escapeHtml(row.clinic)+'</h4>'+
-    '<span class="room">حجرة '+escapeHtml(row.room)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
+    '<span class="room">حجرة '+escapeHtml(row.route?.join(' ← ')||row.room)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
     '<span class="clinic-time">موعد العيادة <strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></span></div><dl>'+
     reportMetric("انتهاء السابقة",row.previous ? reportClock(row.previous) : "—")+
-    reportMetric("موعد استلام العيادة",reportClock(row.opened))+
-    reportMetric("تأخير الاستلام",delayText,row.delay ? "late" : "on-time")+
-    reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : "—")+'</dl></article>';
+    reportMetric("منفّذ التجهيز",row.preparer)+
+    (row.assignedNurse?reportMetric("التمريض المكلّف (ليس منفّذ التجهيز)",row.assignedNurse):"")+
+    reportMetric("موعد تجهيز العيادة",reportClock(row.opened))+
+    reportMetric("تأخير تجهيز الفترة (غير منسوب لشخص)",delayText)+
+    reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : "—")+
+    reportMetric("من سجّل أول دور",row.firstActor||"—")+'</dl>'+
+    '<details class="period-activity"><summary>تسلسل التجهيز والنقل والاستلام</summary><ul>'+row.activity.map(a=>
+      '<li>'+escapeHtml(reportClock(a.at)+' — '+a.kind+' — '+a.actor+' — حجرة '+a.room)+'</li>').join("")+'</ul></details>'+
+    (row.transferUncertain?'<p>سجل النقل غير مكتمل؛ يلزم مراجعة الفترة.</p>':'')+'</article>';
 }
 function filterPeriodReport(){
   const needle = reportSearchKey($("#periodReportSearch").value);
@@ -13059,7 +13222,7 @@ function filterPeriodReport(){
   }
   $("#periodReportRows").innerHTML = Array.from(groups,([name,periods])=>
     '<section class="nurse-group"><header class="group-head"><h3>'+escapeHtml(name)+'</h3>'+
-    '<span class="period-count">عدد الفترات: '+ar(periods.length)+'</span></header>'+
+    '<span class="period-count">عدد التجهيزات المعروضة: '+ar(periods.length)+'</span></header>'+
     periods.map(renderReportPeriod).join("")+'</section>').join("");
   $("#periodReportStatus").textContent=count ? "عدد الفترات المعروضة: "+ar(count) :
     needle ? "لا توجد نتائج مطابقة." : "لا توجد فترات تجهيز مسجّلة اليوم.";
@@ -13089,10 +13252,11 @@ $("#periodReportLoad").addEventListener("click",()=>{
 $("#periodReportSearch").addEventListener("input",filterPeriodReport);
 // تقرير فترات الأطباء: تحليل سجل العمليات عند الطلب في شاشة الأدمن.
 function buildDoctorPeriods(events){
-  const rooms = new Map(), periods = [];
+  const rooms = new Map(), periods = [], vacated = new Set(), processedTransfers = new Set();
   function createPeriod(event, prepared){
     const row = {
-      room:event.roomId, doctor:prepared ? doctorDisplayFromData(event.details) : "طبيب غير محدد",
+      room:event.roomId, route:[event.roomId], session:Number(event.details?.sessionStart)||0, periodId:event.details?.periodId||"",
+      doctor:prepared ? doctorDisplayFromData(event.details) : "طبيب غير محدد",
       specialty:String(event.clinicName || "").trim() || "تخصص غير مسجّل", hours:prepared ? event.details?.clinicHours : null, durations:new Map(),
       prepared, start:null, end:null, endKind:"", cases:new Map(),
       normal:null, recall:null, continuation:null, paused:false, last:event.createdAt
@@ -13146,12 +13310,47 @@ function buildDoctorPeriods(events){
     endContinuation(row,confirmed);
     row.end = time;
     row.endKind = kind;
-    rooms.delete(row.room);
+    // A finished room can be reactivated without changing its period identity.
+    if(kind!=="confirmed" || !row.periodId || !row.session) rooms.delete(row.room);
   }
   for(const event of events){
     const {action,roomId,createdAt} = event;
     if(!roomId) continue;
     let row = rooms.get(roomId);
+    if(action === "clinic_transfer"){
+      const m=reportTransfer(event);
+      if(!m || processedTransfers.has(event.id)) continue;
+      processedTransfers.add(event.id);
+      // No guessed history: a missing or mismatched preparation is not merged.
+      if(!reportTransferMatches(row,m) || row.end){if(row)row.transferUncertain=true;continue;}
+      const target=rooms.get(m.to);
+      if(target && target!==row && !target.end){
+        // An unresolved destination history must stay separate and uncertain.
+        target.transferUncertain=true;
+        close(target,null,"reset");
+      }
+      const elapsed=createdAt-row.last;
+      if(elapsed>=0 && !row.paused){
+        if(row.recall) row.recall.elapsed+=elapsed;
+        else if(row.continuation) row.continuation.elapsed+=elapsed;
+        else if(row.normal) row.normal.elapsed+=elapsed;
+      }
+      row.last=createdAt;
+      rooms.delete(m.from); vacated.add(m.from); vacated.delete(m.to);
+      row.room=m.to; row.periodId=m.periodId; row.route.push(m.to);
+      rooms.set(m.to,row);
+      continue;
+    }
+    if(vacated.has(roomId) && action!=="clinic_prepared") continue;
+    if(row && !["clinic_prepared","clinic_reset"].includes(action) && !reportEventMatches(row,event)) continue;
+    if(row?.end){
+      if(reportResumesPeriod(row,event)){
+        row.end=null; row.endKind=""; row.paused=false; row.last=createdAt;
+      }else if(action==="clinic_prepared" || action==="clinic_reset"){
+        // Preserve the real previous end when a different period is created.
+        rooms.delete(roomId); row=null;
+      }else continue;
+    }
     if(row){
       const elapsed = Math.max(0,createdAt-row.last);
       if(!row.paused){
@@ -13162,6 +13361,7 @@ function buildDoctorPeriods(events){
       row.last = createdAt;
     }
     if(action === "clinic_prepared"){
+      vacated.delete(roomId);
       if(row) close(row,createdAt,"estimated");
       createPeriod(event,true);
       continue;
@@ -13254,8 +13454,8 @@ function buildDoctorPeriods(events){
       elapsedTotal += duration;
     }
     return {specialty:row.specialty,hours:row.hours,measured,shortNumbers,cases:row.cases,durations:row.durations,meanSeconds:measured ? Math.round(elapsedTotal/measured/1000) : null,
-      room:row.room,doctor:row.doctor,prepared:row.prepared,start:row.start,end:row.end,
-      endKind:row.endKind,counts,total:counts.estimated+counts.done+counts.quick};
+      room:row.room,route:row.route,doctor:row.doctor,prepared:row.prepared,start:row.start,end:row.end,
+      endKind:row.endKind,transferUncertain:!!row.transferUncertain,counts,total:counts.estimated+counts.done+counts.quick};
   });
 }
 
@@ -13340,12 +13540,12 @@ function renderDoctorPeriodView(){
     const fragment = document.createDocumentFragment();
     const tokens = reportSearchKey($("#doctorFilterText").value).trim().split(/\s+/).filter(Boolean);
     for(const row of rows){
-      const key = reportSearchKey([row.doctor,row.specialty,"حجرة",row.room].join(" "));
+      const key = reportSearchKey([row.doctor,row.specialty,"حجرة",...(row.route||[row.room])].join(" "));
       if(!tokens.every(token=>key.includes(token))) continue;
       const section = element("article",undefined,"dp-card");
       const head = element("header",undefined,"dp-head");
       const name = element("div");
-      name.append(element("h3",row.doctor),element("small",row.specialty+" · حجرة "+String(row.room)));
+      name.append(element("h3",row.doctor),element("small",row.specialty+" · حجرة "+(row.route||[row.room]).join(" ← ")));
       const count = element("div",undefined,"dp-count");
       count.append(element("strong",String(row.total)),element("small","كشوف محتسبة"));
       head.append(name,count);
@@ -13366,6 +13566,7 @@ function renderDoctorPeriodView(){
       const hours = row.hours;
       const scheduled = validClinicHours(hours) ? "من "+clinicHourText(hours.from)+" إلى "+clinicHourText(hours.to) : "الموعد غير مسجّل";
       section.append(head,element("p","موعد العيادة المقرر: "+scheduled,"dp-schedule"),times);
+      if(row.transferUncertain) section.append(element("p","سجل النقل غير مكتمل؛ يلزم مراجعة الفترة.","dp-note"));
       const average = element("div",undefined,"dp-average");
       const sec = row.meanSeconds;
       average.append(element("span","متوسط مدة الكشف المقدّرة"),element("strong",sec === null ? "غير متاح" :
@@ -13607,24 +13808,18 @@ async function clearAdminRoom(roomId){
   const room = ROOM_OPTIONS.find(item=>item.id === roomId);
   if(!room) return;
   if(!firebaseConnected) return void alert("الاتصال مقطوع. انتظر رجوع الاتصال قبل تصفير العيادة.");
-  const data = adminRoomData(room);
+  let reviewed;
+  try{reviewed=await captureTransitionReview(roomId);}catch(e){return void alert("تعذر تحميل بيانات الحجرة للمراجعة.");}
+  const data=reviewed.clinic||{};
   if(!confirm("تصفير حجرة " + room.id + " — " + (data.clinicName || data.specialty || room.place) + " بالكامل؟\nسيتم مسح بيانات الفترة والطبيب والتمريض والأدوار والفائت وعدد الحالات الرسمي وحالة الحجز، وإعادتها إلى انتظار التشغيل. لا يمكن التراجع.")) return;
   adminRoomResetPending.add(roomId);
   renderAdminDashboard();
   try{
     if(!isAdminUser() || !firebaseConnected) throw new Error("unavailable");
-    await queueApp.database().ref().update({
-      ["clinics/" + roomId]:null,
-      ["bookingStatus/" + roomId]:null,
-      ["officialCounts/" + roomId]:null
-    });
+    await sendTransition("clear",reviewed);
     sessionStorage.removeItem("islahQueueSetup:" + roomId);
-    const logged = await writeAuditLog({action:"clinic_reset",roomId,
-      clinicName:data.clinicName || data.specialty || room.place,
-      summary:"تصفير العيادة بالكامل وإعادتها إلى انتظار التشغيل دون بيانات فترة"});
-    if(logged === false) alert("تم تصفير العيادة، لكن تعذر تسجيل الخطوة في السجل.");
   }catch(error){
-    alert("تعذر تصفير العيادة. تحقق من الاتصال وصلاحيات الحساب.");
+    alert(error.message==="uncertain-result"?"نتيجة التصفير غير مؤكدة. راجع حالة الحجرة ولا تكرر التصفير قبل التحقق.":"تعذر تصفير العيادة. تحقق من الاتصال وصلاحيات الحساب.");
   }finally{
     adminRoomResetPending.delete(roomId);
     renderAdminDashboard();
@@ -13921,11 +14116,31 @@ function focusReceptionClinic(roomId){
   setTimeout(()=>card.classList.remove("recently-updated"),3600);
 }
 
+function transfer25NoticeText(notice){
+  if(notice.out) return (notice.out.clinicName || "العيادة") + (notice.out.doctor ? " — " + notice.out.doctor : "") + ": انتقلت إلى حجرة " + notice.out.to + " — " + TransferView25.floor(notice.out.to);
+  if(notice.inc) return "انتقلت من حجرة " + notice.inc.from + " — " + TransferView25.floor(notice.inc.from);
+  return "";
+}
+let transfer25ExpiryTimer=null;
+function scheduleTransfer25Expiry(clinics){
+  clearTimeout(transfer25ExpiryTimer);transfer25ExpiryTimer=null;
+  const now=Date.now();let expiry=Infinity;
+  for(const room of ROOM_OPTIONS){const n=TransferView25.notices(clinics[room.id],room.id,now);for(const m of [n.out,n.inc])if(m)expiry=Math.min(expiry,m.at+TransferView25.ttl);}
+  if(!Number.isFinite(expiry))return;
+  transfer25ExpiryTimer=setTimeout(()=>{
+    if(!$("#view-tv").classList.contains("hidden-view")){renderTvDashboardFromClinics(receptionClinicsData,false);renderBookingStatus();}
+    if(!$("#view-reception").classList.contains("hidden-view")){const restore=captureReceptionPhoneScroll();renderReceptionDashboard();restore?.();}
+    scheduleTransfer25Expiry(receptionClinicsData);
+  },Math.max(1,expiry-now+25));
+}
 function trackReceptionQueueChanges(clinics){
   if(!receptionPreviousClinics){ receptionPreviousClinics = clinics; return; }
   let numberChanged = false;
   const receptionVisible = !$("#view-reception").classList.contains("hidden-view") && isReceptionUser();
+  const transferChanges=TransferView25.changes(receptionPreviousClinics,clinics);
+  if(receptionVisible)transferChanges.moved.forEach(m=>addReceptionUpdate(ROOM_OPTIONS.find(r=>r.id===m.to),clinics[m.to],"انتقلت من حجرة " + m.from + " إلى حجرة " + m.to + " — " + TransferView25.floor(m.to),"transfer",m.at));
   ROOM_OPTIONS.forEach(room=>{
+    if(transferChanges.skip.has(room.id))return;
     const previous = receptionPreviousClinics[room.id] || {};
     const current = clinics[room.id] || {};
     const previousNumber = typeof previous.displayCurrent === "number" ? previous.displayCurrent : previous.current;
@@ -13954,7 +14169,7 @@ function trackReceptionQueueChanges(clinics){
 
 function trackReceptionBookingChanges(bookings){
   if(!receptionPreviousBooking){ receptionPreviousBooking = bookings || {}; return; }
-  const closedRooms = ROOM_OPTIONS.filter(room=>receptionPreviousBooking[room.id]?.closed !== true && bookings?.[room.id]?.closed === true);
+  const closedRooms = ROOM_OPTIONS.filter(room=>receptionPreviousBooking[room.id]?.closed !== true && bookings?.[room.id]?.closed === true && !TransferView25.movedBooking(receptionPreviousBooking,bookings,room.id,receptionClinicsData));
   const receptionVisible = !$("#view-reception").classList.contains("hidden-view") && isReceptionUser();
   if(closedRooms.length && receptionVisible){
     bookingAlarm();
@@ -14006,6 +14221,7 @@ function handleAllClinicsSnapshot(snapshot){
   );
 
   receptionClinicsData = clinics;
+  scheduleTransfer25Expiry(clinics);
   trackReceptionQueueChanges(clinics);
 
   const tvVisible = !$("#view-tv").classList.contains("hidden-view");
@@ -14029,6 +14245,7 @@ function startAllClinicsListener(){
 function stopAllClinicsListener(){
   if(!allClinicsListening) return;
   allClinicsRef.off("value", handleAllClinicsSnapshot);
+  clearTimeout(transfer25ExpiryTimer);transfer25ExpiryTimer=null;
   allClinicsListening = false;
 }
 
@@ -14133,6 +14350,7 @@ try{
 }
 
 function show(v){
+  if(v !== "nurse") closeClinicTransferPreview();
   if(v !== "admin" && !document.getElementById("view-admin").classList.contains("hidden-view")){clearVisitReport();stopAdminPresenceListener();}
   if(v !== "tv"){
     stopTvPageTimer();
@@ -14148,6 +14366,7 @@ function show(v){
   syncNurseDirectoryListener(v);
   window.officialCounts?.sync(v);
   if(v === "nurse"){
+    syncClinicTransferPreview();
     saveNursingResume();
     requestAnimationFrame(()=>{
       if(location.hash === "#/nurse") syncWheel(state.current);
@@ -14418,7 +14637,9 @@ function directorySpecialties(){
 }
 
 function selectableSpecialties(){
-  return directorySpecialties().filter(item=>item.active !== false);
+  // The protected setup service accepts only real directory IDs, not embedded fallbacks.
+  if(!staffDirectoryState.ready) return [];
+  return directorySpecialties().filter(item=>item.active !== false && typeof item.name === "string" && item.name.trim());
 }
 
 function findSpecialtyById(id){
@@ -14427,25 +14648,14 @@ function findSpecialtyById(id){
 }
 
 function selectableDoctorNames(clinicId){
-  const clinic = findSpecialtyById(clinicId);
-  if(!clinic) return [];
-
-  /* لو القوائم المعتمدة موجودة في Firebase استخدم أطباء التخصص نفسه */
-  if(staffDirectoryState.ready){
-    const firebaseNames = staffDirectoryState.doctors
-      .filter(item=>item.active !== false && item.specialtyId === clinicId)
-      .map(item=>item.name)
-      .filter(Boolean);
-
-    if(firebaseNames.length) return firebaseNames;
-  }
-
-  /* fallback من ملف الـ Master المرفوع: الربط باسم التخصص وليس بالقائمة القديمة */
-  const clinicName = normalizeArabicSearch(clinic.name);
-  return EMBEDDED_STAFF_IMPORT.doctors
-    .filter(item=>normalizeArabicSearch(item.specialty) === clinicName)
-    .map(item=>item.name)
-    .filter(Boolean);
+  if(!staffDirectoryState.ready || !selectableSpecialties().some(item=>item.id === clinicId)) return [];
+  const names = staffDirectoryState.doctors
+    .filter(item=>item.active !== false && item.specialtyId === clinicId && typeof item.name === "string" && item.name.trim())
+    .map(item=>item.name);
+  // An exact duplicate within one specialty is ambiguous in the existing name-based picker.
+  const counts = new Map();
+  names.forEach(name=>counts.set(name,(counts.get(name)||0)+1));
+  return names.filter(name=>counts.get(name)===1);
 }
 
 function selectableNurseNames(){
@@ -14612,7 +14822,7 @@ function renderClinicOptions(query){
   if(!filteredClinics.length){
     const empty = document.createElement("p");
     empty.className = "clinic-empty";
-    empty.textContent = "لا توجد عيادة مطابقة للبحث";
+    empty.textContent = staffDirectoryState.ready ? "لا توجد عيادة مطابقة للبحث" : "قائمة العيادات المعتمدة غير جاهزة؛ راجع مسؤول العيادات";
     menu.appendChild(empty);
     return;
   }
@@ -14757,7 +14967,7 @@ function fillDoctorOptions(clinicId, selectedDoctor){
   toggle.disabled = names.length === 0;
   search.placeholder = names.length
     ? "ابحث أو اختر طبيبًا من أطباء هذا التخصص"
-    : "لا يوجد أطباء مسجلون لهذا التخصص";
+    : "لا يوجد أطباء متاحون من القائمة المعتمدة لهذا التخصص";
 
   if(selectedDoctor && names.includes(selectedDoctor)){
     $("#setupDoctor").value = selectedDoctor;
@@ -14843,6 +15053,8 @@ let nursingSetupMode = "enter";
 let nursingSetupSaving = false;
 let nursingSetupDraft = false;
 let nursingPeriod = null;
+let nursingReview = null;
+const pendingTransitionRequests=new Map();
 let nursingLoadSerial = 0;
 let nursingAuthPending = false;
 let nursingAuthError = false;
@@ -15195,18 +15407,61 @@ function chooseOccupiedNursingRoom(data){
     document.body.appendChild(dialog);dialog.showModal();
   });
 }
+function liveFenceIdentity(){
+  const entry=currentNursingIdentity();
+  if(!isAdminUser() && (!entry || entry.handoverId!==nursingLiveHandoverId || entry.sessionStart!==nursingLiveSessionStart)) throw Error("period-changed");
+  return BrowserFence.capture({periodId:transfer24PeriodId,handoverId:nursingLiveHandoverId,sessionStart:nursingLiveSessionStart});
+}
+function roomFenceIdentity(roomId){
+  const room=ROOM_OPTIONS.find(r=>r.id===roomId);
+  return BrowserFence.capture(room && receptionDataForRoom(room));
+}
+async function captureTransitionReview(room,ref=queueApp.database().ref("clinics/"+room)){
+  const reviewedDay=operationalDayKey();
+  const [c,e]=await Promise.all([ref.once("value"),queueApp.database().ref("clinicTransitionEpochs/"+room).once("value")]);
+  const review=await BrowserFence.review(c.val(),e.val());
+  if(reviewedDay!==operationalDayKey())throw Error("day-boundary");
+  return {room,clinic:c.val(),review,reviewedDay};
+}
+async function sendTransition(action,reviewed,fields={}){
+  const user=auth.currentUser;if(!user||!reviewed||!nursingServerAvailable())throw Error("unavailable");
+  const key=user.uid+":"+reviewed.room;
+  if(action==="prepare"&&reviewed.reviewedDay!==operationalDayKey())throw Error("day-boundary");
+  const core={action,room:reviewed.room,review:reviewed.review,...fields,...(action==="prepare"?{reviewedDay:reviewed.reviewedDay}:{})};
+  const previous=pendingTransitionRequests.get(key);
+  if(previous&&(previous.inFlight||BrowserFence.version(previous.core)!==BrowserFence.version(core)))throw Error("uncertain-result");
+  const pending=previous||{core,request:{...core,requestId:crypto.randomUUID()},inFlight:false};
+  pending.inFlight=true;pendingTransitionRequests.set(key,pending);
+  try{
+    const token=await user.getIdToken();if(auth.currentUser?.uid!==user.uid)throw Error("uncertain-result");
+    let response,output;
+    try{
+      response=await fetch("https://europe-west1-islah-queue.cloudfunctions.net/clinicProtectedAction/transition",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(pending.request),signal:AbortSignal.timeout(22000)});
+      output=await response.json();
+    }catch(e){throw Error("uncertain-result");}
+    if(!response.ok){
+      const code=output.error||"uncertain-result";
+      if(!previous&&response.status<500&&code!=="uncertain-result")pendingTransitionRequests.delete(key);
+      throw Error(previous?"uncertain-result":code);
+    }
+    const receipt=output.receipt;
+    if(auth.currentUser?.uid!==user.uid||receipt?.actorUid!==user.uid||receipt.room!==reviewed.room||receipt.action!==action||receipt.requestHash!==await BrowserFence.digest(pending.request))throw Error("uncertain-result");
+    pendingTransitionRequests.delete(key);return receipt;
+  }finally{pending.inFlight=false;}
+}
 async function loadNursingPeriod(){
   if(nursingSetupSaving) return;
   nursingSetupDraft = false;
   const serial = ++nursingLoadSerial;
   setupWizardStep = 0;
   setNursingRoomOpening(true);
-  nursingPeriod = null;renderNursingSetup();
+  nursingPeriod = null;nursingReview=null;renderNursingSetup();
   $("#setupMsg").textContent = "";
   try{
-    const data = (await clinicRef.once("value")).val() || {};
+    const reviewed = await captureTransitionReview(DISPLAY_SLOT_ID,clinicRef);
+    const data=reviewed.clinic||{};
     if(serial !== nursingLoadSerial) return;
-    nursingPeriod = data;
+    nursingReview=reviewed; nursingPeriod = data;
     if(nursingSetupMode === "enter" && data.status === "finished") nursingSetupMode = "new";
     const identity = currentNursingIdentity();
     const individual = individualNurseIdentity();
@@ -15215,6 +15470,9 @@ async function loadNursingPeriod(){
       Number(data.sessionStart || 0) === identity.sessionStart &&
       (!individual || !data.nurseOwnerKey || data.nurseOwnerKey === individual.roomOwnerKey);
     const ownsRoom = Boolean(individual?.roomOwnerKey && data.nurseOwnerKey === individual.roomOwnerKey);
+    if(canResume && isAdminUser()){
+      rememberNursingRoom(data,data.nurse);applyClinicSnapshot(data);location.hash = "#/nurse";route();return;
+    }
     if(canResume && (localHandoverMatches || ownsRoom)){
       let resumed = data;
       if(!localHandoverMatches){
@@ -15224,17 +15482,10 @@ async function loadNursingPeriod(){
           return;
         }
         if(!nursingServerAvailable()) throw new Error("offline");
-        // Renew only the handover ID so the former device loses control.
-        const nextHandoverId = queueApp.database().ref().push().key;
-        const result = await clinicRef.transaction(current=>{
-          if(!current || individualNurseIdentity()?.uid !== individual.uid || current.status === "finished" ||
-             !periodIsCurrent(current) || !nursingPeriodMatches(data,current) ||
-             current.nurseOwnerKey !== individual.roomOwnerKey || current.handoverId !== data.handoverId) return;
-          return {...current,handoverId:nextHandoverId};
-        },undefined,false);
+        const receipt=await sendTransition("takeover",reviewed);
         if(serial !== nursingLoadSerial || DISPLAY_SLOT_ID !== $("#setupRoomSelect").value || individualNurseIdentity()?.uid !== individual.uid) return;
-        if(!result.committed) throw new Error("period-changed");
-        resumed = result.snapshot.val();
+        resumed=(await clinicRef.once("value")).val();
+        if(!resumed||resumed.handoverId!==receipt.handoverId||resumed.periodId!==receipt.periodId||resumed.sessionStart!==receipt.sessionStart)throw Error("period-changed");
       }
       rememberNursingRoom(resumed,individual?.name || identity.nurse);
       applyClinicSnapshot(resumed);
@@ -15263,7 +15514,7 @@ async function loadNursingPeriod(){
     $("#setupClinic").value = clinic?.id || "";
     $("#setupClinicSearch").value = clinic?.name || "";
     fillDoctorOptions(clinic?.id || "",fresh ? "" : data.doctor || "");
-    fillNurseOptions(nursingSetupMode === "edit" ? currentNursingIdentity()?.nurse || "" : "");
+    fillNurseOptions(nursingSetupMode === "edit" ? (isAdminUser()?data.nurse:currentNursingIdentity()?.nurse) || "" : "");
     nursingSetupDraft = true;
     $("#setupMsg").textContent = "";
     renderNursingSetup();
@@ -15620,6 +15871,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
   if(nursingSetupSaving) return;
   const msg = $("#setupMsg");
   if(!nursingRoomAccess() || !nursingPeriod || $("#setupRoomSelect").value !== DISPLAY_SLOT_ID) return void (msg.textContent = "اختر الحجرة وانتظر تحميل بياناتها");
+  const reviewedAtClick=nursingReview,roomAtClick=DISPLAY_SLOT_ID,userAtClick=auth.currentUser?.uid;
   const rooms = Object.keys(nursingRooms).filter(id=>nursingRooms[id].uid === auth.currentUser.uid && nursingRooms[id].day === operationalDayKey());
   if(!rooms.includes(DISPLAY_SLOT_ID) && rooms.length >= 2) return void (msg.textContent = "يمكن التحكم في حجرتين فقط. اخرج من غرفة التحكم لإعادة اختيار الحجرات.");
   const individual = individualNurseIdentity();
@@ -15636,11 +15888,12 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
   if(!takeover && !clinicHours) return void (msg.textContent = "أدخل موعد بداية ونهاية العيادة بشكل صحيح، وحدد صباحًا أو مساءً. النهاية يجب أن تكون بعد البداية.");
   const clinic = findSpecialtyById($("#setupClinic").value);
   const doctor = $("#setupDoctor").value.trim();
-  if(!takeover && (!clinic || !selectableDoctorNames(clinic.id).includes(doctor))) return void (msg.textContent = "اختر العيادة والطبيب من قائمة أطباء التخصص");
+  if(!takeover && !staffDirectoryState.ready) return void (msg.textContent = "قائمة الأطباء المعتمدة غير جاهزة. راجع مسؤول العيادات دون تصفير الفترة.");
+  if(!takeover && (!clinic || !selectableDoctorNames(clinic.id).includes(doctor))) return void (msg.textContent = "اختر العيادة والطبيب من قائمة أطباء التخصص المعتمدة؛ راجع مسؤول العيادات إذا كان الطبيب غير متاح.");
   if(!firebaseConnected) return void (msg.textContent = "لا يوجد اتصال بالخادم. انتظر عودة الاتصال ثم احفظ؛ اختياراتك محفوظة هنا.");
   if(!takeover && !edit){
     const current = (await clinicRef.once("value")).val() || {};
-    if(!nursingPeriodMatches(nursingPeriod,current)) return void (msg.textContent = "تغيرت بيانات الحجرة. ارجع لاختيارها وراجع الفترة الحالية قبل البدء.");
+    if(nursingSetupSaving||nursingReview!==reviewedAtClick||DISPLAY_SLOT_ID!==roomAtClick||auth.currentUser?.uid!==userAtClick||!nursingPeriodMatches(nursingPeriod,current)) return void (msg.textContent = "تغيرت بيانات الحجرة. ارجع لاختيارها وراجع الفترة الحالية قبل البدء.");
     if(periodIsCurrent(current) && current.status !== "finished"){
       const warning = "تحذير: الحجرة " + DISPLAY_SLOT_ID + " مسجلة كعيادة شغالة.\n" +
         "التمريض المستلم: " + (current.nurse || "غير محدد") + "\n" +
@@ -15660,39 +15913,27 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
   const disabledBefore = controls.map(el=>el.disabled);
   controls.forEach(el=>el.disabled = true);
   const roomId = DISPLAY_SLOT_ID;
-  const expectedPeriodId = !takeover && !edit ? queueApp.database().ref().push().key : null;
+  let expectedPeriodId = null;
   const before = nursingPeriod;
-  const handoverId = takeover || !edit ? queueApp.database().ref().push().key : before.handoverId;
+  let handoverId;
   const editingIdentity = currentNursingIdentity();
   let clinicWriteCompleted = false;
   try{
-    let saved;
-    if(takeover || edit){
-      const result = await clinicRef.transaction(data=>{
-        if(!periodIsCurrent(data || {}) || !nursingPeriodMatches(before,data)) return;
-        if(takeover && (data.status === "finished" || data.handoverId !== before.handoverId)) return;
-        if(edit && !isAdminUser() && !nursingHandoverMatches(data,editingIdentity)) return;
-        const nurseOwnerKey = edit && data.nurse === nurse ? data.nurseOwnerKey || null : edit ? null : individual?.roomOwnerKey || null;
-        return {...data,nurse,nurseOwnerKey,handoverId,...(edit ? {clinicName:clinic.name,specialty:clinic.name,doctor,doctorDisplayName:doctorDisplayName(doctor),clinicHours} : {}),updatedAt:firebase.database.ServerValue.TIMESTAMP};
-      },undefined,false);
-      if(!result.committed) throw new Error("period-changed");
-      clinicWriteCompleted = true;
-      saved = result.snapshot.val();
-    }else{
-      // A period reset must not overwrite a period changed since the review.
-      const latest = (await clinicRef.once("value")).val() || {};
-      if(!nursingPeriodMatches(before,latest)) throw new Error("period-changed");
-      clearTimeout(writeTimer);
-      const freshPeriod = {periodId:expectedPeriodId,handoverId,nurseOwnerKey:individual?.roomOwnerKey || null,clinicHours,prepared:true,status:"idle",clinicName:clinic.name,specialty:clinic.name,doctor,doctorDisplayName:doctorDisplayName(doctor),nurse,roomNumber:DISPLAY_SLOT_ID,floor:CURRENT_ROOM.floorName,location:"عيادة رقم " + DISPLAY_SLOT_ID + " — " + CURRENT_ROOM.floorName,operationalDayKey:operationalDayKey(),period:"",current:0,maxReached:0,displayCurrent:0,sessionStart:firebase.database.ServerValue.TIMESTAMP,updatedAt:firebase.database.ServerValue.TIMESTAMP};
-      const replacement = await clinicRef.transaction(data=>{
-        if(!nursingPeriodMatches(before,data || {})) return;
-        return freshPeriod;
-      },undefined,false);
-      if(!replacement.committed) throw new Error("period-changed");
-      clinicWriteCompleted = true;
-      await queueApp.database().ref("bookingStatus/" + roomId).remove();
-      saved = (await clinicRef.once("value")).val();
-    }
+    if((!individual && !isAdminUser()) || !reviewedAtClick || reviewedAtClick.room!==roomId||auth.currentUser?.uid!==userAtClick||nursingReview!==reviewedAtClick)throw Error("period-changed");
+    if(edit&&!isAdminUser()&&(!editingIdentity||!nursingHandoverMatches(reviewedAtClick.clinic,editingIdentity)||reviewedAtClick.clinic.sessionStart!==editingIdentity.sessionStart))throw Error("period-changed");
+    const matches=takeover?[]:staffDirectoryState.doctors.filter(d=>d.active!==false&&d.specialtyId===clinic.id&&d.name===doctor);
+    if(!takeover&&(!staffDirectoryState.ready||matches.length!==1))throw Error("directory-changed");
+    if(isAdminUser()&&takeover)throw Error("period-changed");
+    if(isAdminUser()&&edit&&nurse!==reviewedAtClick.clinic?.nurse)throw Error("assigned-account-unavailable");
+    const staffMatches=isAdminUser()&&!edit?staffDirectoryState.nurses.filter(n=>n.active!==false&&n.name===nurse):[];
+    if(isAdminUser()&&!edit&&staffMatches.length!==1)throw Error("assigned-account-unavailable");
+    const fields=takeover?{}:{specialtyId:clinic.id,doctorId:matches[0].id,hours:clinicHours,...(!edit?{confirmReplace:true}:{}) ,...(isAdminUser()&&!edit?{assignedStaffId:staffMatches[0].id}:{})};
+    const receipt=await sendTransition(takeover?"takeover":edit?"edit":"prepare",reviewedAtClick,fields);
+    clinicWriteCompleted=true;
+    handoverId=receipt.handoverId;
+    expectedPeriodId=!takeover&&!edit?receipt.periodId:null;
+    const saved=(await clinicRef.once("value")).val();
+    if(!saved||saved.periodId!==receipt.periodId||saved.sessionStart!==receipt.sessionStart)throw Error("period-changed");
     if(!saved || roomId !== DISPLAY_SLOT_ID || saved.nurse !== nurse || saved.handoverId !== handoverId ||
        (!takeover && (saved.clinicName !== clinic.name || saved.doctor !== doctor)) ||
        (expectedPeriodId && (saved.periodId !== expectedPeriodId || saved.current !== 0 || saved.maxReached !== 0 || saved.displayCurrent !== 0 || Object.keys(saved.missedTurns || {}).length))) throw new Error("period-changed");
@@ -15715,13 +15956,19 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
       alert("تم تثبيت الاستلام داخل الصفحة، لكن المتصفح لا يسمح بحفظ الجلسة على الجهاز. أبقِ الصفحة مفتوحة؛ عند إعادة تحميلها قد تحتاج إلى استلام الفترة الحالية مرة أخرى، دون تصفيرها.");
       nursingStorageUnavailable = false;
     }
-    const logged = await writeAuditLog({action:takeover ? "nurse_control_enter" : edit ? "clinic_setup" : "clinic_prepared",roomId:DISPLAY_SLOT_ID,clinicName:saved.clinicName,nurseName:nurse,summary:takeover ? nurse + " بدأ التحكم في حجرة " + DISPLAY_SLOT_ID : edit ? "تعديل بيانات الفترة دون تصفير" : "تجهيز فترة جديدة في انتظار بدء العيادة وتصفير الأدوار والفائت وإلغاء القفل",details:{previousNurse:before.nurse || "",sessionStart:saved.sessionStart || 0,...(!takeover && !edit ? {doctor:saved.doctor || "",doctorDisplayName:saved.doctorDisplayName || "",clinicHours:saved.clinicHours || null} : {})}});
-    if(logged === false) alert("تم حفظ البيانات، لكن تعذر تسجيل الخطوة. راجع اتصال الإنترنت وصلاحية سجل الخطوات.");
+    // The trusted service already recorded the audit atomically.
+
 
   }catch(e){
     console.warn("Nursing entry did not complete",e?.code || e?.message || "entry-error");
     msg.textContent = e.message === "period-changed" ? "تغيرت الفترة في هذه الحجرة. أعد مراجعة البيانات وتأكيدها." : "تعذر الحفظ. تحقق من الاتصال وصلاحيات Firebase.";
     if(e.message === "period-changed") msg.textContent = "تغيرت الفترة أو لم تطابق البيانات المحفوظة اختياراتك. لم يتم فتح التحكم؛ أعد فتح بدء فترة جديدة وراجع البيانات.";
+    if(e.message==="rollover-side-data-uncertain")msg.textContent="توجد بيانات حجز أو عدد حالات غير مؤكدة. راجع الأدمن؛ لم يتم الحفظ.";
+    if(e.message==="day-boundary")msg.textContent="تغير اليوم التشغيلي أو اقترب موعد التصفير. أعد فتح الحجرة ومراجعة البيانات.";
+    if(e.message==="legacy-or-inactive-period")msg.textContent="بيانات الفترة قديمة أو غير متوافقة. راجع الأدمن قبل بدء فترة جديدة أو التصفير؛ لم يتم الحفظ.";
+    if(e.message==="directory-changed")msg.textContent="تغيرت قائمة الأطباء المعتمدة. أعد فتح الاختيار وراجع الطبيب والتخصص.";
+    if(e.message==="assigned-account-unavailable")msg.textContent="حساب التمريض المختار غير متوافق أو غير نشط، أو حاولت تغيير المالك أثناء تعديل البيانات. لم يتم الحفظ.";
+    if(e.message==="uncertain-result"){msg.textContent="النتيجة غير مؤكدة. راجع حالة الحجرة أولًا ولا تبدأ فترة جديدة. إعادة نفس الطلب فقط متاحة ما دام نفس التأكيد موجودًا.";alert(msg.textContent);}
     if(clinicWriteCompleted){
       const reason = e.message === "period-changed" ? "تغيرت بيانات الفترة أو الاستلام أثناء تأكيد الدخول." : "تعذر إكمال فتح التحكم على هذا الجهاز.";
       msg.textContent = "تم حفظ التغيير بالعيادة. " + reason + " اختر استلام الفترة الحالية دون بدء فترة جديدة أو تصفير الأدوار.";
@@ -16097,6 +16344,14 @@ function staffImportKey(value){
     .trim();
 }
 
+// A doctor-specialty association is the import identity, never the doctor name alone.
+function staffDoctorImportKey(name,specialty){
+  return JSON.stringify([staffImportKey(name),staffImportKey(specialty)]);
+}
+function staffDoctorSpecialtyIdKey(name,specialtyId){
+  return JSON.stringify([staffImportKey(name),String(specialtyId || "")]);
+}
+
 function uniqueStaffText(items){
   const seen = new Set();
   const result = [];
@@ -16124,7 +16379,7 @@ function normalizeStaffImportData(data){
     const name = String(item?.name || "").trim();
     const shortName = String(item?.shortName || name).trim() || name;
     const specialty = String(item?.specialty || "").trim();
-    const doctorKey = staffImportKey(name);
+    const doctorKey = staffDoctorImportKey(name,specialty);
     const specialtyKey = staffImportKey(specialty);
     if(!name) return;
     if(!specialty){
@@ -16183,7 +16438,7 @@ function compareStaffImportWithCurrent(data){
   staffDirectoryState.doctors.forEach(item=>{
     const name = String(item.name || "").trim();
     if(!name) return;
-    currentDoctors.set(staffImportKey(name),{
+    currentDoctors.set(staffDoctorImportKey(name,currentSpecialtyById.get(item.specialtyId) || "بدون تخصص"),{
       name,
       shortName:String(item.shortName || name).trim() || name,
       specialty:currentSpecialtyById.get(item.specialtyId) || "بدون تخصص"
@@ -16194,7 +16449,7 @@ function compareStaffImportWithCurrent(data){
   (data.doctors || []).forEach(item=>{
     const name = String(item.name || "").trim();
     if(!name) return;
-    incomingDoctors.set(staffImportKey(name),{
+    incomingDoctors.set(staffDoctorImportKey(name,item.specialty || "بدون تخصص"),{
       name,
       shortName:String(item.shortName || name).trim() || name,
       specialty:String(item.specialty || "").trim() || "بدون تخصص"
@@ -16211,13 +16466,6 @@ function compareStaffImportWithCurrent(data){
     if(!current){
       addedDoctors.push(incoming);
       return;
-    }
-    if(staffImportKey(current.specialty) !== staffImportKey(incoming.specialty)){
-      movedDoctors.push({
-        name:incoming.name,
-        from:current.specialty,
-        to:incoming.specialty
-      });
     }
     if(String(current.shortName || "") !== String(incoming.shortName || "")){
       renamedDisplayDoctors.push({
@@ -16624,9 +16872,13 @@ function buildImportPayload(data){
   const existingSpecialties = new Map(
     staffDirectoryState.specialties.map(item=>[staffImportKey(item.name),item])
   );
-  const existingDoctors = new Map(
-    staffDirectoryState.doctors.map(item=>[staffImportKey(item.name),item])
-  );
+  const existingDoctors = new Map();
+  for(const item of staffDirectoryState.doctors){
+    const key = staffDoctorSpecialtyIdKey(item.name,item.specialtyId);
+    const matches = existingDoctors.get(key) || [];
+    matches.push(item);
+    existingDoctors.set(key,matches);
+  }
   const existingNurses = new Map(
     staffDirectoryState.nurses.map(item=>[staffImportKey(item.name),item])
   );
@@ -16662,8 +16914,10 @@ function buildImportPayload(data){
     const specialtyId = specialtyIdByKey.get(staffImportKey(item.specialty));
     if(!specialtyId) return;
 
-    const key = staffImportKey(item.name);
-    const existing = existingDoctors.get(key);
+    const key = staffDoctorSpecialtyIdKey(item.name,specialtyId);
+    const matches = existingDoctors.get(key) || [];
+    if(matches.length > 1) throw new Error("ambiguous-doctor-import");
+    const existing = matches[0];
 
     if(existing){
       updates["doctors/" + existing.id + "/name"] = item.name;
@@ -16761,10 +17015,11 @@ async function commitStaffImport(){
   }
 
   const mode = $("#staffImportMode").value;
-  const previousDoctorKeys = new Set(staffDirectoryState.doctors.map(item=>staffImportKey(item.name)));
+  const currentSpecialtyNames = new Map(staffDirectoryState.specialties.map(item=>[item.id,item.name]));
+  const previousDoctorKeys = new Set(staffDirectoryState.doctors.map(item=>staffDoctorImportKey(item.name,currentSpecialtyNames.get(item.specialtyId))));
   const importReceipt = isNursing ? null : {
     updatedAt:firebase.database.ServerValue.TIMESTAMP,
-    addedDoctors:new Set(data.doctors.map(item=>staffImportKey(item.name)).filter(key=>!previousDoctorKeys.has(key))).size,
+    addedDoctors:new Set(data.doctors.map(item=>staffDoctorImportKey(item.name,item.specialty)).filter(key=>!previousDoctorKeys.has(key))).size,
     source:String(data.source || "Excel"),
     mode
   };
@@ -16892,6 +17147,7 @@ async function commitStaffImport(){
     renderStaffImportPreview();
   }catch(e){
     console.error("Staff Excel import error:",e);
+    if(e?.message==="ambiguous-doctor-import") return staffAdminMessage("يوجد أكثر من سجل للطبيب في نفس التخصص. راجع التكرار قبل الدمج؛ لم يتم اعتماد الملف.",false);
     if(e?.message==="clinic-file-size") return staffAdminMessage("حجم ملف Excel أكبر من ٧ ميجابايت. لم يتم اعتماده.",false);
     staffAdminMessage(isNursing ? "لم يتم اعتماد ملف التمريض. تحقق من الاتصال أو تواصل مع مسؤول النظام." : e?.message === "staff-save-verification"
       ? "تم إرسال الحفظ، لكن تعذر التأكد من البيانات. راجع القائمة المحفوظة قبل إعادة الاعتماد."
@@ -17899,12 +18155,15 @@ let state = {
 let lastSeen = null;
 
 function applyClinicSnapshot(raw){
+  if(transfer24Busy || transfer24Pending){transfer24Snapshot=raw;transfer24HasSnapshot=true;return;}
+
   if(!firebaseConnected && (!raw || typeof raw !== "object" || !Object.keys(raw).length)) return;
   const d = operationalDataForToday(raw || {});
   if(shortcutRoom) shortcutPeriod = d;
   nursingRoomLoaded = true;
   nursingLiveSessionStart = Number(d.sessionStart || 0);
   nursingLiveHandoverId = d.handoverId || "";
+  transfer24PeriodId = d.periodId || "";
   state = {
     clinicName:d.clinicName || d.specialty || "—",
     doctor:   d.doctor   || "—",
@@ -18018,6 +18277,7 @@ function renderAll(numberChanged){
   const displayedDoctor = doctorDisplayFromData(state);
   $("#panelDoctor").textContent = displayedDoctor;
   $("#panelNurse").textContent = state.nurse;
+  syncClinicTransferPreview();
   $("#nurseHoursText").textContent = clinicHoursLabel(state.clinicHours);
   $("#editClinicHours").disabled = !canControlCurrentRoom();
   $("#nurseDisplayedNumber").dataset.waiting = state.prepared || (state.displayCurrent === 0 && state.status !== "finished" && state.status !== "break") ? "true" : "false";
@@ -18186,7 +18446,7 @@ async function cancelMissedTurn(number){
   const identity = currentNursingIdentity();
   const adminControl = isAdminUser();
   try{
-    const result = await ref.transaction(data=>{
+    const result = await BrowserFence.transaction(ref,liveFenceIdentity(),data=>{
       if(!adminControl && !nursingHandoverMatches(data,identity)) return;
       if(!data || Number(data.sessionStart || 0) !== period || data.status === "break" || data.status === "finished") return;
       const saved = (data.missedTurns || {})[String(number)];
@@ -18285,7 +18545,7 @@ async function leaveRecall(mode){
     const adminControl = isAdminUser();
     const session = nursingLiveSessionStart;
     try{
-      const result = await clinicRef.transaction(data=>{
+      const result = await BrowserFence.transaction(clinicRef,liveFenceIdentity(),data=>{
         if(!data || Number(data.sessionStart || 0) !== session || data.status !== "active" || data.prepared) return;
         if(!adminControl && !nursingHandoverMatches(data,identity)) return;
         if(!data.recallMode || data.recallKind === "continuation" || Number(data.recallNumber) !== number) return;
@@ -18386,6 +18646,7 @@ function pushNumber(v){
   const previousCurrent = state.current;
   const expectedSession = nursingLiveSessionStart;
   const expectedRoom = DISPLAY_SLOT_ID;
+  const expectedFence=liveFenceIdentity(),expectedClinic=state.clinicName,expectedNurse=state.nurse;
   wheelWritePending = true;
   renderNursingNumberPending();
   clearTimeout(writeTimer);
@@ -18411,7 +18672,7 @@ function pushNumber(v){
 
     /* تغيير الدور بالبكرة لا يسجل أي رقم كفائت تلقائيًا.
        التسجيل كـ «لم يحضر» يتم فقط من الزر الموجود بجوار الرقم. */
-    updateCurrentPeriod(updates,expectedSession,true)
+    updateCurrentPeriod(updates,expectedSession,true,expectedFence)
       .then(result=>{
         wheelWritePending = false;
         renderNursingNumberPending();
@@ -18421,10 +18682,11 @@ function pushNumber(v){
         }
         return writeAuditLog({
         action:"queue_number",
-        roomId:DISPLAY_SLOT_ID,
-        clinicName:state.clinicName,
-        nurseName:state.nurse,
-        summary:"تغيير الدور الحالي من " + ar(previousCurrent) + " إلى " + ar(v)
+        roomId:expectedRoom,
+        clinicName:expectedClinic,
+        nurseName:expectedNurse,
+        summary:"تغيير الدور الحالي من " + ar(previousCurrent) + " إلى " + ar(v),
+        details:periodAuditDetails(result.snapshot.val())
         });
       })
       .catch(()=>{
@@ -18507,7 +18769,7 @@ async function continuationChange(operation, number){
   if(!canControlCurrentRoom() || isNurseQueueLocked() || !nursingServerAvailable()) return void flashSync("تعذر التنفيذ، تحقق من الاتصال وحالة العيادة",false);
   const ref=clinicRef, session=nursingLiveSessionStart, identity=currentNursingIdentity(), admin=isAdminUser();
   try{
-    const result=await ref.transaction(data=>{
+    const result=await BrowserFence.transaction(ref,liveFenceIdentity(),data=>{
       if(!data || Number(data.sessionStart||0)!==session || data.status!=="active" || data.prepared || (!admin && !nursingHandoverMatches(data,identity))) return;
       const list={...(data.continuationTurns||{})}; const key=String(number);
       if(operation==="add"){
@@ -18592,12 +18854,12 @@ function stepNumber(d){
    ⑦  أزرار التمريض
    ========================================================== */
 /* Reject delayed operational writes from a previous period. */
-async function updateCurrentPeriod(updates, expectedSession = nursingLiveSessionStart, requireActiveQueue = false){
+async function updateCurrentPeriod(updates, expectedSession = nursingLiveSessionStart, requireActiveQueue = false, expectedFence=liveFenceIdentity()){
   if(!nursingServerAvailable()) throw new Error("offline");
   if(nursingSetupSaving || !canControlCurrentRoom()) throw new Error("period-changed");
   const identity = currentNursingIdentity();
   const adminControl = isAdminUser();
-  const result = await clinicRef.transaction(data=>{
+  const result = await BrowserFence.transaction(clinicRef,expectedFence,data=>{
     if(!data || Number(data.sessionStart || 0) !== expectedSession) return;
     if(requireActiveQueue && (data.status !== "active" || data.prepared || data.recallMode)) return;
     if(!adminControl && !nursingHandoverMatches(data,identity)) return;
@@ -18618,26 +18880,115 @@ async function updateCurrentPeriod(updates, expectedSession = nursingLiveSession
   return result;
 }
 
-/* Replace only this room's operational state and reopen its booking atomically. */
-function resetCurrentClinic(payload){
-  if(!nursingServerAvailable()) return Promise.reject(new Error("offline"));
-  const fresh = {
-    ...payload,
-    handoverId:payload.handoverId || queueApp.database().ref().push().key,
-    operationalDayKey:operationalDayKey(),
-    period:payload.period || "",
-    current:0,
-    maxReached:0,
-    displayCurrent:0,
-    status:payload.status || "active",
-    prepared:payload.prepared === true,
-    sessionStart:firebase.database.ServerValue.TIMESTAMP,
-    updatedAt:firebase.database.ServerValue.TIMESTAMP
-  };
-  return queueApp.database().ref().update({
-    ["clinics/" + DISPLAY_SLOT_ID]:fresh,
-    ["bookingStatus/" + DISPLAY_SLOT_ID]:null
-  });
+/* Protected clinic transfer */
+function clinicTransferPreviewEligible(){
+  return typeof state !== "undefined" && AUTH_SCOPE === "nurse-individual" && nursingRoomLoaded &&
+    Boolean(individualNurseIdentity()) && canControlCurrentRoom() &&
+    Boolean(nursingLiveSessionStart) && Boolean(transfer24PeriodId) && Boolean(nursingLiveHandoverId) && Boolean(state.doctor && state.doctor !== "—") &&
+    state.status !== "finished" && (state.prepared || ["active","break"].includes(state.status));
+}
+function closeClinicTransferPreview(){
+  const dialog = document.getElementById("clinicTransferPreviewDialog");
+  if(dialog?.open && !transfer24Busy && !transfer24Pending) dialog.close();
+}
+function syncClinicTransferPreview(){
+  const button = document.getElementById("clinicTransferPreviewBtn");
+  if(!button) return;
+  // Connection callbacks can run before the nursing state is initialized.
+  let eligible = false;
+  try { eligible = clinicTransferPreviewEligible(); } catch(error) { return; }
+  button.hidden = !eligible;
+  button.style.display = eligible ? "block" : "none";
+  button.disabled = !eligible || !nursingServerAvailable();
+  button.style.opacity = button.disabled ? ".5" : "1";
+  if(button.disabled) closeClinicTransferPreview();
+}
+$("#clinicTransferPreviewBtn").addEventListener("click",()=>{
+  if(!clinicTransferPreviewEligible() || !nursingServerAvailable() || location.hash !== "#/nurse") return;
+  const dialog = $("#clinicTransferPreviewDialog");
+  if(dialog.open) return;
+  const gridRoot = $("#clinicTransferPreviewRoom");
+  gridRoot.replaceChildren();
+  const sourceId = DISPLAY_SLOT_ID;
+  const sourceSession = nursingLiveSessionStart;
+  const sourcePeriod=transfer24PeriodId, sourceHandover=nursingLiveHandoverId;
+  let selected24="";
+  const confirm24=$("#clinicTransferConfirm24");
+  confirm24.disabled=true;
+  confirm24.onclick=()=>submitTransfer24({from:sourceId,sessionStart:sourceSession,periodId:sourcePeriod,handoverId:sourceHandover},selected24);
+  for(const floor of ["third", "ground"]){
+    const rooms = ROOM_OPTIONS.filter(room=>room.floor === floor);
+    const heading = document.createElement("h3");
+    heading.textContent = rooms[0].floorName;
+    heading.style.cssText = "font-weight:700;font-size:13px;color:#475569;margin:10px 0 6px;border-bottom:1px solid #dbe4ea;padding-bottom:5px";
+    const grid = document.createElement("div");
+    grid.style.cssText = "display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px";
+    for(const room of rooms){
+      const current = room.id === sourceId;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.disabled = current;
+      btn.style.cssText = "min-width:0;min-height:76px;padding:7px 3px;border:1px solid #cbd5e1;border-radius:11px;background:#f8fafc;color:#334155;font-size:12px;line-height:1.35;overflow-wrap:anywhere;font-weight:700";
+      const name = document.createElement("span"); name.textContent = room.place; name.style.display = "block";
+      const number = document.createElement("span"); number.textContent = room.id; number.style.cssText = "display:block;margin-top:4px;font-size:15px";
+      btn.append(name,number);
+      if(current){
+        btn.style.background = "#e2e8f0";
+        const label = document.createElement("span"); label.textContent = "الحجرة الحالية"; label.style.cssText = "display:block;font-size:10px;color:#475569;margin-top:3px"; btn.append(label);
+      }else{
+        btn.setAttribute("aria-pressed","false");
+        btn.addEventListener("click",()=>{
+          if(transfer24Busy || transfer24Pending) return;
+          if(!clinicTransferPreviewEligible() || !nursingServerAvailable() || location.hash !== "#/nurse" || DISPLAY_SLOT_ID !== sourceId || nursingLiveSessionStart !== sourceSession){ closeClinicTransferPreview(); return; }
+          gridRoot.querySelectorAll('button[aria-pressed]').forEach(other=>{other.setAttribute("aria-pressed","false");other.style.background="#f8fafc";other.style.borderColor="#cbd5e1";other.style.color="#334155";});
+          btn.setAttribute("aria-pressed","true"); btn.style.background="#fce0e9";btn.style.borderColor="#7f1d3d";btn.style.color="#84213f";
+          selected24=room.id;confirm24.disabled=false;
+          $("#clinicTransferPreviewSummary").textContent = "النقل إلى " + room.place + " (" + room.id + ") — " + room.floorName;
+        });
+      }
+      grid.append(btn);
+    }
+    gridRoot.append(heading,grid);
+  }
+  $("#clinicTransferPreviewSource").textContent = "الحجرة الحالية: " + sourceId + " — " + CURRENT_ROOM.floorName + " | " + doctorDisplayFromData(state);
+  $("#clinicTransferPreviewSummary").textContent = "";
+  dialog.showModal();
+});
+$("#clinicTransferPreviewClose").addEventListener("click",closeClinicTransferPreview);
+$("#clinicTransferPreviewDialog").addEventListener("cancel",e=>{if(transfer24Busy||transfer24Pending)e.preventDefault();});
+const transfer24Messages={"destination-occupied":"الحجرة مشغولة؛ اختر حجرة أخرى.","source-changed":"تغيرت الفترة أو استلام الحجرة. راجع التحكم قبل النقل.","transfer-busy":"هناك نقل آخر قيد التنفيذ؛ حاول مرة أخرى.","unauthorized":"الحساب غير مخول للنقل.","day-boundary":"لا يمكن النقل قرب تصفير الساعة 3 فجرا.","day-changed":"انتهى اليوم التشغيلي.","destination-orphaned-data":"توجد بيانات قديمة في الحجرة المستهدفة تحتاج مراجعة.","source-count-uncertain":"العدد الرسمي يحتاج مراجعة.","lease-expired":"انتهت مهلة النقل؛ أعد المحاولة."};
+function restoreTransfer24Snapshot(){if(transfer24HasSnapshot){const raw=transfer24Snapshot;transfer24HasSnapshot=false;transfer24Snapshot=null;applyClinicSnapshot(raw);}}
+async function submitTransfer24(source,to){
+  if(transfer24Busy)return;
+  const summary=$("#clinicTransferPreviewSummary"),confirm=$("#clinicTransferConfirm24"),close=$("#clinicTransferPreviewClose");
+  if(!transfer24Pending){
+    if(!clinicTransferPreviewEligible()||!nursingServerAvailable()||location.hash!=="#/nurse"||wheelWritePending||source.from!==DISPLAY_SLOT_ID||source.sessionStart!==nursingLiveSessionStart||source.periodId!==transfer24PeriodId||source.handoverId!==nursingLiveHandoverId){summary.textContent="راجع الفترة الحالية وانتظر حفظ أي تعديل قبل النقل.";return;}
+    if(!window.confirm("تأكيد نقل نفس الفترة إلى حجرة "+to+" دون تصفير؟"))return;
+    try{transfer24Pending={request:Transfer24.requestFor(source,to,crypto.randomUUID()),entry:{...currentNursingIdentity()},uid:auth.currentUser.uid};}catch{summary.textContent="بيانات الفترة غير مكتملة.";return;}
+  }
+  const p=transfer24Pending;
+  if(auth.currentUser?.uid!==p.uid){summary.textContent="تغير الحساب. لا تعاود النقل قبل مراجعة النتيجة.";return;}
+  transfer24Busy=true;confirm.disabled=true;close.disabled=true;confirm.textContent="جارٍ تنفيذ النقل…";summary.textContent="جارٍ التحقق من الحجرة وتنفيذ النقل…";
+  let known=false;
+  try{
+    const token=await auth.currentUser.getIdToken();
+    const response=await fetch("https://europe-west1-islah-queue.cloudfunctions.net/clinicProtectedAction/transfer",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(p.request),signal:AbortSignal.timeout(40000)});
+    const data=await response.json();
+    if(!response.ok){const error=data.error;if(response.status===409||response.status===400||response.status===403){known=true;throw Error(error||"invalid-request");}throw Error("uncertain-result");}
+    const receipt=Transfer24.verifyReceipt(p.request,data.result,p.uid);
+    const updatedRooms=Transfer24.nextRooms(nursingRooms,p.request,receipt,p.entry);
+    if(!persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(updatedRooms)))throw Error("uncertain-result");
+    nursingRooms=updatedRooms;clearNursingResume();clearTimeout(writeTimer);clearTimeout(settleTimer);
+    summary.textContent="تم النقل بنجاح إلى حجرة "+receipt.to+". جارٍ فتح التحكم…";
+    // Keep source callbacks deferred until navigation; destination resumes existing handover, not a new period.
+    openAuthorizedRoom(receipt.to,"#/setup");
+    return;
+  }catch(error){
+    transfer24Busy=false;
+    if(known){transfer24Pending=null;summary.textContent=transfer24Messages[error.message]||"تم رفض النقل ("+error.message+").";confirm.textContent="تأكيد النقل";close.disabled=false;restoreTransfer24Snapshot();}
+    else{summary.textContent="النتيجة غير مؤكدة. اضغط إعادة التحقق بنفس الطلب؛ لا تبدأ فترة جديدة.";confirm.textContent="إعادة التحقق من نفس الطلب";}
+    confirm.disabled=false;
+  }
 }
 
 $("#startSessionBtn").addEventListener("click",()=>openNursingData("new"));
@@ -18648,6 +18999,9 @@ $("#startPreparedClinicBtn").addEventListener("click",()=>{
 $("#resetSameClinicBtn").addEventListener("click", async ()=>{
   if(!nursingServerAvailable()) return void alert("الاتصال مقطوع. بيانات العيادة محفوظة؛ انتظر رجوع الاتصال قبل التصفير.");
   if(!canControlCurrentRoom()) return void alert("هذا الحساب غير مصرح له بالتحكم في هذه الحجرة");
+  
+  const clickedRoom=DISPLAY_SLOT_ID,clickedUser=auth.currentUser?.uid;
+  let reviewed;try{const fence=liveFenceIdentity();reviewed=await captureTransitionReview(clickedRoom,clinicRef);if(DISPLAY_SLOT_ID!==clickedRoom||auth.currentUser?.uid!==clickedUser||!BrowserFence.same(reviewed.clinic,fence)||!BrowserFence.same(liveFenceIdentity(),fence))throw Error("period-changed");}catch(e){return void alert("تعذر مراجعة الفترة أو تغيرت الحجرة.");}
   if(!confirm("تصفير العيادة بنفس بيانات الطبيب والتخصص والتمريض؟ سيتم مسح الأدوار والفائت وإلغاء قفل الحجز والاستراحة والإنهاء.")) return;
   const button = $("#resetSameClinicBtn");
   const roomId = DISPLAY_SLOT_ID;
@@ -18659,16 +19013,17 @@ $("#resetSameClinicBtn").addEventListener("click", async ()=>{
     if(DISPLAY_SLOT_ID !== roomId || !canControlCurrentRoom() || (!isAdminUser() && !nursingHandoverMatches(latest)) || Number(latest.sessionStart || 0) !== sessionStart) throw new Error("period-changed");
     nursingSetupSaving = true;
     clearTimeout(writeTimer); wheelWritePending = false; clearTimeout(settleTimer);
-    await resetCurrentClinic({clinicHours:latest.clinicHours || null,clinicName:latest.clinicName,specialty:latest.specialty || latest.clinicName,doctor:latest.doctor,doctorDisplayName:latest.doctorDisplayName || doctorDisplayName(latest.doctor),nurse:latest.nurse,nurseOwnerKey:latest.nurseOwnerKey || null,period:latest.period || "",roomNumber:roomId,floor:latest.floor || CURRENT_ROOM.floorName,location:latest.location || "عيادة رقم " + roomId + " — " + CURRENT_ROOM.floorName,prepared:latest.prepared === true,status:latest.prepared === true ? "idle" : "active"});
+    const receipt=await sendTransition("reset",reviewed);
     const saved = (await ref.once("value")).val();
+    if(!saved||saved.handoverId!==receipt.handoverId||saved.periodId!==receipt.periodId||saved.sessionStart!==receipt.sessionStart)throw Error("period-changed");
     if(DISPLAY_SLOT_ID === roomId){
       rememberNursingRoom(saved,currentNursingIdentity()?.nurse || saved.nurse);
+      applyClinicSnapshot(saved);
       nursingSetupMode = "enter"; location.hash = "#/nurse"; route();
     }
-    const logged = await writeAuditLog({action:"clinic_reset",roomId,clinicName:saved.clinicName,nurseName:saved.nurse,summary:"تصفير العيادة بنفس البيانات ومسح الأدوار والفائت وإلغاء قفل الحجز والاستراحة والإنهاء"});
-    if(logged === false) alert("تم التصفير، لكن تعذر تسجيل الخطوة. راجع الاتصال وصلاحية سجل الخطوات.");
+
   }catch(e){
-    alert(e.message === "period-changed" ? "تغيرت الحجرة أو الفترة. راجع بياناتها قبل التصفير." : "تعذر التصفير. تحقق من الاتصال وصلاحيات Firebase.");
+    alert(e.message==="uncertain-result"?"نتيجة التصفير غير مؤكدة. راجع الفترة ولا تبدأ عملية جديدة قبل التحقق.":e.message === "period-changed" ? "تغيرت الحجرة أو الفترة. راجع بياناتها قبل التصفير." : "تعذر التصفير. تحقق من الاتصال وصلاحيات Firebase.");
   }finally{
     nursingSetupSaving = false;
     button.disabled = false;
@@ -18684,8 +19039,9 @@ $("#nurseNoWaitingBtn").addEventListener("click",async ()=>{
   if(!canControlCurrentRoom() || isNurseQueueLocked() || state.recallMode || state.prepared || state.current <= 0 || state.status !== "active") return;
   const number = state.current;
   const expectedSession = nursingLiveSessionStart;
+  const auditRoom=DISPLAY_SLOT_ID, auditClinic=state.clinicName, auditNurse=state.nurse;
   try{
-    const result = await clinicRef.transaction(data=>{
+    const result = await BrowserFence.transaction(clinicRef,liveFenceIdentity(),data=>{
       if(!data || Number(data.sessionStart || 0) !== expectedSession || data.status !== "active" || Number(data.current) !== number || data.recallMode || data.prepared) return;
       if(!isAdminUser() && !nursingHandoverMatches(data,currentNursingIdentity())) return;
       if(Number(data.noWaitingNumber) === number && data.noWaitingAt) return;
@@ -18693,7 +19049,7 @@ $("#nurseNoWaitingBtn").addEventListener("click",async ()=>{
     },undefined,false);
     if(!result.committed) return void flashSync("تم تسجيل انتهاء هذا الكشف مسبقا أو تغير الدور",false);
     flashSync("تم تأكيد عدم وجود انتظار",true);
-    writeAuditLog({action:"no_waiting",roomId:DISPLAY_SLOT_ID,clinicName:state.clinicName,nurseName:state.nurse,summary:"انتهاء الكشف رقم " + ar(number) + " ولا يوجد انتظار حاليا"});
+    writeAuditLog({action:"no_waiting",roomId:auditRoom,clinicName:auditClinic,nurseName:auditNurse,summary:"انتهاء الكشف رقم " + ar(number) + " ولا يوجد انتظار حاليا",details:periodAuditDetails(result.snapshot.val())});
   }catch(e){ flashSync("تعذر تسجيل انتهاء الكشف",false); }
 });
 
@@ -18703,6 +19059,7 @@ document.querySelectorAll(".statusBtn").forEach(btn=>{
     const s = btn.dataset.status;
     if(s === "active" && !validClinicHours(state.clinicHours)) return void alert("أدخل موعد العيادة أولًا من زر تعديل الموعد ثم شغّل العيادة.");
 
+    const auditRoom=DISPLAY_SLOT_ID, auditClinic=state.clinicName, auditNurse=state.nurse;
     if(s === "finished"){
       if(!confirm("سيتم إنهاء العيادة وتصفير جميع الأدوار الفائتة وإخفائها من شاشة المرضى. متابعة؟")) return;
       updateCurrentPeriod({
@@ -18716,25 +19073,26 @@ document.querySelectorAll(".statusBtn").forEach(btn=>{
         previousDisplay:null,
         displayCurrent:state.current,
         updatedAt:firebase.database.ServerValue.TIMESTAMP
-      }).then(()=>writeAuditLog({
+      }).then(result=>writeAuditLog({
         action:"clinic_finished",
-        roomId:DISPLAY_SLOT_ID,
-        clinicName:state.clinicName,
-        nurseName:state.nurse,
-        summary:"إنهاء العيادة وتصفير الأدوار الفائتة"
+        roomId:auditRoom,
+        clinicName:auditClinic,
+        nurseName:auditNurse,
+        summary:"إنهاء العيادة وتصفير الأدوار الفائتة",
+        details:periodAuditDetails(result.snapshot.val())
       })).catch(()=> flashSync("تعذّر إنهاء العيادة", false));
       return;
     }
 
     const initialPreparedActivation = s === "active" && state.prepared === true && state.status !== "break";
     updateCurrentPeriod({ status:s, prepared:false, noWaitingNumber:null, noWaitingAt:null, updatedAt: firebase.database.ServerValue.TIMESTAMP })
-      .then(()=>writeAuditLog({
+      .then(result=>writeAuditLog({
         action:"clinic_status",
-        roomId:DISPLAY_SLOT_ID,
-        clinicName:state.clinicName,
-        nurseName:state.nurse,
+        roomId:auditRoom,
+        clinicName:auditClinic,
+        nurseName:auditNurse,
         summary:s === "active" ? "تغيير حالة العيادة إلى تعمل الآن" : "تغيير حالة العيادة إلى استراحة",
-        details:initialPreparedActivation ? {initialPreparedActivation:true} : null
+        details:periodAuditDetails(result.snapshot.val(),initialPreparedActivation ? {initialPreparedActivation:true} : {})
       })).catch(()=>flashSync("تعذر تغيير الحالة؛ تحقق من الاتصال والفترة الحالية", false));
   });
 });
@@ -18755,6 +19113,7 @@ const LOGIN_ERRORS = {
 };
 
 function canControlCurrentRoom(){
+  if(transfer24Busy || transfer24Pending) return false;
   return !nursingSetupSaving && !nursingResumePending && (isAdminUser() || (nursingRoomAccess() && nursingRoomLoaded && Boolean(currentNursingIdentity()) && currentNursingIdentity().sessionStart === nursingLiveSessionStart && nursingHandoverMatches({handoverId:nursingLiveHandoverId})));
 }
 
@@ -19465,6 +19824,8 @@ bookingRef.on("value", snapshot=>{
 $("#rcBookingToggle").addEventListener("click", async ()=>{
   if(bookingBusy || !bookingLoaded || !firebaseConnected || !isReceptionUser()) return;
   const roomId = receptionSelectedRoom;
+  let fence;try{fence=roomFenceIdentity(roomId);}catch(e){return void alert("لا توجد فترة صالحة للحجز في الحجرة.");}
+  const bookingBefore=BrowserFence.version(bookingStates[roomId]);
   const currentlyClosed = bookingStateForToday(roomId).closed === true;
   const closed = !currentlyClosed;
   const confirmation = closed
@@ -19478,10 +19839,7 @@ $("#rcBookingToggle").addEventListener("click", async ()=>{
   renderBookingStatus();
 
   try{
-    await bookingRef.child(roomId).set({
-      closed,
-      updatedAt:firebase.database.ServerValue.TIMESTAMP
-    });
+    await BrowserFence.sideWrite(bookingRef.child(roomId),fence,bookingBefore,{closed,updatedAt:firebase.database.ServerValue.TIMESTAMP});
 
     const bookingRoom = ROOM_OPTIONS.find(item=>item.id === roomId);
     const bookingData = bookingRoom ? receptionDataForRoom(bookingRoom) : {};
@@ -19510,6 +19868,7 @@ $("#nurseBookingClose").addEventListener("click", async ()=>{
 
   const roomId = DISPLAY_SLOT_ID;
   if(bookingStateForToday(roomId).closed === true) return;
+  const fence=liveFenceIdentity(),bookingBefore=BrowserFence.version(bookingStates[roomId]);
   if(!confirm("قفل الحجز لاكتمال العدد — عيادة " + roomId + "؟")) return;
 
   bookingBusy = true;
@@ -19518,10 +19877,7 @@ $("#nurseBookingClose").addEventListener("click", async ()=>{
   renderBookingStatus();
 
   try{
-    await bookingRef.child(roomId).set({
-      closed:true,
-      updatedAt:firebase.database.ServerValue.TIMESTAMP
-    });
+    await BrowserFence.sideWrite(bookingRef.child(roomId),fence,bookingBefore,{closed:true,updatedAt:firebase.database.ServerValue.TIMESTAMP});
 
     writeAuditLog({
       action:"booking_closed",
@@ -19550,16 +19906,16 @@ window.officialCounts = (()=>{
   const node=id=>document.getElementById(id);
   function allowed(){return isAdminUser()||isReceptionUser()||nursingRoomAccess();}
   function context(kind){
-    if(kind==='nurse')return {room:String(DISPLAY_SLOT_ID),session:Number(nursingLiveSessionStart)||0,period:'',permitted:canControlCurrentRoom(),nurse:state.nurse||''};
+    if(kind==='nurse')return {room:String(DISPLAY_SLOT_ID),session:Number(nursingLiveSessionStart)||0,period:transfer24PeriodId,handover:nursingLiveHandoverId,permitted:canControlCurrentRoom(),nurse:state.nurse||''};
     const room=ROOM_OPTIONS.find(r=>r.id===receptionSelectedRoom);if(!room)return null;
     const d=receptionDataForRoom(room);
-    return {room:room.id,session:Number(d.sessionStart)||0,period:String(d.periodId||''),permitted:isReceptionUser()||isAdminUser(),nurse:''};
+    return {room:room.id,session:Number(d.sessionStart)||0,period:String(d.periodId||''),handover:String(d.handoverId||''),permitted:isReceptionUser()||isAdminUser(),nurse:''};
   }
   function current(room,session){const v=values[room];return v&&Number(v.sessionStart)===session?v:null;}
   function label(room,session){const v=current(room,session);return v?ar(v.count):'لم يحدد';}
   function updateEditor(kind){
     const e=editors[kind],c=context(kind);if(!e)return;
-    const key=c?c.room+':'+c.session:'';
+    const key=c?c.room+':'+c.session+':'+c.period+':'+c.handover:'';
     if(e.key!==key){e.key=key;e.editing=false;e.message.textContent='';}
     e.button.textContent=(kind==='nurse'?'عدد الحالات\n':'الحالات: ')+(ready&&c?label(c.room,c.session):'—')+' ✎';
     e.button.disabled=!ready||!c?.session||!c?.permitted||busy;
@@ -19595,11 +19951,11 @@ window.officialCounts = (()=>{
     const host=node(id);if(!host)return;
     host.innerHTML='<button type="button" class="official-count-toggle" aria-label="تعديل عدد الحالات المقرر"></button><form class="official-count-form" hidden><input type="text" inputmode="numeric" autocomplete="off" maxlength="5" aria-label="عدد الحالات المقرر" placeholder="العدد"><button type="submit">حفظ</button><button type="button" class="official-count-cancel" aria-label="إلغاء التعديل">×</button></form><span class="official-count-message" role="status"></span><small class="official-count-meta"></small>';
     const e=editors[kind]={button:host.querySelector('button'),form:host.querySelector('form'),input:host.querySelector('input'),save:host.querySelector('[type=submit]'),cancel:host.querySelector('.official-count-cancel'),message:host.querySelector('.official-count-message'),meta:host.querySelector('small'),editing:false,key:'',version:0};
-    e.button.onclick=()=>{const c=context(kind);if(!c?.permitted||!c.session||!ready)return;const saved=current(c.room,c.session);e.version=Number(values[c.room]?.updatedAt)||0;e.input.value=saved?String(saved.count):'';e.editing=true;e.message.textContent='';updateEditor(kind);e.input.focus();e.input.select();};
+    e.button.onclick=()=>{const c=context(kind);if(!c?.permitted||!c.session||!ready)return;const saved=current(c.room,c.session);try{e.fence=kind==='nurse'?liveFenceIdentity():roomFenceIdentity(c.room);}catch(error){return;}e.version=BrowserFence.version(values[c.room]);e.input.value=saved?String(saved.count):'';e.editing=true;e.message.textContent='';updateEditor(kind);e.input.focus();e.input.select();};
     e.cancel.onclick=()=>{e.editing=false;e.message.textContent='';updateEditor(kind);};
     e.form.onsubmit=async event=>{
       event.preventDefault();if(busy)return;
-      const c=context(kind),key=c?c.room+':'+c.session:'';
+      const c=context(kind),key=c?c.room+':'+c.session+':'+c.period+':'+c.handover:'';
       if(!c?.session||!c.permitted||key!==e.key)return;
       if(!nursingServerAvailable()) { e.message.textContent='الاتصال منقطع؛ لم يتم حفظ العدد.'; return; }
       const raw=e.input.value.trim().replace(/[٠-٩]/g,x=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(x))).replace(/[۰-۹]/g,x=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(x)));
@@ -19607,10 +19963,7 @@ window.officialCounts = (()=>{
       busy=true;updateEditor(kind);e.message.textContent='جارٍ الحفظ...';
       const uid=auth.currentUser.uid,email=auth.currentUser.email,actorName=kind==='nurse'?(individualNurseIdentity()?.name||c.nurse||'التمريض'):'الاستعلامات';
       try{
-        const result=await root.child(c.room).transaction(old=>{
-          if((Number(old?.updatedAt)||0)!==e.version)return;
-          return {count:Number(raw),sessionStart:c.session,updatedAt:firebase.database.ServerValue.TIMESTAMP,actorUid:uid,actorEmail:email,actorName};
-        },undefined,false);
+        const result=await BrowserFence.sideWrite(root.child(c.room),e.fence,e.version,{count:Number(raw),sessionStart:c.session,updatedAt:firebase.database.ServerValue.TIMESTAMP,actorUid:uid,actorEmail:email,actorName});
         if(!result.committed){e.message.textContent='العدد اتعدل من جهاز آخر؛ أغلق التعديل وافتحه لمراجعة الأحدث.';return;}
         e.editing=false;e.message.textContent='تم الحفظ';setTimeout(()=>{if(e.message.textContent==='تم الحفظ')e.message.textContent='';},2000);
       }catch(error){e.message.textContent='تعذر الحفظ؛ تأكد من الاتصال والصلاحيات وأن فترة العيادة لم تتغير.';}
@@ -19660,7 +20013,7 @@ for(const prefix of ['setupHours','editHours'])for(const key of ['From','To']){
 let clinicHoursEditContext=null;
 document.getElementById('editClinicHours').onclick=()=>{
   if(!canControlCurrentRoom())return;
-  clinicHoursEditContext={room:DISPLAY_SLOT_ID,session:nursingLiveSessionStart,period:nursingPeriod?.periodId||'',ref:clinicRef,identity:currentNursingIdentity(),admin:isAdminUser(),version:JSON.stringify(state.clinicHours||null)};
+  clinicHoursEditContext={room:DISPLAY_SLOT_ID,session:nursingLiveSessionStart,period:nursingPeriod?.periodId||'',ref:clinicRef,fence:liveFenceIdentity(),identity:currentNursingIdentity(),admin:isAdminUser(),version:JSON.stringify(state.clinicHours||null)};
   fillClinicHours('editHours',state.clinicHours);
   document.getElementById('clinicHoursMessage').textContent='';
   document.getElementById('clinicHoursDialog').showModal();
@@ -19673,7 +20026,7 @@ document.getElementById('saveClinicHours').onclick=async()=>{
   button.disabled=true;document.getElementById('cancelClinicHours').disabled=true;
   message.textContent='جارٍ الحفظ...';
   try{
-    const result=await c.ref.transaction(data=>{
+    const result=await BrowserFence.transaction(c.ref,c.fence,data=>{
       if(!data||Number(data.sessionStart||0)!==c.session||!periodIsCurrent(data)||(!c.admin&&!nursingHandoverMatches(data,c.identity))||JSON.stringify(data.clinicHours||null)!==c.version)return;
       return {...data,clinicHours:hours};
     },undefined,false);
