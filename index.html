@@ -15966,6 +15966,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     if(e.message==="rollover-side-data-uncertain")msg.textContent="توجد بيانات حجز أو عدد حالات غير مؤكدة. راجع الأدمن؛ لم يتم الحفظ.";
     if(e.message==="day-boundary")msg.textContent="تغير اليوم التشغيلي أو اقترب موعد التصفير. أعد فتح الحجرة ومراجعة البيانات.";
     if(e.message==="legacy-or-inactive-period")msg.textContent="بيانات الفترة قديمة أو غير متوافقة. راجع الأدمن قبل بدء فترة جديدة أو التصفير؛ لم يتم الحفظ.";
+    if(e.message==="doctor-specialty-occupied")msg.textContent="الطبيب مسجل بالفعل بنفس التخصص في حجرة أخرى تعمل أو تنتظر بدء الكشف. لم يتم الحفظ. استخدم نقل العيادة أو أنهِ الفترة الأخرى عند انتهاء العمل فعليًا.";
     if(e.message==="directory-changed")msg.textContent="تغيرت قائمة الأطباء المعتمدة. أعد فتح الاختيار وراجع الطبيب والتخصص.";
     if(e.message==="assigned-account-unavailable")msg.textContent="حساب التمريض المختار غير متوافق أو غير نشط، أو حاولت تغيير المالك أثناء تعديل البيانات. لم يتم الحفظ.";
     if(e.message==="uncertain-result"){msg.textContent="النتيجة غير مؤكدة. راجع حالة الحجرة أولًا ولا تبدأ فترة جديدة. إعادة نفس الطلب فقط متاحة ما دام نفس التأكيد موجودًا.";alert(msg.textContent);}
@@ -19023,7 +19024,7 @@ $("#resetSameClinicBtn").addEventListener("click", async ()=>{
     }
 
   }catch(e){
-    alert(e.message==="uncertain-result"?"نتيجة التصفير غير مؤكدة. راجع الفترة ولا تبدأ عملية جديدة قبل التحقق.":e.message === "period-changed" ? "تغيرت الحجرة أو الفترة. راجع بياناتها قبل التصفير." : "تعذر التصفير. تحقق من الاتصال وصلاحيات Firebase.");
+    alert(e.message==="doctor-specialty-occupied"?"الطبيب مسجل بنفس التخصص في حجرة أخرى. لم يتم التصفير.":e.message==="uncertain-result"?"نتيجة التصفير غير مؤكدة. راجع الفترة ولا تبدأ عملية جديدة قبل التحقق.":e.message === "period-changed" ? "تغيرت الحجرة أو الفترة. راجع بياناتها قبل التصفير." : "تعذر التصفير. تحقق من الاتصال وصلاحيات Firebase.");
   }finally{
     nursingSetupSaving = false;
     button.disabled = false;
