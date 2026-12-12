@@ -10836,16 +10836,7 @@ const NURSING_RESUME_KEY = "islahNursingResume:" + location.pathname + (AUTH_SCO
 let nursingResume = null;
 try { nursingResume = JSON.parse(localStorage.getItem(NURSING_RESUME_KEY) || "null"); } catch(e) {}
 const explicitRoom = new URLSearchParams(location.search).get("room");
-const individualRoomNavigationKey = "islahIndividualRoomNavigation:" + location.pathname;
-const individualLastRoomKey = "islahIndividualLastRoom:" + location.pathname;
-let shortcutRoom = null;
-if(AUTH_SCOPE === "nurse-individual" && location.hash === "#/nurse-individual"){
-  try {
-    const saved = JSON.parse(localStorage.getItem(individualLastRoomKey));
-    if(saved?.handoverId && ROOM_OPTIONS.some(room=>room.id === saved.roomId) &&
-       (!explicitRoom || explicitRoom === saved.roomId)) shortcutRoom = saved;
-  } catch(e) {}
-}
+const individualRoomNavigationKey = "islahIndividualRoomNavigation:v2:" + location.pathname;
 let individualRoomNavigation = null;
 let individualSelectedRoom = "";
 let individualNursingRefresh = false;
@@ -10869,7 +10860,7 @@ if(AUTH_SCOPE === "nurse-individual"){
   }
 }
 let nursingResumePending = individualNursingRefresh || Boolean(nursingResume && nursingResume.view === "nurse" && location.hash === "#/nurse" && (!explicitRoom || explicitRoom === nursingResume.roomId));
-const requestedRoom = explicitRoom || shortcutRoom?.roomId || (nursingResumePending ? nursingResume?.roomId : null);
+const requestedRoom = explicitRoom || (nursingResumePending ? nursingResume?.roomId : null);
 const DISPLAY_SLOT_ID = ROOM_OPTIONS.some(room=>room.id === requestedRoom) ? requestedRoom : "311";
 const CURRENT_ROOM = ROOM_OPTIONS.find(room=>room.id === DISPLAY_SLOT_ID);
 
@@ -11371,7 +11362,6 @@ setTimeout(()=>{
     updateAdminMetricsConnectivity();
 
     renderBookingStatus();
-    if(firebaseConnected && shortcutRoom && location.hash === "#/nurse-individual") route();
 
     if(firebaseConnected) recordDailyVisit().catch(()=>{});
     if(firebaseConnected && AUTH_SCOPE === "nurse-individual" && !nursingAuthReady && auth.currentUser){
@@ -14330,7 +14320,7 @@ const VIEWS = [
   "home","nurse-individual","setup","nurse","tv","reception","patient","reception-login",
   "staff-manager-login","staff-manager","admin-login","admin"
 ];
-const SETUP_KEY = (AUTH_SCOPE === "nurse-individual" ? "islahIndividualQueueSetup:" : "islahQueueSetup:") + DISPLAY_SLOT_ID;
+const SETUP_KEY = (AUTH_SCOPE === "nurse-individual" ? "islahIndividualQueueSetup:v2:" : "islahQueueSetup:") + DISPLAY_SLOT_ID;
 let setupData = null;
 
 try{
@@ -14510,12 +14500,6 @@ function route(){
   syncAdminRoomControls();
   if(h === "nurse-individual"){
     if(!nursingAuthReady) return;
-    // An explicit legacy room link is a hint only; never resume/take over automatically.
-    if(new URLSearchParams(location.search).has("legacy-room")){
-      shortcutRoom = null;
-      shortcutPeriod = null;
-    }
-    if(restoreIndividualShortcut()) return;
     if(individualNurseIdentity()){
       clearNursingSetupRoom();
       pendingSetupRoom = "";
@@ -15048,7 +15032,7 @@ function fillNurseOptions(selectedNurse){
 }
 
 
-const NURSING_ROOMS_KEY = AUTH_SCOPE === "nurse-individual" ? "islahIndividualNursingRooms" : "islahNursingRooms";
+const NURSING_ROOMS_KEY = AUTH_SCOPE === "nurse-individual" ? "islahIndividualNursingRooms:v2" : "islahNursingRooms";
 let nursingSetupMode = "enter";
 let nursingSetupSaving = false;
 let nursingSetupDraft = false;
@@ -15090,7 +15074,6 @@ function clearNursingAuthWait(){
   const msg = $("#setupMsg");
   if(msg.textContent === nursingAuthWaitMessage || msg.textContent === nursingAuthSlowMessage) msg.textContent = "";
 }
-let shortcutPeriod = null;
 let nursingRoomLoaded = false;
 let nursingLiveSessionStart = 0;
 let nursingLiveHandoverId = "";
@@ -15121,44 +15104,12 @@ function clearNursingResume(){
   nursingResume = null;
   try { localStorage.removeItem(NURSING_RESUME_KEY); } catch(e) {}
 }
-function restoreIndividualShortcut(){
-  if(!shortcutRoom) return false;
-  const saved = shortcutRoom;
-  const account = individualNurseIdentity();
-  if(account && saved.uid === account.uid && saved.day === operationalDayKey()){
-    if(!nursingServerAvailable() || !nursingRoomLoaded) return true;
-    const period = shortcutPeriod;
-    if(period && period.status !== "finished" && periodIsCurrent(period) &&
-       Number(period.sessionStart) === saved.sessionStart && nursingHandoverMatches(period,saved) &&
-       (!period.nurseOwnerKey || period.nurseOwnerKey === account.roomOwnerKey)){
-      shortcutRoom = null;
-      shortcutPeriod = null;
-      rememberNursingRoom(period,account.name);
-      const url = new URL(location.href);
-      url.searchParams.set("room",DISPLAY_SLOT_ID);
-      url.hash = "#/nurse";
-      history.replaceState(history.state,"",url);
-      route();
-      renderAll(false);
-      return true;
-    }
-  }
-  shortcutRoom = null;
-  shortcutPeriod = null;
-  return false;
-}
 function saveNursingResume(){
   if(nursingResumePending || (location.hash || "") !== "#/nurse" || !canControlCurrentRoom() || !setupData) return;
   const identity = currentNursingIdentity();
   if(!identity) return;
-  if(AUTH_SCOPE === "nurse-individual"){
-    const {uid,day,sessionStart,handoverId} = identity;
-    const saved = JSON.stringify({roomId:DISPLAY_SLOT_ID,uid,day,sessionStart,handoverId});
-    try {
-      if(localStorage.getItem(individualLastRoomKey) !== saved) localStorage.setItem(individualLastRoomKey,saved);
-    } catch(e) {}
-    return;
-  }
+  // Individual nursing: sessionStorage is enough for a same-tab refresh.
+  if(AUTH_SCOPE === "nurse-individual") return;
   nursingResume = {view:"nurse",roomId:DISPLAY_SLOT_ID,uid:auth.currentUser.uid,day:operationalDayKey(),sessionStart:identity.sessionStart,rooms:nursingRooms,setup:setupData,scrollY:window.scrollY,optionsOpen:$("#nursingCurrentPeriod details").open};
   try { localStorage.setItem(NURSING_RESUME_KEY,JSON.stringify(nursingResume)); } catch(e) {}
 }
@@ -15484,7 +15435,8 @@ async function loadNursingPeriod(){
         if(!nursingServerAvailable()) throw new Error("offline");
         const receipt=await sendTransition("takeover",reviewed);
         if(serial !== nursingLoadSerial || DISPLAY_SLOT_ID !== $("#setupRoomSelect").value || individualNurseIdentity()?.uid !== individual.uid) return;
-        resumed=(await clinicRef.once("value")).val();
+        resumed=(await clinicRef.get()).val();
+        if(serial !== nursingLoadSerial || DISPLAY_SLOT_ID !== $("#setupRoomSelect").value || individualNurseIdentity()?.uid !== individual.uid) return;
         if(!resumed||resumed.handoverId!==receipt.handoverId||resumed.periodId!==receipt.periodId||resumed.sessionStart!==receipt.sessionStart)throw Error("period-changed");
       }
       rememberNursingRoom(resumed,individual?.name || identity.nurse);
@@ -15900,10 +15852,10 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
         "الطبيب: " + doctorDisplayFromData(current) + "\n" +
         "التخصص: " + (current.clinicName || current.specialty || "—") + "\n" +
         "رقم الكشف الحالي: " + ar(current.displayCurrent ?? current.current ?? 0) + "\n\n" +
-        "تأكدي أن الطبيب السابق انتهى بالفعل. هل تريدين إنهاء الفترة السابقة وبدء عيادة جديدة؟";
+        (individual ? "تأكدي أن الطبيب السابق انتهى بالفعل. هل تريدين إنهاء الفترة السابقة وبدء عيادة جديدة وتصفير الأدوار والفائت وإلغاء القفل والحجز القديم؟" : "تأكدي أن الطبيب السابق انتهى بالفعل. هل تريدين إنهاء الفترة السابقة وبدء عيادة جديدة؟");
       if(!confirm(warning)) return;
     }
-    if(!confirm("تجهيز فترة جديدة في حجرة " + DISPLAY_SLOT_ID + " وتصفير الأدوار والفائت وإلغاء القفل والحجز القديم؟")) return;
+    if((!individual || !periodIsCurrent(current) || current.status === "finished") && !confirm("تجهيز فترة جديدة في حجرة " + DISPLAY_SLOT_ID + " وتصفير الأدوار والفائت وإلغاء القفل والحجز القديم؟")) return;
   }
   nursingSetupSaving = true;
   ++nursingLoadSerial;
@@ -15932,12 +15884,12 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     clinicWriteCompleted=true;
     handoverId=receipt.handoverId;
     expectedPeriodId=!takeover&&!edit?receipt.periodId:null;
-    const saved=(await clinicRef.once("value")).val();
-    if(!saved||saved.periodId!==receipt.periodId||saved.sessionStart!==receipt.sessionStart)throw Error("period-changed");
+    const saved=(await (individual ? clinicRef.get() : clinicRef.once("value"))).val();
+    if(!saved||saved.periodId!==receipt.periodId||saved.sessionStart!==receipt.sessionStart||(individual && auth.currentUser?.uid!==userAtClick))throw Error("period-changed");
     if(!saved || roomId !== DISPLAY_SLOT_ID || saved.nurse !== nurse || saved.handoverId !== handoverId ||
        (!takeover && (saved.clinicName !== clinic.name || saved.doctor !== doctor)) ||
        (expectedPeriodId && (saved.periodId !== expectedPeriodId || saved.current !== 0 || saved.maxReached !== 0 || saved.displayCurrent !== 0 || Object.keys(saved.missedTurns || {}).length))) throw new Error("period-changed");
-    const confirmed = (await clinicRef.once("value")).val();
+    const confirmed = individual ? saved : (await clinicRef.once("value")).val();
     if(!confirmed || roomId !== DISPLAY_SLOT_ID || !nursingPeriodMatches(saved,confirmed) || confirmed.nurse !== nurse || confirmed.handoverId !== handoverId ||
        (expectedPeriodId && confirmed.periodId !== expectedPeriodId)) throw new Error("period-changed");
     clearNursingResume();
@@ -15962,7 +15914,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
   }catch(e){
     console.warn("Nursing entry did not complete",e?.code || e?.message || "entry-error");
     msg.textContent = e.message === "period-changed" ? "تغيرت الفترة في هذه الحجرة. أعد مراجعة البيانات وتأكيدها." : "تعذر الحفظ. تحقق من الاتصال وصلاحيات Firebase.";
-    if(e.message === "period-changed") msg.textContent = "تغيرت الفترة أو لم تطابق البيانات المحفوظة اختياراتك. لم يتم فتح التحكم؛ أعد فتح بدء فترة جديدة وراجع البيانات.";
+    if(e.message === "period-changed") msg.textContent = "تغيرت بيانات الحجرة. أعد اختيار الحجرة وراجع الفترة الحالية؛ لا تبدأ فترة جديدة إذا كانت العيادة تعمل.";
     if(e.message==="rollover-side-data-uncertain")msg.textContent="توجد بيانات حجز أو عدد حالات غير مؤكدة. راجع الأدمن؛ لم يتم الحفظ.";
     if(e.message==="day-boundary")msg.textContent="تغير اليوم التشغيلي أو اقترب موعد التصفير. أعد فتح الحجرة ومراجعة البيانات.";
     if(e.message==="legacy-or-inactive-period")msg.textContent="بيانات الفترة قديمة أو غير متوافقة. راجع الأدمن قبل بدء فترة جديدة أو التصفير؛ لم يتم الحفظ.";
@@ -16000,7 +15952,6 @@ $("#setupLogoutBtn").addEventListener("click", async ()=>{
   if(!confirm("تسجيل الخروج؟")) return;
   location.hash = "#/home";
   nursingRooms = {}; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
-  if(AUTH_SCOPE === "nurse-individual"){ try { localStorage.removeItem(individualLastRoomKey); } catch(e) {} }
   await auth.signOut();
   route();
 });
@@ -18160,7 +18111,6 @@ function applyClinicSnapshot(raw){
 
   if(!firebaseConnected && (!raw || typeof raw !== "object" || !Object.keys(raw).length)) return;
   const d = operationalDataForToday(raw || {});
-  if(shortcutRoom) shortcutPeriod = d;
   nursingRoomLoaded = true;
   nursingLiveSessionStart = Number(d.sessionStart || 0);
   nursingLiveHandoverId = d.handoverId || "";
@@ -18193,7 +18143,7 @@ function applyClinicSnapshot(raw){
   renderAll(changed);
   renderBookingStatus();
   window.officialCounts?.render();
-  if(nursingResumePending || (shortcutRoom && location.hash === "#/nurse-individual")){ route(); return; }
+  if(nursingResumePending){ route(); return; }
   if(!nursingSetupSaving && (location.hash || "") === "#/nurse") {
     const entry = currentNursingIdentity();
     if(entry && !isAdminUser() && !nursingHandoverMatches(d,entry)){
@@ -19445,7 +19395,6 @@ $("#logoutBtn").addEventListener("click", async ()=>{
   if(!confirm(message)) return;
   location.hash = AUTH_SCOPE === "nurse-individual" ? "#/nurse-individual" : "#/home";
   nursingRooms = {}; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
-  if(AUTH_SCOPE === "nurse-individual"){ try { localStorage.removeItem(individualLastRoomKey); } catch(e) {} }
   await auth.signOut();
   route();
 });
