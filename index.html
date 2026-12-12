@@ -9278,6 +9278,11 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         #periodReport .period-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-top:8px}
         #periodReport .clinic-time{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;background:#eaf3f6;color:#234e61;font-size:13px}
         #periodReport .clinic-time strong{font-size:16px}
+        #periodReport .period-times{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+        #periodReport .clinic-time.prep-target{background:#f1f5f9;color:#334155}
+        #view-admin #periodReport button.period-review{display:inline-flex;align-items:center;justify-content:center;max-width:100%;white-space:normal;border:1px solid #e9d4ad;border-radius:8px;padding:5px 9px;background:#fff7e6;color:#85500b;font-size:12px;line-height:1.4;cursor:pointer}
+        #view-admin #periodReport button.period-review[aria-pressed="true"]{background:#eaf7ef;border-color:#b9dfc5;color:#166341}
+        #view-admin #periodReport button.period-review:disabled{background:#f1f5f9;border-color:#dbe5e8;color:#64748b;cursor:default}
         #periodReport .report-heading,#periodReport .group-head,#periodReport .clinic-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
         #periodReport .report-heading h2{font-size:clamp(18px,2vw,23px);color:#17374a}
         #periodReport button{background:#145568;color:white;border-radius:10px;padding:9px 16px;font-weight:700}
@@ -13051,6 +13056,28 @@ function queueAdminAuditRender(){
 }
 
 let periodReportSnapshot = [];
+let periodReportReviewDay = null;
+const PERIOD_REPORT_REVIEW_KEY = "islahPeriodReportReviews:v1";
+// Browser-local marks for today's report only; keyed by the original preparation log ID.
+function readPeriodReportReviews(){
+  try{
+    const stored=JSON.parse(localStorage.getItem(PERIOD_REPORT_REVIEW_KEY)||"null");
+    return new Set(stored?.day===periodReportReviewDay && Array.isArray(stored.ids) ? stored.ids.filter(id=>typeof id==="string") : []);
+  }catch(e){return null;}
+}
+function togglePeriodReportReview(button){
+  if(!isAdminUser() || periodReportReviewDay!==auditDayBoundary(Date.now()+dailyVisitServerOffset)) return;
+  const id=button.dataset.periodReviewId;
+  if(!id || !periodReportSnapshot.some(row=>row.reviewId===id)) return;
+  const reviewed=readPeriodReportReviews();
+  if(!reviewed){alert("تعذّر الوصول إلى علامات المراجعة المحفوظة على هذا الجهاز.");return;}
+  const marked=!reviewed.has(id);
+  if(marked) reviewed.add(id); else reviewed.delete(id);
+  try{localStorage.setItem(PERIOD_REPORT_REVIEW_KEY,JSON.stringify({day:periodReportReviewDay,ids:[...reviewed]}));}
+  catch(e){alert("تعذّر حفظ علامة المراجعة على هذا الجهاز.");return;}
+  button.setAttribute("aria-pressed",String(marked));
+  button.textContent=marked?"✓ تمت المراجعة":"جديدة";
+}
 const reportDigits = value=>String(value).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
 function reportSearchKey(value){
   return normalizeArabicSearch(reportDigits(value));
@@ -13195,7 +13222,7 @@ function buildPeriodReport(events){
     // Delay is a room/period indicator only: no pre-preparation assignment history is available.
     const sameLivePeriod = !row.transferUncertain && !row.resetAt && samePeriod && (!row.periodId || live.periodId===row.periodId);
     const firstReason = row.first ? "" : sameLivePeriod && !row.end && live.status==="idle" && live.prepared===true ? "لم يبدأ الكشف" : sameLivePeriod && !row.end && ["active","break"].includes(live.status) && live.maxReached===0 && live.current===0 ? "لم يُسجّل أول دور بعد" : "لا يوجد توقيت مسجّل";
-    return {nurse,preparer,assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.available,firstReason,resetAt:row.resetAt,targetText,
+    return {reviewId:typeof event.id==="string" ? event.id : "",nurse,preparer,assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.available,firstReason,resetAt:row.resetAt,targetText,
       first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,end:row.end,ongoing:sameLivePeriod && (["active","break"].includes(live.status) || (live.status==="idle" && live.prepared===true)),
       key:reportSearchKey([nurse,preparer,assignedNurse,clinic,doctor,samePeriod ? live.doctor : "",...row.route,...row.activity.map(a=>a.actor)].join(" "))};
   }).sort((a,b)=>a.opened-b.opened);
@@ -13204,7 +13231,10 @@ function reportMetric(label,value,tone=""){
   const style = value==="—" ? "muted" : tone;
   return '<div><dt>'+label+'</dt><dd class="'+style+'">'+escapeHtml(value)+'</dd></div>';
 }
-function renderReportPeriod(row){
+function renderReportPeriod(row,reviewed){
+  const marked=!!reviewed?.has(row.reviewId);
+  const reviewButton='<button type="button" class="period-review" data-period-review-id="'+escapeHtml(row.reviewId)+'" aria-pressed="'+marked+'"'+(!reviewed || !row.reviewId?' disabled':'')+'>'+(!reviewed || !row.reviewId?"الحفظ غير متاح":marked?"✓ تمت المراجعة":"جديدة")+'</button>';
+  const targetText=row.targetText || (row.schedule==="غير متاح"?"موعد غير مسجّل":"غير قابل للتحديد");
   const delayText = row.delay===null ? (row.schedule==="غير متاح" ? "موعد غير مسجّل" : "غير قابل للحساب") : row.delay ? ar(row.delay)+" د" : "في الموعد";
   const previousText = row.previous ? (row.previousReason ? row.previousReason+" · " : "")+reportClock(row.previous) : row.previousReason+(row.available ? " · "+reportClock(row.available) : "");
   const roomLabel = (row.route?.length ? row.route : [row.room]).map(id=>{
@@ -13212,15 +13242,15 @@ function renderReportPeriod(row){
     return room?.place ? room.place+" · "+id : "حجرة "+id;
   }).join(" ← ");
   return '<article class="period-entry"><div class="clinic-line"><h4>'+escapeHtml(row.clinic)+'</h4>'+
-    '<span class="room">'+escapeHtml(roomLabel)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
-    '<span class="clinic-time">موعد العيادة <strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></span></div><dl>'+
+    '<span class="room">'+escapeHtml(roomLabel)+'</span>'+reviewButton+'</div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
+    '<div class="period-times"><span class="clinic-time">موعد العيادة <strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></span>'+
+    '<span class="clinic-time prep-target">التجهيز المطلوب <strong>'+escapeHtml(targetText)+'</strong></span></div></div><dl>'+
     reportMetric("انتهاء السابقة",previousText,row.previous ? "" : "muted")+
-    reportMetric("موعد التجهيز",reportClock(row.opened))+
+    reportMetric("التجهيز الفعلي",reportClock(row.opened))+
     reportMetric("تأخير التجهيز",delayText,row.delay===null ? "muted" : row.delay ? "late" : "on-time")+
     reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : row.firstReason,row.first ? "" : "muted")+
     reportMetric("انتهاء الحالية",row.end ? reportClock(row.end) : row.resetAt ? "تصفير · "+reportClock(row.resetAt) : row.ongoing ? "مستمرة حاليًا" : "لا يوجد انتهاء مسجّل")+'</dl>'+
     '<details class="period-activity"><summary>تسلسل التجهيز والنقل والاستلام</summary>'+
-    (row.targetText?'<p>الموعد المطلوب للتجهيز: '+escapeHtml(row.targetText)+'</p>':"")+
     (row.available && row.available!==row.previous?'<p>إتاحة الحجرة بعد التصفير: '+escapeHtml(reportClock(row.available))+'</p>':"")+
     (row.assignedNurse?'<p>التمريض المكلّف (ليس منفّذ التجهيز): '+escapeHtml(row.assignedNurse)+'</p>':"")+
     '<ul>'+row.activity.map(a=>
@@ -13229,6 +13259,7 @@ function renderReportPeriod(row){
 }
 function filterPeriodReport(){
   const needle = reportSearchKey($("#periodReportSearch").value);
+  const reviewed=readPeriodReportReviews();
   const groups = new Map();
   let count = 0;
   for(const row of periodReportSnapshot){
@@ -13240,12 +13271,13 @@ function filterPeriodReport(){
   $("#periodReportRows").innerHTML = Array.from(groups,([name,periods])=>
     '<section class="nurse-group"><header class="group-head"><h3>'+escapeHtml(name)+'</h3>'+
     '<span class="period-count">عدد الفترات: '+ar(periods.length)+'</span></header>'+
-    periods.map(renderReportPeriod).join("")+'</section>').join("");
+    periods.map(row=>renderReportPeriod(row,reviewed)).join("")+'</section>').join("");
   $("#periodReportStatus").textContent=count ? "عدد الفترات المعروضة: "+ar(count) :
     needle ? "لا توجد نتائج مطابقة." : "لا توجد فترات تجهيز مسجّلة اليوم.";
 }
 function clearPeriodReport(){
   periodReportSnapshot=[];
+  periodReportReviewDay=null;
   $("#periodReportBody").hidden=true;
   $("#periodReportSearch").value="";
   $("#periodReportRows").replaceChildren();
@@ -13263,10 +13295,15 @@ $("#periodReportLoad").addEventListener("click",()=>{
   const events=Array.from(adminAuditItems.values()).filter(e=>e.createdAt>=start && e.createdAt<end)
     .sort((a,b)=>a.createdAt-b.createdAt || a.id.localeCompare(b.id));
   periodReportSnapshot=buildPeriodReport(events);
+  periodReportReviewDay=start;
   $("#periodReportBody").hidden=false;
   filterPeriodReport();
 });
 $("#periodReportSearch").addEventListener("input",filterPeriodReport);
+$("#periodReportRows").addEventListener("click",event=>{
+  const button=event.target.closest("button.period-review");
+  if(button && !button.disabled) togglePeriodReportReview(button);
+});
 // تقرير فترات الأطباء: تحليل سجل العمليات عند الطلب في شاشة الأدمن.
 function buildDoctorPeriods(events){
   const rooms = new Map(), periods = [], vacated = new Set(), processedTransfers = new Set();
