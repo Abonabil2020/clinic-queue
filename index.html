@@ -10855,7 +10855,12 @@ if(AUTH_SCOPE === "nurse-individual"){
   nursingResume = null;
   if(location.hash === "#/nurse" && !individualRoomNavigation){
     const navigation = performance.getEntriesByType?.("navigation")[0];
-    individualNursingRefresh = (navigation ? navigation.type === "reload" : performance.navigation?.type === 1) &&
+    // A retained same-tab session can survive a navigation that is not labelled reload.
+    // Do not persist a room or a handover in localStorage.
+    let retained = null;
+    try { retained = JSON.parse(sessionStorage.getItem("islahIndividualNursingRooms:v2") || "{}")[explicitRoom]; } catch(error) {}
+    const retainedRoom = Boolean(explicitRoom && retained?.uid && retained?.handoverId && Number.isSafeInteger(retained.sessionStart) && retained.sessionStart > 0);
+    individualNursingRefresh = ((navigation ? navigation.type === "reload" : performance.navigation?.type === 1) || retainedRoom) &&
       (!explicitRoom || ROOM_OPTIONS.some(room=>room.id === explicitRoom));
     if(!individualNursingRefresh){
       const url = new URL(location.href);
@@ -15103,6 +15108,9 @@ let nursingSetupDraft = false;
 let nursingPeriod = null;
 let nursingReview = null;
 const pendingTransitionRequests=new Map();
+// Keep only an acknowledged takeover for the same confirmation screen in memory.
+// Retrying its verification must not issue a new handover or audit event.
+let acknowledgedNursingTakeover = null;
 let nursingLoadSerial = 0;
 let nursingLoadInFlight = 0;
 let nursingAuthPending = false;
@@ -15142,6 +15150,7 @@ function clearNursingAuthWait(){
 let nursingRoomLoaded = false;
 let nursingLiveSessionStart = 0;
 let nursingLiveHandoverId = "";
+let nursingLiveOwnerKey = "";
 function nursingHandoverMatches(data, identity = currentNursingIdentity()){
   return Boolean(identity && identity.handoverId && data && data.handoverId === identity.handoverId);
 }
@@ -15190,7 +15199,9 @@ function restoreNursingResume(){
     if(nursingRoomAccess() && identity?.handoverId){
       if(!nursingRoomLoaded) return true;
       const period = {...state,sessionStart:nursingLiveSessionStart,handoverId:nursingLiveHandoverId};
-      if(period.status !== "finished" && identity.sessionStart === nursingLiveSessionStart &&
+      const account = individualNurseIdentity();
+      if(account?.roomOwnerKey && nursingLiveOwnerKey === account.roomOwnerKey && state.nurse === account.name && identity.nurse === account.name &&
+         period.status !== "finished" && identity.sessionStart === nursingLiveSessionStart &&
          nursingHandoverMatches(period,identity) && periodIsCurrent(period)){
         clearNursingResume();
         rememberNursingRoom(period,individualNurseIdentity().name);
@@ -15465,6 +15476,32 @@ async function sendTransition(action,reviewed,fields={}){
     pendingTransitionRequests.delete(key);return receipt;
   }finally{pending.inFlight=false;}
 }
+// Wait for the exact committed handover on the existing Firebase stream.
+// The first value may be cached. Never accept a different handover, even for the same account.
+function waitForNursingTakeover(ref,receipt,account,stillCurrent){
+  return new Promise((resolve,reject)=>{
+    let done = false, timer = null;
+    function finish(error,data){
+      if(done) return;
+      done = true;
+      clearTimeout(timer);
+      try { ref.off("value",onData); } catch(e) {}
+      if(error) reject(error); else resolve(data);
+    }
+    function onData(snapshot){
+      if(!stillCurrent()) return finish(Error("period-changed"));
+      const data = snapshot.val();
+      if(firebaseConnected && data && receipt.periodId && receipt.handoverId &&
+         data.periodId === receipt.periodId && data.handoverId === receipt.handoverId &&
+         data.sessionStart === receipt.sessionStart && data.nurse === account.name &&
+         account.roomOwnerKey && data.nurseOwnerKey === account.roomOwnerKey &&
+         periodIsCurrent(data) && data.status !== "finished") finish(null,data);
+    }
+    timer = setTimeout(()=>finish(Error("takeover-verification-timeout")),8000);
+    try { ref.on("value",onData,error=>finish(error)); }
+    catch(error){ finish(error); }
+  });
+}
 async function loadNursingPeriod(){
   const personal = AUTH_SCOPE === "nurse-individual";
   if(nursingSetupSaving || (personal && (location.hash !== "#/setup" || nursingLoadInFlight))) return;
@@ -15474,7 +15511,7 @@ async function loadNursingPeriod(){
   const loadUid = personal ? auth.currentUser?.uid : null;
   setupWizardStep = 0;
   setNursingRoomOpening(true);
-  nursingPeriod = null;nursingReview=null;renderNursingSetup();
+  nursingPeriod = null;nursingReview=null;acknowledgedNursingTakeover=null;renderNursingSetup();
   $("#setupMsg").textContent = "";
   try{
     const reviewed = await captureTransitionReview(DISPLAY_SLOT_ID,clinicRef);
@@ -15487,7 +15524,7 @@ async function loadNursingPeriod(){
     const canResume = nursingSetupMode === "enter" && periodIsCurrent(data) && nursingRoomAccess();
     const localHandoverMatches = identity && nursingHandoverMatches(data,identity) &&
       Number(data.sessionStart || 0) === identity.sessionStart &&
-      (!individual || !data.nurseOwnerKey || data.nurseOwnerKey === individual.roomOwnerKey);
+      (!individual || (Boolean(individual.roomOwnerKey) && data.nurseOwnerKey === individual.roomOwnerKey && data.nurse === individual.name && identity.nurse === individual.name));
     const ownsRoom = Boolean(individual?.roomOwnerKey && data.nurseOwnerKey === individual.roomOwnerKey);
     if(canResume && isAdminUser()){
       rememberNursingRoom(data,data.nurse);applyClinicSnapshot(data);location.hash = "#/nurse";route();return;
@@ -15939,11 +15976,21 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     const staffMatches=isAdminUser()&&!edit?staffDirectoryState.nurses.filter(n=>n.active!==false&&n.name===nurse):[];
     if(isAdminUser()&&!edit&&staffMatches.length!==1)throw Error("assigned-account-unavailable");
     const fields=takeover?{}:{specialtyId:clinic.id,doctorId:matches[0].id,hours:clinicHours,...(!edit?{confirmReplace:true}:{}) ,...(isAdminUser()&&!edit?{assignedStaffId:staffMatches[0].id}:{})};
-    const receipt=await sendTransition(takeover?"takeover":edit?"edit":"prepare",reviewedAtClick,fields);
+    const personalTakeover = Boolean(individual && takeover);
+    const acknowledged = personalTakeover && acknowledgedNursingTakeover?.review === reviewedAtClick && acknowledgedNursingTakeover.uid === userAtClick ? acknowledgedNursingTakeover : null;
+    const receipt=acknowledged ? acknowledged.receipt : await sendTransition(takeover?"takeover":edit?"edit":"prepare",reviewedAtClick,fields);
     clinicWriteCompleted=true;
     handoverId=receipt.handoverId;
     expectedPeriodId=!takeover&&!edit?receipt.periodId:null;
-    const saved=(await (individual ? clinicRef.get() : clinicRef.once("value"))).val();
+    let saved;
+    if(personalTakeover){
+      acknowledgedNursingTakeover = {review:reviewedAtClick,uid:userAtClick,receipt};
+      msg.textContent = "تم حفظ الاستلام؛ جاري التحقق من فتح التحكم...";
+      const stillCurrent = ()=>auth.currentUser?.uid === userAtClick && individualNurseIdentity() === individual &&
+        location.hash === "#/setup" && nursingReview === reviewedAtClick && nursingSetupSaving && DISPLAY_SLOT_ID === roomId;
+      saved = await waitForNursingTakeover(clinicRef,receipt,individual,stillCurrent);
+      if(!stillCurrent()) throw Error("period-changed");
+    }else saved=(await (individual ? clinicRef.get() : clinicRef.once("value"))).val();
     if(!saved||saved.periodId!==receipt.periodId||saved.sessionStart!==receipt.sessionStart||(individual && auth.currentUser?.uid!==userAtClick))throw Error("period-changed");
     if(!saved || roomId !== DISPLAY_SLOT_ID || saved.nurse !== nurse || saved.handoverId !== handoverId ||
        (!takeover && (saved.clinicName !== clinic.name || saved.doctor !== doctor)) ||
@@ -15951,6 +15998,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     const confirmed = individual ? saved : (await clinicRef.once("value")).val();
     if(!confirmed || roomId !== DISPLAY_SLOT_ID || !nursingPeriodMatches(saved,confirmed) || confirmed.nurse !== nurse || confirmed.handoverId !== handoverId ||
        (expectedPeriodId && confirmed.periodId !== expectedPeriodId)) throw new Error("period-changed");
+    acknowledgedNursingTakeover = null;
     clearNursingResume();
     nursingPeriod = confirmed;
     rememberNursingRoom(confirmed,nurse);
@@ -15982,9 +16030,13 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     if(e.message==="assigned-account-unavailable")msg.textContent="حساب التمريض المختار غير متوافق أو غير نشط، أو حاولت تغيير المالك أثناء تعديل البيانات. لم يتم الحفظ.";
     if(e.message==="uncertain-result"){msg.textContent="النتيجة غير مؤكدة. راجع حالة الحجرة أولًا ولا تبدأ فترة جديدة. إعادة نفس الطلب فقط متاحة ما دام نفس التأكيد موجودًا.";alert(msg.textContent);}
     if(clinicWriteCompleted){
-      const reason = e.message === "period-changed" ? "تغيرت بيانات الفترة أو الاستلام أثناء تأكيد الدخول." : "تعذر إكمال فتح التحكم على هذا الجهاز.";
-      msg.textContent = "تم حفظ التغيير بالعيادة. " + reason + " اختر استلام الفترة الحالية دون بدء فترة جديدة أو تصفير الأدوار.";
-      alert(msg.textContent);
+      if(individual && takeover && acknowledgedNursingTakeover?.review === reviewedAtClick && acknowledgedNursingTakeover.uid === userAtClick){
+        msg.textContent = "تم حفظ الاستلام، لكن تعذر التحقق من فتح التحكم. اضغطي تأكيد مرة أخرى للتحقق من نفس الاستلام دون طلب جديد. إذا تغيرت الفترة أو تم استلامها من جهاز آخر، ارجعي لاختيار الحجرة دون تصفير الأدوار.";
+      }else{
+        const reason = e.message === "period-changed" ? "تغيرت بيانات الفترة أو الاستلام أثناء تأكيد الدخول." : "تعذر إكمال فتح التحكم على هذا الجهاز.";
+        msg.textContent = "تم حفظ التغيير بالعيادة. " + reason + " اختر استلام الفترة الحالية دون بدء فترة جديدة أو تصفير الأدوار.";
+        alert(msg.textContent);
+      }
     }
   }finally{
     nursingSetupSaving = false;
@@ -16010,7 +16062,7 @@ $("#adminSwitchRoomBtn").addEventListener("click", ()=>{
 $("#setupLogoutBtn").addEventListener("click", async ()=>{
   if(!confirm("تسجيل الخروج؟")) return;
   location.hash = "#/home";
-  nursingRooms = {}; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
+  nursingRooms = {}; acknowledgedNursingTakeover = null; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
   await auth.signOut();
   route();
 });
@@ -18173,6 +18225,7 @@ function applyClinicSnapshot(raw){
   nursingRoomLoaded = true;
   nursingLiveSessionStart = Number(d.sessionStart || 0);
   nursingLiveHandoverId = d.handoverId || "";
+  nursingLiveOwnerKey = d.nurseOwnerKey || "";
   transfer24PeriodId = d.periodId || "";
   state = {
     clinicName:d.clinicName || d.specialty || "—",
@@ -19453,7 +19506,7 @@ $("#logoutBtn").addEventListener("click", async ()=>{
   const message = isAdminUser() ? "تسجيل الخروج من حساب الأدمن؟" : "تسجيل الخروج وتسليم الوردية؟";
   if(!confirm(message)) return;
   location.hash = AUTH_SCOPE === "nurse-individual" ? "#/nurse-individual" : "#/home";
-  nursingRooms = {}; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
+  nursingRooms = {}; acknowledgedNursingTakeover = null; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
   await auth.signOut();
   route();
 });
