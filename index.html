@@ -9870,6 +9870,8 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     <div class="nurse-offline-lock-card">
       <strong>التحكم متوقف مؤقتًا</strong>
       <p id="nurseOfflineLockMessage">جارٍ التأكد من الاتصال بالنظام — التحكم متوقف مؤقتًا.</p>
+      <button id="personalNursingRetry" type="button" hidden class="w-full mt-3 py-2 rounded-xl bg-slate-100 font-bold">إعادة التحقق من الجلسة</button>
+      <button id="personalNursingReturn" type="button" hidden class="w-full mt-2 py-2 rounded-xl bg-slate-100 font-bold">العودة لاختيار الحجرة</button>
     </div>
   </div>
   <header class="text-white px-5 py-4 flex items-center justify-between" style="background:var(--navy)">
@@ -10985,6 +10987,9 @@ const networkConnectionRef = queueApp.database().ref(".info/connected");
 let browserOnline = navigator.onLine;
 let firebaseConnected = false;
 let firebaseConnectionKnown = false;
+// Personal nursing only: do not unlock a recovered connection before checking its saved fence.
+let personalNursingNeedsCheck = false;
+let personalNursingConnectionEpoch = 0;
 // Only the live Firebase database connection authorizes nursing operations.
 function nursingServerAvailable(){ return firebaseConnected === true; }
 
@@ -11200,14 +11205,21 @@ function updateNetworkStatusIndicator(){
 
 function updateNurseConnectionIndicator(){
   syncClinicTransferPreview();
+  const verifying = AUTH_SCOPE === "nurse-individual" && location.hash === "#/nurse" && personalNursingNeedsCheck;
   const lock = document.getElementById("nurseOfflineLock");
   if(lock){
-    lock.classList.toggle("hidden-view", nursingServerAvailable());
+    lock.classList.toggle("hidden-view", nursingServerAvailable() && !verifying);
     // Preserve the click shield while the first connection is being established.
     lock.classList.toggle("is-connecting", nurseInitialConnectionPending);
-    lock.setAttribute("aria-hidden", String(nurseInitialConnectionPending || nursingServerAvailable()));
+    lock.setAttribute("aria-hidden", String(nurseInitialConnectionPending || (nursingServerAvailable() && !verifying)));
+    const retry = document.getElementById("personalNursingRetry");
+    if(retry) retry.hidden = !verifying || !nursingServerAvailable();
+    const back = document.getElementById("personalNursingReturn");
+    if(back) back.hidden = !verifying || !nursingServerAvailable();
     const message = document.getElementById("nurseOfflineLockMessage");
-    if(message) message.textContent = firebaseConnectionKnown
+    if(message) message.textContent = verifying && nursingServerAvailable()
+      ? "جارٍ التحقق من جلسة التحكم المحفوظة. لن تُصفّر الأدوار أو تُستلم فترة جديدة تلقائيًا."
+      : firebaseConnectionKnown
       ? "انقطع الاتصال بالنظام — تم إيقاف كل أزرار التحكم حتى يعود الاتصال. لن يتغير رقم الدور."
       : "جارٍ التأكد من الاتصال بالنظام — التحكم متوقف مؤقتًا.";
   }
@@ -11216,7 +11228,10 @@ function updateNurseConnectionIndicator(){
     if(!nursingServerAvailable()){
       badge.textContent = nurseInitialConnectionPending || !firebaseConnectionKnown ? "جارٍ الاتصال" : "الاتصال منقطع";
       badge.className = "text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-700";
-    }else if(badge.textContent === "الاتصال منقطع" || badge.textContent === "جارٍ الاتصال"){
+    }else if(verifying){
+      badge.textContent = "جارٍ التحقق من الجلسة";
+      badge.className = "text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-700";
+    }else if(["الاتصال منقطع","جارٍ الاتصال","جارٍ التحقق من الجلسة"].includes(badge.textContent)){
       badge.textContent = "متصل";
       badge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700";
     }
@@ -11356,8 +11371,14 @@ window.addEventListener("offline", ()=>{
    فبنأجّل التسجيل لحد ما السكريبت كله يخلص تحميل وكل المتغيرات تكون جاهزة */
 setTimeout(()=>{
   networkConnectionRef.on("value", snapshot=>{
-    firebaseConnected = snapshot.val() === true;
+    const nextConnected = snapshot.val() === true;
+    if(nextConnected !== firebaseConnected) personalNursingConnectionEpoch++;
+    firebaseConnected = nextConnected;
     firebaseConnectionKnown = true;
+    if(!firebaseConnected && AUTH_SCOPE === "nurse-individual" && location.hash === "#/nurse" && currentNursingIdentity()){
+      personalNursingNeedsCheck = true;
+      personalNursingDiagnostic("connection-lost");
+    }
     if(adminPresenceListening && !firebaseConnected) renderAdminConnectionsCount(0,true);
     if(firebaseConnected && nurseInitialConnectionPending){
       clearTimeout(nurseInitialConnectionTimer);
@@ -11372,11 +11393,8 @@ setTimeout(()=>{
     if(firebaseConnected && AUTH_SCOPE === "nurse-individual" && !nursingAuthReady && auth.currentUser){
       scheduleIndividualNurseAuthRetry(auth.currentUser, 200);
     }else if(firebaseConnected && AUTH_SCOPE === "nurse-individual" && nursingAuthReady && individualNurseIdentity()){
-      if(location.hash === "#/setup" && individualAutoResumeRoom === DISPLAY_SLOT_ID) prefillSetup();
-      else if(location.hash === "#/nurse"){
-        verifyPersonalNursingControl();
-        renderAll(false);
-      }
+      retryPersonalNursingSession(true);
+      if(location.hash === "#/nurse") renderAll(false);
     }
   });
 }, 0);
@@ -14648,13 +14666,14 @@ function route(){
       return;
     }
     else if(h === "nurse" && (isAdminUser() || currentNursingIdentity()) && (setupData || restoreNursingSetupFromIdentity())){
-      if(AUTH_SCOPE === "nurse-individual" && nursingRoomLoaded && !personalNursingLiveMatches()){
+      if(AUTH_SCOPE === "nurse-individual" && nursingRoomLoaded && (personalNursingNeedsCheck || !personalNursingLiveMatches())){
         show("nurse");
         verifyPersonalNursingControl();
         return;
       }
       if(nursingRoomLoaded && !isAdminUser() && !nursingHandoverMatches({handoverId:nursingLiveHandoverId})){ requireNursingHandover(); return; }
       show("nurse"); renderNursingRoomSwitch(); saveNursingResume();
+      if(AUTH_SCOPE === "nurse-individual") updateNurseConnectionIndicator();
     }
     else {
       if(h === "nurse"){
@@ -15180,6 +15199,49 @@ let personalNursingSnapshotVersion = 0;
 let personalNursingLatestRaw = null;
 let personalNursingVerifiedEntry = null;
 let personalNursingCheck = null;
+let personalNursingRetryTimer = null;
+let personalNursingRetryCount = 0;
+let personalNursingRetryKey = "";
+const PERSONAL_NURSING_DIAGNOSTIC_KEY = "islahNursingDiagnostics:v4:" + location.pathname;
+// Local diagnostic ring; no tokens, account identifiers, names, or patient data.
+function personalNursingDiagnostic(event){
+  if(AUTH_SCOPE !== "nurse-individual") return;
+  try{
+    const raw = JSON.parse(localStorage.getItem(PERSONAL_NURSING_DIAGNOSTIC_KEY) || "[]");
+    const rows = Array.isArray(raw) ? raw.slice(-23) : [];
+    const at = Date.now(), last = rows[rows.length-1];
+    if(last?.event === event && last.room === DISPLAY_SLOT_ID && at-last.at < 60000) return;
+    rows.push({at,room:DISPLAY_SLOT_ID,event});
+    localStorage.setItem(PERSONAL_NURSING_DIAGNOSTIC_KEY,JSON.stringify(rows));
+  }catch(error){}
+}
+function resetPersonalNursingRetry(){
+  clearTimeout(personalNursingRetryTimer);
+  personalNursingRetryTimer = null;
+  personalNursingRetryCount = 0;
+  personalNursingRetryKey = "";
+}
+function retryPersonalNursingSession(reset = false){
+  if(AUTH_SCOPE !== "nurse-individual" || !firebaseConnected || !individualNurseIdentity()) return;
+  if(reset) resetPersonalNursingRetry();
+  if(location.hash === "#/nurse") verifyPersonalNursingControl(true);
+  else if(location.hash === "#/setup" && individualAutoResumeRoom === DISPLAY_SLOT_ID && !nursingSetupDraft) prefillSetup();
+}
+function schedulePersonalNursingRetry(){
+  if(AUTH_SCOPE !== "nurse-individual" || !firebaseConnected || !individualNurseIdentity()) return;
+  const view = location.hash, entry = currentNursingIdentity();
+  if(!entry || (view !== "#/nurse" && !(view === "#/setup" && individualAutoResumeRoom === DISPLAY_SLOT_ID))) return;
+  const key = [entry.uid,entry.day,entry.handoverId,DISPLAY_SLOT_ID,view].join(":");
+  if(key !== personalNursingRetryKey){ resetPersonalNursingRetry(); personalNursingRetryKey = key; }
+  if(personalNursingRetryTimer !== null || personalNursingRetryCount >= 3) return;
+  const delays = [2000,5000,15000];
+  personalNursingRetryTimer = setTimeout(()=>{
+    personalNursingRetryTimer = null;
+    if(location.hash !== view || currentNursingIdentity() !== entry || !firebaseConnected ||
+       (view === "#/setup" && individualAutoResumeRoom !== DISPLAY_SLOT_ID)) return;
+    retryPersonalNursingSession();
+  },delays[personalNursingRetryCount++]);
+}
 const PERSONAL_NURSING_MEMORY_PREFIX = "islahIndividualHandover:v3:" + location.pathname + ":";
 function personalNursingMemoryKey(uid,room){ return PERSONAL_NURSING_MEMORY_PREFIX + uid + ":" + room; }
 function validPersonalNursingCandidate(entry,uid){
@@ -15243,6 +15305,8 @@ function clearPersonalNursingMemory(uid){
     try{ localStorage.removeItem(personalNursingMemoryKey(uid,room.id)); }catch(error){}
   }
   personalNursingVerifiedEntry = null;
+  personalNursingNeedsCheck = false;
+  resetPersonalNursingRetry();
   individualAutoResumeRoom = "";
   individualEntryResume = false;
 }
@@ -15309,50 +15373,83 @@ function personalNursingEntryVerified(){
 function personalNursingLiveMatches(){
   return personalNursingRecordMatches(personalNursingLiveRecord(),currentNursingIdentity(),individualNurseIdentity(),true);
 }
-async function readPersonalNursingRoom(ref){
-  if(!firebaseConnected) throw Error("offline");
-  let timer;
+// RTDB SDK get() may fall back to its cache. Use a bounded authenticated GET
+// only when establishing/recovering a saved session or checking the account.
+// The current user's Firebase ID token is used only for this project's HTTPS endpoint.
+async function readNursingServerRecord(user,path,timeoutMs=8000){
+  if(AUTH_SCOPE !== "nurse-individual" || !user || user !== auth.currentUser || !firebaseConnected) throw Error("offline");
+  const roomPath = "clinics/" + DISPLAY_SLOT_ID;
+  const accountPath = "nursingAccounts/" + encodeURIComponent(user.uid);
+  if(path !== roomPath && path !== accountPath) throw Error("invalid-read-path");
+  const epoch = personalNursingConnectionEpoch;
+  const controller = new AbortController();
+  let timer, expired = false;
+  const stillCurrent = ()=>!expired && firebaseConnected && epoch === personalNursingConnectionEpoch && auth.currentUser === user;
   try{
-    // SDK get() attempts the server first; never enable control without matching the saved fence.
-    const snapshot = await Promise.race([ref.get(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("resume-read-timeout")),8000);})]);
-    if(!firebaseConnected) throw Error("offline");
-    return snapshot.val();
-  }finally{ clearTimeout(timer); }
+    return await Promise.race([(async()=>{
+      const token = await user.getIdToken();
+      if(!stillCurrent()) throw Error("connection-changed");
+      const url = new URL(path + ".json",firebaseConfig.databaseURL.replace(/\/$/,"") + "/");
+      url.searchParams.set("auth",token);
+      const response = await fetch(url.toString(),{method:"GET",cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:controller.signal});
+      if(!response.ok) throw Error(response.status === 401 || response.status === 403 ? "server-permission" : "server-read-failed");
+      const data = await response.json();
+      if(!stillCurrent()) throw Error("connection-changed");
+      if(data !== null && (typeof data !== "object" || Array.isArray(data))) throw Error("invalid-server-record");
+      return data;
+    })(),new Promise((_,reject)=>{timer=setTimeout(()=>{expired=true;controller.abort();reject(Error("server-read-timeout"));},timeoutMs);})]);
+  }finally{expired=true;clearTimeout(timer);controller.abort();}
 }
-function verifyPersonalNursingControl(){
+async function readPersonalNursingRoom(ref){
+  if(ref !== clinicRef) throw Error("invalid-read-path");
+  return readNursingServerRecord(auth.currentUser,"clinics/" + DISPLAY_SLOT_ID);
+}
+function verifyPersonalNursingControl(force = false){
+  if(!force && (personalNursingRetryTimer !== null || personalNursingRetryCount >= 3)) return;
   if(AUTH_SCOPE !== "nurse-individual" || location.hash !== "#/nurse" || personalNursingCheck ||
      !firebaseConnected || nursingSetupSaving || transfer24Busy || transfer24Pending || !nursingRoomLoaded ||
-     !personalNursingEntryVerified() || personalNursingLiveMatches()) return;
+     !personalNursingEntryVerified() || !individualNurseIdentity() || (!personalNursingNeedsCheck && personalNursingLiveMatches())) return;
   const entry = currentNursingIdentity(), account = individualNurseIdentity(), user = auth.currentUser;
   const check = {};
   personalNursingCheck = check;
+  const epoch = personalNursingConnectionEpoch;
+  personalNursingNeedsCheck = true;
   const stillCurrent = ()=>personalNursingCheck === check && location.hash === "#/nurse" && auth.currentUser === user &&
     individualNurseIdentity() === account && currentNursingIdentity() === entry && !nursingSetupSaving && !transfer24Busy && !transfer24Pending;
   clearTimeout(writeTimer); wheelWritePending = false; clearTimeout(settleTimer);
-  flashSync("جارٍ التحقق من جلسة التحكم",false);
+  updateNurseConnectionIndicator();
   (async()=>{
+    let retry = false;
     try{
-      // A transient stale listener value must not destroy the device's saved handover.
-      for(let attempt=0;attempt<2;attempt++){
-        const version = personalNursingSnapshotVersion;
-        const snapshot = await readPersonalNursingRoom(clinicRef);
+      const version = personalNursingSnapshotVersion;
+      const snapshot = await readPersonalNursingRoom(clinicRef);
+      if(!stillCurrent()) return;
+      if(!firebaseConnected || epoch !== personalNursingConnectionEpoch) throw Error("connection-changed");
+      const data = reconcilePersonalNursingRead(snapshot,version);
+      if(personalNursingRecordMatches(data,entry,account,true)){
+        applyClinicSnapshot(data);
         if(!stillCurrent()) return;
-        let data;
-        try{ data = reconcilePersonalNursingRead(snapshot,version); }catch(error){ continue; }
-        if(personalNursingRecordMatches(data,entry,account,true)){
-          applyClinicSnapshot(data);
-          return;
-        }
-        requireNursingHandover();
+        if(!personalNursingLiveMatches()) throw Error("resume-snapshot-changed");
+        personalNursingNeedsCheck = false;
+        resetPersonalNursingRetry();
+        personalNursingDiagnostic("session-restored");
         return;
       }
+      // Only a successful fresh server read, not a timeout or a cached value,
+      // can invalidate this device's handover. A different device is never adopted.
+      personalNursingDiagnostic("server-confirmed-session-changed");
+      requireNursingHandover();
     }catch(error){
-      if(stillCurrent()) flashSync("تعذر التحقق من الجلسة، راجع الاتصال",false);
+      if(stillCurrent()){
+        retry = true;
+        personalNursingDiagnostic(error?.message === "server-permission" ? "session-read-denied" : "session-read-unavailable");
+      }
     }finally{
       if(personalNursingCheck === check){
         personalNursingCheck = null;
         if(auth.currentUser === user && location.hash === "#/nurse"){
-          renderAll(false); renderBookingStatus();
+          updateNurseConnectionIndicator(); renderAll(false); renderBookingStatus();
+          if(retry) schedulePersonalNursingRetry();
         }
       }
     }
@@ -15368,6 +15465,8 @@ function requireNursingHandover(){
   if(AUTH_SCOPE === "nurse-individual"){
     forgetPersonalNursingMemory(DISPLAY_SLOT_ID,currentNursingIdentity());
     personalNursingVerifiedEntry = null;
+    personalNursingNeedsCheck = false;
+    resetPersonalNursingRetry();
     individualAutoResumeRoom = "";
   }
   delete nursingRooms[DISPLAY_SLOT_ID];
@@ -15416,6 +15515,7 @@ function restoreNursingResume(){
     // If Firebase requires login again, verify the saved room after the account is authenticated.
     if(!individualNurseIdentity()) individualEntryResume = true;
     if(room && openPersonalNursingResume(room)) return true;
+    personalNursingDiagnostic(individualNurseIdentity() ? "saved-handover-unavailable" : "auth-session-unavailable");
     clearNursingSetupRoom();
     nursingSetupMode = "enter";
     location.hash = "#/setup";
@@ -15463,13 +15563,20 @@ function restoreNursingResume(){
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState === "hidden") saveNursingResume();
   else if(nursingResumePending) route();
-  else if(AUTH_SCOPE === "nurse-individual") verifyPersonalNursingControl();
+  else if(AUTH_SCOPE === "nurse-individual") retryPersonalNursingSession(true);
 });
 window.addEventListener("pagehide",saveNursingResume);
 window.addEventListener("pageshow",()=>{
   if(nursingResumePending) route();
-  else if(AUTH_SCOPE === "nurse-individual") verifyPersonalNursingControl();
+  else if(AUTH_SCOPE === "nurse-individual") retryPersonalNursingSession(true);
 });
+$("#personalNursingRetry").onclick = ()=>retryPersonalNursingSession(true);
+$("#personalNursingReturn").onclick = ()=>{
+  if(AUTH_SCOPE !== "nurse-individual" || !personalNursingNeedsCheck || !firebaseConnected || !individualNurseIdentity()) return;
+  resetPersonalNursingRetry();
+  personalNursingCheck = null;
+  switchNursingRoom();
+};
 
 function nursingRoomAccess(){
   if(AUTH_SCOPE === "nurse-individual") return Boolean(individualNurseIdentity());
@@ -15510,6 +15617,8 @@ function rememberNursingRoom(data,nurse){
     entry.savedAt = Date.now();
     if(!validPersonalNursingMemory(entry,auth.currentUser.uid) || !personalNursingRecordMatches(data,entry,individualNurseIdentity(),true)) throw Error("period-changed");
     personalNursingVerifiedEntry = entry;
+    personalNursingNeedsCheck = false;
+    resetPersonalNursingRetry();
     if(data.status === "finished") forgetPersonalNursingMemory(DISPLAY_SLOT_ID,entry);
     else rememberPersonalNursingMemory(DISPLAY_SLOT_ID,entry);
   }
@@ -15738,10 +15847,11 @@ async function loadNursingPeriod(){
     const savedEntry = personal && nursingSetupMode === "enter" ? currentNursingIdentity() : null;
     const autoResume = personal && individualAutoResumeRoom === DISPLAY_SLOT_ID;
     if(savedEntry){
-      const version = personalNursingSnapshotVersion;
+      const version = personalNursingSnapshotVersion, epoch = personalNursingConnectionEpoch;
       const snapshot = await readPersonalNursingRoom(clinicRef);
       if(serial !== nursingLoadSerial || location.hash !== "#/setup" || $("#setupRoomSelect").value !== DISPLAY_SLOT_ID ||
          !loadUid || individualNurseIdentity()?.uid !== loadUid || currentNursingIdentity() !== savedEntry) return;
+      if(!firebaseConnected || epoch !== personalNursingConnectionEpoch) throw Error("connection-changed");
       const live = reconcilePersonalNursingRead(snapshot,version);
       const account = individualNurseIdentity();
       if(personalNursingRecordMatches(live,savedEntry,account)){
@@ -15754,6 +15864,8 @@ async function loadNursingPeriod(){
         route();
         return;
       }
+      personalNursingDiagnostic("server-confirmed-resume-changed");
+      resetPersonalNursingRetry();
       forgetPersonalNursingMemory(DISPLAY_SLOT_ID,savedEntry);
       delete nursingRooms[DISPLAY_SLOT_ID];
       persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(nursingRooms));
@@ -15825,6 +15937,10 @@ async function loadNursingPeriod(){
       ? "تغيّرت الفترة أو استلام الحجرة أثناء التحقق. أعد المحاولة دون تصفير الأدوار."
       : "تعذر فتح الحجرة. تحقق من الاتصال والصلاحيات وأعد المحاولة.";
     $("#nursingRetry").hidden = false;
+    if(personal && individualAutoResumeRoom === DISPLAY_SLOT_ID && currentNursingIdentity()){
+      personalNursingDiagnostic(e?.message === "server-permission" ? "resume-read-denied" : "resume-read-unavailable");
+      schedulePersonalNursingRetry();
+    }
   }finally{
     if(personal && nursingLoadInFlight === serial) nursingLoadInFlight = 0;
     if(serial === nursingLoadSerial) setNursingRoomOpening(false);
@@ -15845,6 +15961,11 @@ $("#nursingNewPeriod").onclick = ()=>openNursingData("new");
 $("#nursingRetry").onclick = ()=>{
   nursingAuthError = false;
   $("#nursingRetry").hidden = true;
+  if(AUTH_SCOPE === "nurse-individual" && auth.currentUser && !nursingAuthReady){
+    scheduleIndividualNurseAuthRetry(auth.currentUser,200);
+    return;
+  }
+  if(AUTH_SCOPE === "nurse-individual") resetPersonalNursingRetry();
   if(auth.currentUser) prefillSetup(); else ensureNursingAuth();
 };
 function ensureNursingAuth(){
@@ -18525,6 +18646,8 @@ function applyClinicSnapshot(raw){
     if(entry && AUTH_SCOPE === "nurse-individual"){
       if(!personalNursingEntryVerified()) return;
       if(!personalNursingRecordMatches(d,entry,individualNurseIdentity(),true)){
+        personalNursingNeedsCheck = true;
+        updateNurseConnectionIndicator();
         verifyPersonalNursingControl();
         return;
       }
@@ -19156,6 +19279,7 @@ function flashSync(text, ok){
   b.textContent = text;
   b.className = "text-xs px-2.5 py-1 rounded-full " + (ok ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700");
   setTimeout(()=>{
+    if(AUTH_SCOPE === "nurse-individual" && location.hash === "#/nurse" && personalNursingNeedsCheck){ updateNurseConnectionIndicator(); return; }
     b.textContent = nursingServerAvailable() ? "متصل" : "الاتصال منقطع";
     b.className = "text-xs px-2.5 py-1 rounded-full " + (nursingServerAvailable() ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700");
   }, 1200);
@@ -19458,8 +19582,8 @@ const LOGIN_ERRORS = {
 
 function canControlCurrentRoom(){
   if(transfer24Busy || transfer24Pending) return false;
-  if(AUTH_SCOPE === "nurse-individual") return !nursingSetupSaving && !nursingResumePending && !personalNursingCheck &&
-    firebaseConnected && nursingRoomAccess() && nursingRoomLoaded && personalNursingEntryVerified() && personalNursingLiveMatches();
+  if(AUTH_SCOPE === "nurse-individual") return !nursingSetupSaving && !nursingResumePending && !personalNursingCheck && !personalNursingNeedsCheck &&
+    firebaseConnected && nursingAuthReady && nursingRoomAccess() && nursingRoomLoaded && personalNursingEntryVerified() && personalNursingLiveMatches();
   return !nursingSetupSaving && !nursingResumePending && (isAdminUser() || (nursingRoomAccess() && nursingRoomLoaded && Boolean(currentNursingIdentity()) && currentNursingIdentity().sessionStart === nursingLiveSessionStart && nursingHandoverMatches({handoverId:nursingLiveHandoverId})));
 }
 
@@ -19902,35 +20026,24 @@ const INDIVIDUAL_NURSE_AUTH_RETRY_MS = 5000;
 let individualNurseAuthRetryTimer = null;
 let individualNurseAuthRetryPending = false;
 let individualNurseAuthVerifyingUser = null;
+let individualNurseAuthRetryCount = 0;
 function readIndividualNurseAccount(uid){
-  const ref = queueApp.database().ref("nursingAccounts").child(uid);
-  return new Promise((resolve,reject)=>{
-    let completed = false;
-    let timeout = null;
-    const onData = snapshot => finish(snapshot.val());
-    const onError = error => finish(null,error);
-    function finish(data,error){
-      if(completed) return;
-      completed = true;
-      clearTimeout(timeout);
-      ref.off("value",onData);
-      if(error) reject(error); else resolve(data);
-    }
-    timeout = setTimeout(()=>finish(null,Object.assign(new Error("account-read-timeout"),{code:"account-read-timeout"})),INDIVIDUAL_NURSE_ACCOUNT_READ_TIMEOUT_MS);
-    try{ ref.on("value",onData,onError); }
-    catch(error){ finish(null,error); }
-  });
+  const user = auth.currentUser;
+  if(!user || user.uid !== uid) return Promise.reject(Error("account-changed"));
+  return readNursingServerRecord(user,"nursingAccounts/" + encodeURIComponent(uid),INDIVIDUAL_NURSE_ACCOUNT_READ_TIMEOUT_MS);
 }
 function scheduleIndividualNurseAuthRetry(user, delay = INDIVIDUAL_NURSE_AUTH_RETRY_MS){
   if(AUTH_SCOPE !== "nurse-individual" || !user || auth.currentUser !== user || nursingAuthReady) return;
   individualNurseAuthRetryPending = true;
   if(!firebaseConnected || individualNurseAuthVerifyingUser === user || individualNurseAuthRetryTimer !== null) return;
+  const retryDelay = delay === INDIVIDUAL_NURSE_AUTH_RETRY_MS
+    ? Math.min(60000,INDIVIDUAL_NURSE_AUTH_RETRY_MS * 2**Math.min(4,individualNurseAuthRetryCount++)) : delay;
   individualNurseAuthRetryTimer = setTimeout(()=>{
     individualNurseAuthRetryTimer = null;
     if(!individualNurseAuthRetryPending || !firebaseConnected || auth.currentUser !== user || nursingAuthReady) return;
     individualNurseAuthRetryPending = false;
     handleNursingAuthStateChanged(user);
-  },delay);
+  },retryDelay);
 }
 async function handleNursingAuthStateChanged(user){
   if(!ensureAuthScope()) return;
@@ -19952,22 +20065,30 @@ async function handleNursingAuthStateChanged(user){
       individualAutoResumeRoom = "";
       personalNursingVerifiedEntry = null;
       personalNursingCheck = null;
+      personalNursingNeedsCheck = false;
+      resetPersonalNursingRetry();
       individualSelectedRoom = "";
       pendingSetupRoom = "";
     }
     individualNursingAccount = null;
     if(!user || user.isAnonymous) individualRoomNavigation = null;
     const initialUser = user;
+    if(!user){
+      individualNurseAuthRetryCount = 0;
+      if(location.hash === "#/nurse" || location.hash === "#/setup") personalNursingDiagnostic("auth-session-unavailable");
+    }
     if(user && !user.isAnonymous){
       individualNurseAuthVerifyingUser = user;
       try{
         if(!firebaseConnected) throw Object.assign(new Error("disconnected"),{code:"auth-offline"});
+        const epoch = personalNursingConnectionEpoch;
         const data = await readIndividualNurseAccount(user.uid);
         if(auth.currentUser !== initialUser) return;
-        if(!firebaseConnected) throw Object.assign(new Error("disconnected"),{code:"auth-offline"});
+        if(!firebaseConnected || epoch !== personalNursingConnectionEpoch) throw Error("connection-changed");
         if(data?.active === true && typeof data.name === "string" && data.name.trim()){
           const fingerprint = await crypto.subtle.digest("SHA-256",new TextEncoder().encode("islah-room-owner:" + user.uid));
           if(auth.currentUser !== initialUser) return;
+          if(!firebaseConnected || epoch !== personalNursingConnectionEpoch) throw Error("connection-changed");
           const roomOwnerKey = Array.from(new Uint8Array(fingerprint),byte=>byte.toString(16).padStart(2,"0")).join("");
           individualNursingAccount = {uid:user.uid,name:data.name,roomOwnerKey};
           hydratePersonalNursingMemory(individualNursingAccount);
@@ -19981,16 +20102,20 @@ async function handleNursingAuthStateChanged(user){
           try{ localStorage.setItem(individualNurseNameKey,data.name); }catch(error){}
           individualNurseNameField.value = data.name;
           closeIndividualNurseNames();
-        } else {
+        } else if(data === null || data?.active === false){
+          personalNursingDiagnostic("server-confirmed-account-inactive");
           $("#individualNurseMessage").textContent = "الحساب غير مفعّل.";
+        } else {
+          throw Error("invalid-account-record");
         }
       }catch(error){
         if(auth.currentUser !== initialUser) return;
-        $("#individualNurseMessage").textContent = "تعذر التحقق من الحساب. راجع الاتصال وحاول مرة تانية.";
-        if(!String(error?.code || "").toLowerCase().includes("permission")){
-          individualNurseAuthRetryPending = true;
-          return;
-        }
+        // A denied/failed read is not proof that an account was deactivated.
+        // Keep authentication, but never authorize a room without a verified active account.
+        personalNursingDiagnostic(error?.message === "server-permission" ? "account-read-denied" : "account-read-unavailable");
+        $("#individualNurseMessage").textContent = "تعذر التحقق من الحساب مؤقتًا. التحكم متوقف حتى ينجح التحقق.";
+        individualNurseAuthRetryPending = true;
+        return;
       }finally{
         if(individualNurseAuthVerifyingUser === user){
           individualNurseAuthVerifyingUser = null;
@@ -19999,9 +20124,12 @@ async function handleNursingAuthStateChanged(user){
       }
       if(auth.currentUser !== initialUser) return;
       if(!individualNursingAccount){
+        // Reaching this branch now requires a successful server read of an inactive/missing account.
+        clearPersonalNursingMemory(user.uid);
         await auth.signOut();
         return;
       }
+      individualNurseAuthRetryCount = 0;
       individualNurseAuthRetryPending = false;
       clearTimeout(individualNurseAuthRetryTimer);
       individualNurseAuthRetryTimer = null;
