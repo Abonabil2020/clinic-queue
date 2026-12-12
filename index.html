@@ -13186,17 +13186,21 @@ function reportMetric(label,value,tone=""){
 }
 function renderReportPeriod(row){
   const delayText = row.delay===null ? "—" : row.delay ? ar(row.delay)+" د" : "في الموعد";
+  const roomLabel = (row.route?.length ? row.route : [row.room]).map(id=>{
+    const room = ROOM_OPTIONS.find(item=>item.id===String(id));
+    return room?.place ? room.place+" · "+id : "حجرة "+id;
+  }).join(" ← ");
   return '<article class="period-entry"><div class="clinic-line"><h4>'+escapeHtml(row.clinic)+'</h4>'+
-    '<span class="room">حجرة '+escapeHtml(row.route?.join(' ← ')||row.room)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
+    '<span class="room">'+escapeHtml(roomLabel)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
     '<span class="clinic-time">موعد العيادة <strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></span></div><dl>'+
     reportMetric("انتهاء السابقة",row.previous ? reportClock(row.previous) : "—")+
-    reportMetric("منفّذ التجهيز",row.preparer)+
-    (row.assignedNurse?reportMetric("التمريض المكلّف (ليس منفّذ التجهيز)",row.assignedNurse):"")+
-    reportMetric("موعد تجهيز العيادة",reportClock(row.opened))+
-    reportMetric("تأخير تجهيز الفترة (غير منسوب لشخص)",delayText)+
+    reportMetric("موعد التجهيز",reportClock(row.opened))+
+    reportMetric("تأخير التجهيز",delayText,row.delay===null ? "" : row.delay ? "late" : "on-time")+
     reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : "—")+
     reportMetric("انتهاء الحالية",row.end ? reportClock(row.end) : row.ongoing ? "مستمرة حاليًا" : "—")+'</dl>'+
-    '<details class="period-activity"><summary>تسلسل التجهيز والنقل والاستلام</summary><ul>'+row.activity.map(a=>
+    '<details class="period-activity"><summary>تسلسل التجهيز والنقل والاستلام</summary>'+
+    (row.assignedNurse?'<p>التمريض المكلّف (ليس منفّذ التجهيز): '+escapeHtml(row.assignedNurse)+'</p>':"")+
+    '<ul>'+row.activity.map(a=>
       '<li>'+escapeHtml(reportClock(a.at)+' — '+a.kind+' — '+a.actor+' — حجرة '+a.room)+'</li>').join("")+'</ul></details>'+
     (row.transferUncertain?'<p>سجل النقل غير مكتمل؛ يلزم مراجعة الفترة.</p>':'')+'</article>';
 }
@@ -13212,7 +13216,7 @@ function filterPeriodReport(){
   }
   $("#periodReportRows").innerHTML = Array.from(groups,([name,periods])=>
     '<section class="nurse-group"><header class="group-head"><h3>'+escapeHtml(name)+'</h3>'+
-    '<span class="period-count">عدد التجهيزات المعروضة: '+ar(periods.length)+'</span></header>'+
+    '<span class="period-count">عدد الفترات: '+ar(periods.length)+'</span></header>'+
     periods.map(renderReportPeriod).join("")+'</section>').join("");
   $("#periodReportStatus").textContent=count ? "عدد الفترات المعروضة: "+ar(count) :
     needle ? "لا توجد نتائج مطابقة." : "لا توجد فترات تجهيز مسجّلة اليوم.";
