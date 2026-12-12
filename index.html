@@ -15044,6 +15044,7 @@ let nursingPeriod = null;
 let nursingReview = null;
 const pendingTransitionRequests=new Map();
 let nursingLoadSerial = 0;
+let nursingLoadInFlight = 0;
 let nursingAuthPending = false;
 let nursingAuthError = false;
 let nursingAuthReady = false;
@@ -15405,9 +15406,12 @@ async function sendTransition(action,reviewed,fields={}){
   }finally{pending.inFlight=false;}
 }
 async function loadNursingPeriod(){
-  if(nursingSetupSaving) return;
+  const personal = AUTH_SCOPE === "nurse-individual";
+  if(nursingSetupSaving || (personal && (location.hash !== "#/setup" || nursingLoadInFlight))) return;
   nursingSetupDraft = false;
   const serial = ++nursingLoadSerial;
+  if(personal) nursingLoadInFlight = serial;
+  const loadUid = personal ? auth.currentUser?.uid : null;
   setupWizardStep = 0;
   setNursingRoomOpening(true);
   nursingPeriod = null;nursingReview=null;renderNursingSetup();
@@ -15415,7 +15419,7 @@ async function loadNursingPeriod(){
   try{
     const reviewed = await captureTransitionReview(DISPLAY_SLOT_ID,clinicRef);
     const data=reviewed.clinic||{};
-    if(serial !== nursingLoadSerial) return;
+    if(serial !== nursingLoadSerial || (personal && (location.hash !== "#/setup" || $("#setupRoomSelect").value !== DISPLAY_SLOT_ID || !loadUid || individualNurseIdentity()?.uid !== loadUid))) return;
     nursingReview=reviewed; nursingPeriod = data;
     if(nursingSetupMode === "enter" && data.status === "finished") nursingSetupMode = "new";
     const identity = currentNursingIdentity();
@@ -15428,36 +15432,26 @@ async function loadNursingPeriod(){
     if(canResume && isAdminUser()){
       rememberNursingRoom(data,data.nurse);applyClinicSnapshot(data);location.hash = "#/nurse";route();return;
     }
-    if(canResume && (localHandoverMatches || ownsRoom)){
-      let resumed = data;
-      if(!localHandoverMatches){
-        const rooms = Object.values(nursingRooms).filter(entry=>entry.uid === individual.uid && entry.day === operationalDayKey());
-        if(!identity && rooms.length >= 2){
-          $("#setupMsg").textContent = "يمكن التحكم في حجرتين فقط. اخرج من غرفة التحكم لإعادة اختيار الحجرات.";
-          return;
-        }
-        if(!nursingServerAvailable()) throw new Error("offline");
-        const receipt=await sendTransition("takeover",reviewed);
-        if(serial !== nursingLoadSerial || DISPLAY_SLOT_ID !== $("#setupRoomSelect").value || individualNurseIdentity()?.uid !== individual.uid) return;
-        resumed=(await clinicRef.get()).val();
-        if(serial !== nursingLoadSerial || DISPLAY_SLOT_ID !== $("#setupRoomSelect").value || individualNurseIdentity()?.uid !== individual.uid) return;
-        if(!resumed||resumed.handoverId!==receipt.handoverId||resumed.periodId!==receipt.periodId||resumed.sessionStart!==receipt.sessionStart)throw Error("period-changed");
-      }
-      rememberNursingRoom(resumed,individual?.name || identity.nurse);
-      applyClinicSnapshot(resumed);
+    if(canResume && localHandoverMatches){
+      rememberNursingRoom(data,individual?.name || identity.nurse);
+      applyClinicSnapshot(data);
       location.hash = "#/nurse";
       route();
       return;
     }
-    if(nursingSetupMode === "enter" && periodIsCurrent(data)){
+    // A saved matching handover resumes without a write. Otherwise the existing
+    // confirmation screen must be submitted before changing the handover.
+    if(nursingSetupMode === "enter" && periodIsCurrent(data) && !(canResume && ownsRoom)){
       const choice = await chooseOccupiedNursingRoom(data);
-      if(serial !== nursingLoadSerial || DISPLAY_SLOT_ID !== $("#setupRoomSelect").value) return;
+      if(serial !== nursingLoadSerial || DISPLAY_SLOT_ID !== $("#setupRoomSelect").value || (personal && (location.hash !== "#/setup" || individualNurseIdentity()?.uid !== loadUid))) return;
       if(choice === "back"){
+        if(personal && nursingLoadInFlight === serial) nursingLoadInFlight = 0;
         setNursingRoomOpening(false);
         $("#setupRoomChange").click();
         return;
       }
       if(choice === "new"){
+        if(personal && nursingLoadInFlight === serial) nursingLoadInFlight = 0;
         openNursingData("new");
         return;
       }
@@ -15481,6 +15475,7 @@ async function loadNursingPeriod(){
       : "تعذر فتح الحجرة. تحقق من الاتصال والصلاحيات وأعد المحاولة.";
     $("#nursingRetry").hidden = false;
   }finally{
+    if(personal && nursingLoadInFlight === serial) nursingLoadInFlight = 0;
     if(serial === nursingLoadSerial) setNursingRoomOpening(false);
   }
 }
@@ -15525,7 +15520,7 @@ function setSetupWizardStep(step){
 }
 $("#setupWizardBack").onclick = ()=>setSetupWizardStep(setupWizardStep-1);
 $("#setupRoomChange").onclick = ()=>{
-  if(nursingSetupSaving) return;
+  if(nursingSetupSaving || (AUTH_SCOPE === "nurse-individual" && nursingLoadInFlight)) return;
   ++nursingLoadSerial;
   nursingSetupDraft = false;
   $("#setupRoomSelect").value = "";
@@ -15636,7 +15631,7 @@ $("#setupRoomSelect").addEventListener("change",()=>{
 });
 $("#setupStepBack").addEventListener("click",()=>{ if(nursingSetupSaving) return; nursingSetupDraft = false; location.hash = "#/nurse"; });
 function prefillSetup(){
-  if(nursingSetupSaving || nursingSetupDraft) return;
+  if(nursingSetupSaving || nursingSetupDraft || (AUTH_SCOPE === "nurse-individual" && nursingLoadInFlight)) return;
   if(auth.currentUser){
     clearNursingAuthWait();
     if(pendingSetupRoom){
@@ -15824,7 +15819,7 @@ document.addEventListener("click", e=>{
 });
 
 $("#saveSetupBtn").addEventListener("click", async ()=>{
-  if(nursingSetupSaving) return;
+  if(nursingSetupSaving || (AUTH_SCOPE === "nurse-individual" && (location.hash !== "#/setup" || nursingLoadInFlight || !nursingSetupDraft))) return;
   const msg = $("#setupMsg");
   if(!nursingRoomAccess() || !nursingPeriod || $("#setupRoomSelect").value !== DISPLAY_SLOT_ID) return void (msg.textContent = "اختر الحجرة وانتظر تحميل بياناتها");
   const reviewedAtClick=nursingReview,roomAtClick=DISPLAY_SLOT_ID,userAtClick=auth.currentUser?.uid;
