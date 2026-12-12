@@ -13113,7 +13113,7 @@ function buildPeriodReport(events){
       processedTransfers.add(event.id);
       if(!prior?.event || prior.end || !reportTransferMatches(prior,m)){if(prior?.event)prior.transferUncertain=true;continue;}
       // Leaving a room is availability, not the end of the ongoing period.
-      rooms.set(m.from,{end:m.at});
+      rooms.set(m.from,{end:m.at,availabilityReason:"نقل سابق"});
       prior.periodId=m.periodId;
       prior.room=m.to;
       prior.route.push(m.to);
@@ -13126,19 +13126,34 @@ function buildPeriodReport(events){
     if(event.action === "clinic_prepared"){
       const session = Number(event.details?.sessionStart);
       const opened = session || event.createdAt;
-      const row = {event,session,opened,previous:prior?.end || 0,uncertain:!!prior && !prior.end,room:event.roomId,route:[event.roomId],periodId:event.details?.periodId||"",
+      const available = prior?.available || prior?.end || 0;
+      const row = {event,session,opened,previous:prior?.end || 0,available,uncertain:!!prior && !available,
+        previousReason:prior?.end ? (prior.availabilityReason || "") : !prior ? "أول فترة مسجّلة" : prior.resetReason || "لم يُسجّل انتهاء السابقة",
+        room:event.roomId,route:[event.roomId],periodId:event.details?.periodId||"",
         activity:[{kind:"تجهيز الفترة",at:opened,actor:periodReportActor(event),room:event.roomId}]};
       rooms.set(event.roomId,row);
       rows.push(row);
     }else if(event.action === "clinic_reset"){
-      rooms.set(event.roomId,{});
+      const fullClear = event.summary === "تصفير العيادة بالكامل" && event.actorRole === "admin";
+      const sameData = event.summary === "تصفير العيادة بنفس البيانات";
+      // Full clear releases the room; resetting the counter creates a different period, not a free room.
+      if(fullClear && prior && !reportEventMatches(prior,event)) continue;
+      if(prior?.event && (fullClear || sameData)){
+        prior.resetAt=event.createdAt;
+        prior.activity.push({kind:fullClear ? "تصفير الحجرة بالكامل" : "تصفير الأدوار بنفس البيانات",at:event.createdAt,actor:periodReportActor(event),room:event.roomId});
+      }
+      if(fullClear){
+        rooms.set(event.roomId,{end:prior?.end || 0,available:event.createdAt,resetReason:"تصفير سابق للحجرة",availabilityReason:prior?.availabilityReason||""});
+      }else{
+        rooms.set(event.roomId,{session:Number(event.details?.sessionStart)||0,periodId:event.details?.periodId||"",resetReason:sameData ? "تصفير سابق للأدوار" : "تصفير سابق — نوعه غير مؤكد"});
+      }
     }else if(prior?.event && !prior.end && event.action === "nurse_control_enter"){
       if(event.actorRole!=="nurse" || !periodReportAttributionMatches(prior,event)) continue;
       if(event.id && processedHandovers.has(event.id)) continue;
       if(event.id) processedHandovers.add(event.id);
       prior.activity.push({kind:"استلام واستكمال",at:event.createdAt,actor:periodReportActor(event),room:event.roomId});
     }else if(prior && event.action === "clinic_finished"){
-      if(!prior.end) prior.end = event.createdAt;
+      if(!prior.end && !prior.available && reportEventMatches(prior,event)) prior.end = event.createdAt;
     }else if(prior?.event && !prior.end && !prior.first && event.action === "queue_number" &&
       /من 0 إلى [1-9]/.test(reportDigits(event.summary))){
       prior.first = event.createdAt;
@@ -13157,7 +13172,7 @@ function buildPeriodReport(events){
     const hours = validClinicHours(storedHours) ? storedHours : samePeriod ? live.clinicHours : null;
     const storedDoctor = String(event.details?.doctor || "").trim();
     const doctor = storedDoctor && storedDoctor !== "—" ? doctorDisplayFromData({doctor:storedDoctor,doctorDisplayName:event.details?.doctorDisplayName}) : samePeriod && live.doctor && live.doctor !== "—" ? doctorDisplayFromData(live) : "—";
-    let delay = null, schedule = "غير متاح";
+    let delay = null, schedule = "غير متاح", targetText = "";
     if(validClinicHours(hours)){
       schedule = clinicHourText(hours.from)+" – "+clinicHourText(hours.to);
       if(!row.uncertain){
@@ -13167,7 +13182,10 @@ function buildPeriodReport(events){
           return (t.hour*60+t.minute+1260)%1440;
         };
         const target = (hours.from+1260)%1440-30;
-        delay = Math.max(0,minute(row.opened)-Math.max(target,row.previous ? minute(row.previous) : -Infinity));
+        const available = row.available ? minute(row.available) : -Infinity;
+        const deadline = Math.max(target,available);
+        delay = Math.max(0,minute(row.opened)-deadline);
+        targetText = clinicHourText((deadline+180+1440)%1440);
       }
     }
     const preparer = periodReportActor(event);
@@ -13175,8 +13193,10 @@ function buildPeriodReport(events){
     const assignedNurse = event.actorRole === "admin" && String(event.id||"").startsWith("transition_") && typeof event.details?.assignedNurse === "string" ? event.details.assignedNurse.trim() : "";
     const clinic = event.clinicName || "—";
     // Delay is a room/period indicator only: no pre-preparation assignment history is available.
-    return {nurse,preparer,assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,
-      first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,end:row.end,ongoing:!row.transferUncertain && samePeriod && (!row.periodId || live.periodId===row.periodId) && (["active","break"].includes(live.status) || (live.status==="idle" && live.prepared===true)),
+    const sameLivePeriod = !row.transferUncertain && !row.resetAt && samePeriod && (!row.periodId || live.periodId===row.periodId);
+    const firstReason = row.first ? "" : sameLivePeriod && !row.end && live.status==="idle" && live.prepared===true ? "لم يبدأ الكشف" : sameLivePeriod && !row.end && ["active","break"].includes(live.status) && live.maxReached===0 && live.current===0 ? "لم يُسجّل أول دور بعد" : "لا يوجد توقيت مسجّل";
+    return {nurse,preparer,assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.available,firstReason,resetAt:row.resetAt,targetText,
+      first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,end:row.end,ongoing:sameLivePeriod && (["active","break"].includes(live.status) || (live.status==="idle" && live.prepared===true)),
       key:reportSearchKey([nurse,preparer,assignedNurse,clinic,doctor,samePeriod ? live.doctor : "",...row.route,...row.activity.map(a=>a.actor)].join(" "))};
   }).sort((a,b)=>a.opened-b.opened);
 }
@@ -13185,7 +13205,8 @@ function reportMetric(label,value,tone=""){
   return '<div><dt>'+label+'</dt><dd class="'+style+'">'+escapeHtml(value)+'</dd></div>';
 }
 function renderReportPeriod(row){
-  const delayText = row.delay===null ? "—" : row.delay ? ar(row.delay)+" د" : "في الموعد";
+  const delayText = row.delay===null ? (row.schedule==="غير متاح" ? "موعد غير مسجّل" : "غير قابل للحساب") : row.delay ? ar(row.delay)+" د" : "في الموعد";
+  const previousText = row.previous ? (row.previousReason ? row.previousReason+" · " : "")+reportClock(row.previous) : row.previousReason+(row.available ? " · "+reportClock(row.available) : "");
   const roomLabel = (row.route?.length ? row.route : [row.room]).map(id=>{
     const room = ROOM_OPTIONS.find(item=>item.id===String(id));
     return room?.place ? room.place+" · "+id : "حجرة "+id;
@@ -13193,12 +13214,14 @@ function renderReportPeriod(row){
   return '<article class="period-entry"><div class="clinic-line"><h4>'+escapeHtml(row.clinic)+'</h4>'+
     '<span class="room">'+escapeHtml(roomLabel)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
     '<span class="clinic-time">موعد العيادة <strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></span></div><dl>'+
-    reportMetric("انتهاء السابقة",row.previous ? reportClock(row.previous) : "—")+
+    reportMetric("انتهاء السابقة",previousText,row.previous ? "" : "muted")+
     reportMetric("موعد التجهيز",reportClock(row.opened))+
-    reportMetric("تأخير التجهيز",delayText,row.delay===null ? "" : row.delay ? "late" : "on-time")+
-    reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : "—")+
-    reportMetric("انتهاء الحالية",row.end ? reportClock(row.end) : row.ongoing ? "مستمرة حاليًا" : "—")+'</dl>'+
+    reportMetric("تأخير التجهيز",delayText,row.delay===null ? "muted" : row.delay ? "late" : "on-time")+
+    reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : row.firstReason,row.first ? "" : "muted")+
+    reportMetric("انتهاء الحالية",row.end ? reportClock(row.end) : row.resetAt ? "تصفير · "+reportClock(row.resetAt) : row.ongoing ? "مستمرة حاليًا" : "لا يوجد انتهاء مسجّل")+'</dl>'+
     '<details class="period-activity"><summary>تسلسل التجهيز والنقل والاستلام</summary>'+
+    (row.targetText?'<p>الموعد المطلوب للتجهيز: '+escapeHtml(row.targetText)+'</p>':"")+
+    (row.available && row.available!==row.previous?'<p>إتاحة الحجرة بعد التصفير: '+escapeHtml(reportClock(row.available))+'</p>':"")+
     (row.assignedNurse?'<p>التمريض المكلّف (ليس منفّذ التجهيز): '+escapeHtml(row.assignedNurse)+'</p>':"")+
     '<ul>'+row.activity.map(a=>
       '<li>'+escapeHtml(reportClock(a.at)+' — '+a.kind+' — '+a.actor+' — حجرة '+a.room)+'</li>').join("")+'</ul></details>'+
