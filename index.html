@@ -10845,6 +10845,8 @@ const individualRoomNavigationKey = "islahIndividualRoomNavigation:v2:" + locati
 let individualRoomNavigation = null;
 let individualSelectedRoom = "";
 let individualNursingRefresh = false;
+let individualEntryResume = AUTH_SCOPE === "nurse-individual" && (location.hash === "#/nurse-individual" || (location.hash === "#/setup" && Boolean(explicitRoom)));
+let individualAutoResumeRoom = "";
 if(AUTH_SCOPE === "nurse-individual"){
   try{
     const handoff = JSON.parse(sessionStorage.getItem(individualRoomNavigationKey) || "null");
@@ -10853,15 +10855,8 @@ if(AUTH_SCOPE === "nurse-individual"){
     localStorage.removeItem(NURSING_RESUME_KEY);
   }catch(error){}
   nursingResume = null;
-  if(location.hash === "#/nurse" && !individualRoomNavigation){
-    const navigation = performance.getEntriesByType?.("navigation")[0];
-    // A retained same-tab session can survive a navigation that is not labelled reload.
-    // Do not persist a room or a handover in localStorage.
-    let retained = null;
-    try { retained = JSON.parse(sessionStorage.getItem("islahIndividualNursingRooms:v2") || "{}")[explicitRoom]; } catch(error) {}
-    const retainedRoom = Boolean(explicitRoom && retained?.uid && retained?.handoverId && Number.isSafeInteger(retained.sessionStart) && retained.sessionStart > 0);
-    individualNursingRefresh = ((navigation ? navigation.type === "reload" : performance.navigation?.type === 1) || retainedRoom) &&
-      (!explicitRoom || ROOM_OPTIONS.some(room=>room.id === explicitRoom));
+  if(location.hash === "#/nurse"){
+    individualNursingRefresh = !explicitRoom || ROOM_OPTIONS.some(room=>room.id === explicitRoom);
     if(!individualNursingRefresh){
       const url = new URL(location.href);
       url.hash = "#/setup";
@@ -11376,6 +11371,12 @@ setTimeout(()=>{
     if(firebaseConnected) recordDailyVisit().catch(()=>{});
     if(firebaseConnected && AUTH_SCOPE === "nurse-individual" && !nursingAuthReady && auth.currentUser){
       scheduleIndividualNurseAuthRetry(auth.currentUser, 200);
+    }else if(firebaseConnected && AUTH_SCOPE === "nurse-individual" && nursingAuthReady && individualNurseIdentity()){
+      if(location.hash === "#/setup" && individualAutoResumeRoom === DISPLAY_SLOT_ID) prefillSetup();
+      else if(location.hash === "#/nurse"){
+        verifyPersonalNursingControl();
+        renderAll(false);
+      }
     }
   });
 }, 0);
@@ -14567,9 +14568,19 @@ function route(){
     return;
   }
   syncAdminRoomControls();
+  if(h === "setup" && AUTH_SCOPE === "nurse-individual" && nursingAuthReady && individualNurseIdentity() && individualEntryResume){
+    individualEntryResume = false;
+    const room = explicitRoom || preferredPersonalNursingRoom();
+    if(!individualSelectedRoom && room && openPersonalNursingResume(room)) return;
+  }
   if(h === "nurse-individual"){
     if(!nursingAuthReady) return;
     if(individualNurseIdentity()){
+      if(individualEntryResume){
+        individualEntryResume = false;
+        const room = preferredPersonalNursingRoom();
+        if(room && openPersonalNursingResume(room)) return;
+      }
       clearNursingSetupRoom();
       pendingSetupRoom = "";
       nursingSetupDraft = false;
@@ -14628,7 +14639,20 @@ function route(){
       location.hash = "#/setup";
     }
     if(!nursingRoomAccess()){ showNursingLogin(); }
+    else if(h === "nurse" && AUTH_SCOPE === "nurse-individual" && !personalNursingEntryVerified()){
+      if(currentNursingIdentity() && openPersonalNursingResume(DISPLAY_SLOT_ID)) return;
+      clearNursingSetupRoom();
+      nursingSetupDraft = false;
+      nursingSetupMode = "enter";
+      location.hash = "#/setup";
+      return;
+    }
     else if(h === "nurse" && (isAdminUser() || currentNursingIdentity()) && (setupData || restoreNursingSetupFromIdentity())){
+      if(AUTH_SCOPE === "nurse-individual" && nursingRoomLoaded && !personalNursingLiveMatches()){
+        show("nurse");
+        verifyPersonalNursingControl();
+        return;
+      }
       if(nursingRoomLoaded && !isAdminUser() && !nursingHandoverMatches({handoverId:nursingLiveHandoverId})){ requireNursingHandover(); return; }
       show("nurse"); renderNursingRoomSwitch(); saveNursingResume();
     }
@@ -15151,6 +15175,189 @@ let nursingRoomLoaded = false;
 let nursingLiveSessionStart = 0;
 let nursingLiveHandoverId = "";
 let nursingLiveOwnerKey = "";
+let nursingLiveOperationalDay = "";
+let personalNursingSnapshotVersion = 0;
+let personalNursingLatestRaw = null;
+let personalNursingVerifiedEntry = null;
+let personalNursingCheck = null;
+const PERSONAL_NURSING_MEMORY_PREFIX = "islahIndividualHandover:v3:" + location.pathname + ":";
+function personalNursingMemoryKey(uid,room){ return PERSONAL_NURSING_MEMORY_PREFIX + uid + ":" + room; }
+function validPersonalNursingCandidate(entry,uid){
+  return Boolean(entry && uid && entry.uid === uid && entry.day === operationalDayKey() &&
+    typeof entry.handoverId === "string" && entry.handoverId && entry.handoverId.length <= 200 &&
+    Number.isSafeInteger(entry.sessionStart) && entry.sessionStart > 0 && entry.sessionStart <= 8640000000000000 &&
+    operationalDayKey(entry.sessionStart) === entry.day);
+}
+function validPersonalNursingMemory(entry,uid){
+  return validPersonalNursingCandidate(entry,uid) && typeof entry.periodId === "string" && Boolean(entry.periodId) && entry.periodId.length <= 200;
+}
+function readPersonalNursingMemory(uid,room){
+  if(AUTH_SCOPE !== "nurse-individual" || !uid) return null;
+  try{
+    const key = personalNursingMemoryKey(uid,room);
+    const entry = JSON.parse(localStorage.getItem(key) || "null");
+    if(validPersonalNursingMemory(entry,uid)) return entry;
+    if(entry) localStorage.removeItem(key);
+  }catch(error){}
+  return null;
+}
+function samePersonalNursingEntry(a,b){
+  return Boolean(a && b && a.uid === b.uid && a.day === b.day && a.periodId === b.periodId &&
+    a.handoverId === b.handoverId && a.sessionStart === b.sessionStart);
+}
+function rememberPersonalNursingMemory(room,entry){
+  if(AUTH_SCOPE !== "nurse-individual" || !validPersonalNursingMemory(entry,auth.currentUser?.uid)) return;
+  // Keep only the exact handover on this browser. Never adopt a handover merely because its nurse name matches.
+  try{
+    const key = personalNursingMemoryKey(entry.uid,room);
+    const old = readPersonalNursingMemory(entry.uid,room);
+    if(samePersonalNursingEntry(old,entry) && old.savedAt === entry.savedAt) return;
+    localStorage.setItem(key,JSON.stringify({uid:entry.uid,day:entry.day,periodId:entry.periodId,
+      handoverId:entry.handoverId,sessionStart:entry.sessionStart,savedAt:entry.savedAt || Date.now()}));
+  }catch(error){ nursingStorageUnavailable = true; }
+}
+function rememberPersonalNursingReceipt(room,receipt,account){
+  if(AUTH_SCOPE !== "nurse-individual" || !account || account.uid !== auth.currentUser?.uid || receipt?.actorUid !== account.uid ||
+     receipt.room !== room || !["prepare","edit","takeover"].includes(receipt.action)) return;
+  const entry = {uid:account.uid,nurse:account.name,day:operationalDayKey(),periodId:receipt.periodId,
+    handoverId:receipt.handoverId,sessionStart:receipt.sessionStart,savedAt:Date.now()};
+  if(!validPersonalNursingMemory(entry,account.uid)) return;
+  // A receipt can recover a closed page, but cannot unlock any controls until read-back matches.
+  personalNursingVerifiedEntry = null;
+  nursingRooms[room] = entry;
+  rememberPersonalNursingMemory(room,entry);
+  persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(nursingRooms));
+}
+function forgetPersonalNursingMemory(room,entry){
+  if(AUTH_SCOPE !== "nurse-individual" || !entry?.uid) return;
+  try{
+    const old = readPersonalNursingMemory(entry.uid,room);
+    // An obsolete tab must not delete a newer handover saved by another tab.
+    if(old && old.handoverId === entry.handoverId && old.sessionStart === entry.sessionStart &&
+       (!entry.periodId || old.periodId === entry.periodId)) localStorage.removeItem(personalNursingMemoryKey(entry.uid,room));
+  }catch(error){}
+}
+function clearPersonalNursingMemory(uid){
+  if(AUTH_SCOPE !== "nurse-individual" || !uid) return;
+  for(const room of ROOM_OPTIONS){
+    try{ localStorage.removeItem(personalNursingMemoryKey(uid,room.id)); }catch(error){}
+  }
+  personalNursingVerifiedEntry = null;
+  individualAutoResumeRoom = "";
+  individualEntryResume = false;
+}
+function hydratePersonalNursingMemory(account){
+  if(AUTH_SCOPE !== "nurse-individual" || !account || account.uid !== auth.currentUser?.uid) return;
+  nursingRooms = Object.fromEntries(Object.entries(nursingRooms).filter(([id,entry])=>
+    ROOM_OPTIONS.some(room=>room.id === id) && validPersonalNursingCandidate(entry,account.uid)));
+  for(const room of ROOM_OPTIONS){
+    // A tab with a prior identity may not silently adopt another tab's newer handover.
+    if(nursingRooms[room.id]) continue;
+    const saved = readPersonalNursingMemory(account.uid,room.id);
+    if(saved) nursingRooms[room.id] = {...saved,nurse:account.name};
+  }
+  persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(nursingRooms));
+}
+function preferredPersonalNursingRoom(){
+  const uid = individualNurseIdentity()?.uid;
+  if(!uid) return "";
+  const entries = Object.entries(nursingRooms).filter(([id,entry])=>ROOM_OPTIONS.some(room=>room.id === id) && validPersonalNursingCandidate(entry,uid))
+    .sort((a,b)=>Number(b[1].savedAt || 0)-Number(a[1].savedAt || 0));
+  if(entries.length > 1 && !Number(entries[0][1].savedAt)) return entries.some(([id])=>id === explicitRoom) ? explicitRoom : "";
+  return entries[0]?.[0] || "";
+}
+function openPersonalNursingResume(room){
+  if(!individualNurseIdentity() || !ROOM_OPTIONS.some(r=>r.id === room)) return false;
+  const entry = nursingRooms[room];
+  if(!validPersonalNursingCandidate(entry,auth.currentUser?.uid)) return false;
+  nursingSetupMode = "enter";
+  nursingSetupDraft = false;
+  if(room !== DISPLAY_SLOT_ID){
+    return openAuthorizedRoom(room,"#/setup",true) !== false;
+  }
+  individualAutoResumeRoom = room;
+  selectNursingSetupRoom(room);
+  if(location.hash === "#/setup") route();
+  else location.hash = "#/setup";
+  return true;
+}
+function personalNursingRecordMatches(data,entry,account,allowFinished=false){
+  return Boolean(data && entry && account?.roomOwnerKey && account.uid === auth.currentUser?.uid &&
+    validPersonalNursingCandidate(entry,account.uid) &&
+    entry.nurse === account.name && data.nurse === account.name && data.nurseOwnerKey === account.roomOwnerKey &&
+    typeof data.periodId === "string" && data.periodId && (!entry.periodId || data.periodId === entry.periodId) &&
+    entry.handoverId && data.handoverId === entry.handoverId && Number.isSafeInteger(data.sessionStart) &&
+    data.sessionStart > 0 && data.sessionStart === entry.sessionStart && operationalDayKey(data.sessionStart) === entry.day &&
+    periodIsCurrent(data) && (data.status === "active" || data.status === "break" ||
+      (data.status === "idle" && data.prepared === true) || (allowFinished && data.status === "finished")));
+}
+function reconcilePersonalNursingRead(data,version){
+  if(version === personalNursingSnapshotVersion) return data;
+  // A get() can deliver a value to the live listener too. Use the latest matching
+  // identity instead of repainting an older queue snapshot over a newer one.
+  const fields = ["periodId","handoverId","sessionStart","nurse","nurseOwnerKey","operationalDayKey","status","prepared"];
+  if(fields.every(key=>(data?.[key] ?? null) === (personalNursingLatestRaw?.[key] ?? null))) return personalNursingLatestRaw;
+  throw Error("resume-snapshot-changed");
+}
+function personalNursingLiveRecord(){
+  return {...state,periodId:transfer24PeriodId,sessionStart:nursingLiveSessionStart,handoverId:nursingLiveHandoverId,
+    nurseOwnerKey:nursingLiveOwnerKey,operationalDayKey:nursingLiveOperationalDay};
+}
+function personalNursingEntryVerified(){
+  return AUTH_SCOPE === "nurse-individual" && samePersonalNursingEntry(currentNursingIdentity(),personalNursingVerifiedEntry);
+}
+function personalNursingLiveMatches(){
+  return personalNursingRecordMatches(personalNursingLiveRecord(),currentNursingIdentity(),individualNurseIdentity(),true);
+}
+async function readPersonalNursingRoom(ref){
+  if(!firebaseConnected) throw Error("offline");
+  let timer;
+  try{
+    // SDK get() attempts the server first; never enable control without matching the saved fence.
+    const snapshot = await Promise.race([ref.get(),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("resume-read-timeout")),8000);})]);
+    if(!firebaseConnected) throw Error("offline");
+    return snapshot.val();
+  }finally{ clearTimeout(timer); }
+}
+function verifyPersonalNursingControl(){
+  if(AUTH_SCOPE !== "nurse-individual" || location.hash !== "#/nurse" || personalNursingCheck ||
+     !firebaseConnected || nursingSetupSaving || transfer24Busy || transfer24Pending || !nursingRoomLoaded ||
+     !personalNursingEntryVerified() || personalNursingLiveMatches()) return;
+  const entry = currentNursingIdentity(), account = individualNurseIdentity(), user = auth.currentUser;
+  const check = {};
+  personalNursingCheck = check;
+  const stillCurrent = ()=>personalNursingCheck === check && location.hash === "#/nurse" && auth.currentUser === user &&
+    individualNurseIdentity() === account && currentNursingIdentity() === entry && !nursingSetupSaving && !transfer24Busy && !transfer24Pending;
+  clearTimeout(writeTimer); wheelWritePending = false; clearTimeout(settleTimer);
+  flashSync("جارٍ التحقق من جلسة التحكم",false);
+  (async()=>{
+    try{
+      // A transient stale listener value must not destroy the device's saved handover.
+      for(let attempt=0;attempt<2;attempt++){
+        const version = personalNursingSnapshotVersion;
+        const snapshot = await readPersonalNursingRoom(clinicRef);
+        if(!stillCurrent()) return;
+        let data;
+        try{ data = reconcilePersonalNursingRead(snapshot,version); }catch(error){ continue; }
+        if(personalNursingRecordMatches(data,entry,account,true)){
+          applyClinicSnapshot(data);
+          return;
+        }
+        requireNursingHandover();
+        return;
+      }
+    }catch(error){
+      if(stillCurrent()) flashSync("تعذر التحقق من الجلسة، راجع الاتصال",false);
+    }finally{
+      if(personalNursingCheck === check){
+        personalNursingCheck = null;
+        if(auth.currentUser === user && location.hash === "#/nurse"){
+          renderAll(false); renderBookingStatus();
+        }
+      }
+    }
+  })();
+}
 function nursingHandoverMatches(data, identity = currentNursingIdentity()){
   return Boolean(identity && identity.handoverId && data && data.handoverId === identity.handoverId);
 }
@@ -15158,17 +15365,26 @@ function requireNursingHandover(){
   clearTimeout(writeTimer); wheelWritePending = false;
   clearTimeout(settleTimer);
   clearNursingResume();
+  if(AUTH_SCOPE === "nurse-individual"){
+    forgetPersonalNursingMemory(DISPLAY_SLOT_ID,currentNursingIdentity());
+    personalNursingVerifiedEntry = null;
+    individualAutoResumeRoom = "";
+  }
   delete nursingRooms[DISPLAY_SLOT_ID];
   persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(nursingRooms));
   nursingSetupDraft = false;
   nursingSetupMode = "enter";
   if(AUTH_SCOPE === "nurse-individual") clearNursingSetupRoom();
   else selectNursingSetupRoom(DISPLAY_SLOT_ID);
-  alert("التحكم الحالي باسم " + (state.nurse || "تمريض آخر") + ". اختر اسمك واستلم العيادة لاستئناف التحكم، دون تصفير الأدوار.");
+  alert(AUTH_SCOPE === "nurse-individual" ? "تغيرت الفترة أو تم استلام التحكم في الحجرة. اختر الحجرة وراجع الاستلام الحالي دون تصفير الأدوار." :
+    "التحكم الحالي باسم " + (state.nurse || "تمريض آخر") + ". اختر اسمك واستلم العيادة لاستئناف التحكم، دون تصفير الأدوار.");
   location.hash = "#/setup";
 }
 let nursingRooms = {};
-try { nursingRooms = JSON.parse(sessionStorage.getItem(NURSING_ROOMS_KEY) || "{}"); } catch(e) {}
+try {
+  const stored = JSON.parse(sessionStorage.getItem(NURSING_ROOMS_KEY) || "{}");
+  if(stored && typeof stored === "object" && !Array.isArray(stored)) nursingRooms = stored;
+} catch(e) {}
 if(nursingResumePending && nursingResume?.rooms){
   nursingRooms = {...nursingResume.rooms,...nursingRooms};
 }
@@ -15182,7 +15398,7 @@ function saveNursingResume(){
   if(nursingResumePending || (location.hash || "") !== "#/nurse" || !canControlCurrentRoom() || !setupData) return;
   const identity = currentNursingIdentity();
   if(!identity) return;
-  // Individual nursing: sessionStorage is enough for a same-tab refresh.
+  // The personal handover is saved when a verified room is opened, not by a background timer.
   if(AUTH_SCOPE === "nurse-individual") return;
   nursingResume = {view:"nurse",roomId:DISPLAY_SLOT_ID,uid:auth.currentUser.uid,day:operationalDayKey(),sessionStart:identity.sessionStart,rooms:nursingRooms,setup:setupData,scrollY:window.scrollY,optionsOpen:$("#nursingCurrentPeriod details").open};
   try { localStorage.setItem(NURSING_RESUME_KEY,JSON.stringify(nursingResume)); } catch(e) {}
@@ -15195,25 +15411,15 @@ function restoreNursingResume(){
       return false;
     }
     if(!nursingAuthReady) return true;
-    const identity = currentNursingIdentity();
-    if(nursingRoomAccess() && identity?.handoverId){
-      if(!nursingRoomLoaded) return true;
-      const period = {...state,sessionStart:nursingLiveSessionStart,handoverId:nursingLiveHandoverId};
-      const account = individualNurseIdentity();
-      if(account?.roomOwnerKey && nursingLiveOwnerKey === account.roomOwnerKey && state.nurse === account.name && identity.nurse === account.name &&
-         period.status !== "finished" && identity.sessionStart === nursingLiveSessionStart &&
-         nursingHandoverMatches(period,identity) && periodIsCurrent(period)){
-        clearNursingResume();
-        rememberNursingRoom(period,individualNurseIdentity().name);
-        renderAll(false);
-        return false;
-      }
-    }
+    const room = explicitRoom || preferredPersonalNursingRoom();
     clearNursingResume();
+    // If Firebase requires login again, verify the saved room after the account is authenticated.
+    if(!individualNurseIdentity()) individualEntryResume = true;
+    if(room && openPersonalNursingResume(room)) return true;
     clearNursingSetupRoom();
     nursingSetupMode = "enter";
     location.hash = "#/setup";
-    return false;
+    return true;
   }
   // Wait for Firebase's restored account before touching the saved nursing identity.
   if(!nursingAuthReady) return true;
@@ -15257,9 +15463,13 @@ function restoreNursingResume(){
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState === "hidden") saveNursingResume();
   else if(nursingResumePending) route();
+  else if(AUTH_SCOPE === "nurse-individual") verifyPersonalNursingControl();
 });
 window.addEventListener("pagehide",saveNursingResume);
-window.addEventListener("pageshow",()=>{ if(nursingResumePending) route(); });
+window.addEventListener("pageshow",()=>{
+  if(nursingResumePending) route();
+  else if(AUTH_SCOPE === "nurse-individual") verifyPersonalNursingControl();
+});
 
 function nursingRoomAccess(){
   if(AUTH_SCOPE === "nurse-individual") return Boolean(individualNurseIdentity());
@@ -15285,18 +15495,28 @@ function persistNursingSessionItem(key,value){
 }
 function restoreNursingSetupFromIdentity(){
   if(setupData || !nursingRoomLoaded || !nursingRoomAccess()) return false;
+  if(AUTH_SCOPE === "nurse-individual" && (!personalNursingEntryVerified() || !personalNursingLiveMatches())) return false;
   const identity = currentNursingIdentity();
   if(!identity || identity.sessionStart !== nursingLiveSessionStart ||
      !nursingHandoverMatches({handoverId:nursingLiveHandoverId},identity) ||
      !periodIsCurrent({...state,sessionStart:nursingLiveSessionStart})) return false;
-  rememberNursingRoom({...state,sessionStart:nursingLiveSessionStart,handoverId:nursingLiveHandoverId},identity.nurse);
+  rememberNursingRoom(AUTH_SCOPE === "nurse-individual" ? personalNursingLiveRecord() : {...state,sessionStart:nursingLiveSessionStart,handoverId:nursingLiveHandoverId},identity.nurse);
   return true;
 }
 function rememberNursingRoom(data,nurse){
+  const entry = {uid:auth.currentUser.uid,day:operationalDayKey(),nurse,handoverId:data.handoverId || "",sessionStart:Number(data.sessionStart || 0),doctor:data.doctor,clinicName:data.clinicName || data.specialty};
+  if(AUTH_SCOPE === "nurse-individual"){
+    entry.periodId = data.periodId || "";
+    entry.savedAt = Date.now();
+    if(!validPersonalNursingMemory(entry,auth.currentUser.uid) || !personalNursingRecordMatches(data,entry,individualNurseIdentity(),true)) throw Error("period-changed");
+    personalNursingVerifiedEntry = entry;
+    if(data.status === "finished") forgetPersonalNursingMemory(DISPLAY_SLOT_ID,entry);
+    else rememberPersonalNursingMemory(DISPLAY_SLOT_ID,entry);
+  }
   Object.keys(nursingRooms).forEach(id=>{
-    if(nursingRooms[id].uid !== auth.currentUser.uid || nursingRooms[id].day !== operationalDayKey()) delete nursingRooms[id];
+    if(nursingRooms[id]?.uid !== auth.currentUser.uid || nursingRooms[id]?.day !== operationalDayKey()) delete nursingRooms[id];
   });
-  nursingRooms[DISPLAY_SLOT_ID] = {uid:auth.currentUser.uid,day:operationalDayKey(),nurse,handoverId:data.handoverId || "",sessionStart:Number(data.sessionStart || 0),doctor:data.doctor,clinicName:data.clinicName || data.specialty};
+  nursingRooms[DISPLAY_SLOT_ID] = entry;
   const clinic = directorySpecialties().find(item=>item.name === (data.clinicName || data.specialty));
   setupData = {clinicId:clinic?.id || "",clinicName:data.clinicName || data.specialty,doctor:data.doctor,nurse,operationalDayKey:operationalDayKey()};
   persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(nursingRooms));
@@ -15306,6 +15526,7 @@ function rememberNursingRoom(data,nurse){
 }
 function switchNursingRoom(){
   if(nursingSetupSaving || !hasNursingDirectoryAccess()) return;
+  individualAutoResumeRoom = "";
   saveNursingResume();
   nursingSetupDraft = false;
   nursingSetupMode = "enter";
@@ -15514,6 +15735,39 @@ async function loadNursingPeriod(){
   nursingPeriod = null;nursingReview=null;acknowledgedNursingTakeover=null;renderNursingSetup();
   $("#setupMsg").textContent = "";
   try{
+    const savedEntry = personal && nursingSetupMode === "enter" ? currentNursingIdentity() : null;
+    const autoResume = personal && individualAutoResumeRoom === DISPLAY_SLOT_ID;
+    if(savedEntry){
+      const version = personalNursingSnapshotVersion;
+      const snapshot = await readPersonalNursingRoom(clinicRef);
+      if(serial !== nursingLoadSerial || location.hash !== "#/setup" || $("#setupRoomSelect").value !== DISPLAY_SLOT_ID ||
+         !loadUid || individualNurseIdentity()?.uid !== loadUid || currentNursingIdentity() !== savedEntry) return;
+      const live = reconcilePersonalNursingRead(snapshot,version);
+      const account = individualNurseIdentity();
+      if(personalNursingRecordMatches(live,savedEntry,account)){
+        individualAutoResumeRoom = "";
+        // The read path never calls sendTransition; it restores the exact same handover.
+        nursingPeriod = live;
+        rememberNursingRoom(live,account.name);
+        applyClinicSnapshot(live);
+        location.hash = "#/nurse";
+        route();
+        return;
+      }
+      forgetPersonalNursingMemory(DISPLAY_SLOT_ID,savedEntry);
+      delete nursingRooms[DISPLAY_SLOT_ID];
+      persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(nursingRooms));
+      personalNursingVerifiedEntry = null;
+    }
+    if(autoResume){
+      individualAutoResumeRoom = "";
+      clearNursingSetupRoom();
+      $("#setupRoomSelect").value = "";
+      nursingPeriod = null; nursingReview = null;
+      renderNursingSetup();
+      $("#setupMsg").textContent = "الجلسة المحفوظة لم تعد متاحة للاستكمال. اختر الحجرة وراجع الفترة الحالية دون تصفير الأدوار.";
+      return;
+    }
     const reviewed = await captureTransitionReview(DISPLAY_SLOT_ID,clinicRef);
     const data=reviewed.clinic||{};
     if(serial !== nursingLoadSerial || (personal && (location.hash !== "#/setup" || $("#setupRoomSelect").value !== DISPLAY_SLOT_ID || !loadUid || individualNurseIdentity()?.uid !== loadUid))) return;
@@ -15529,7 +15783,7 @@ async function loadNursingPeriod(){
     if(canResume && isAdminUser()){
       rememberNursingRoom(data,data.nurse);applyClinicSnapshot(data);location.hash = "#/nurse";route();return;
     }
-    if(canResume && localHandoverMatches){
+    if(!personal && canResume && localHandoverMatches){
       rememberNursingRoom(data,individual?.name || identity.nurse);
       applyClinicSnapshot(data);
       location.hash = "#/nurse";
@@ -15567,8 +15821,8 @@ async function loadNursingPeriod(){
     renderNursingSetup();
   }catch(e){
     if(serial !== nursingLoadSerial) return;
-    $("#setupMsg").textContent = e.message === "period-changed"
-      ? "تغيّرت الفترة أو استلام الحجرة. راجعي بياناتها وحاولي مرة تانية."
+    $("#setupMsg").textContent = e.message === "period-changed" || e.message === "resume-snapshot-changed"
+      ? "تغيّرت الفترة أو استلام الحجرة أثناء التحقق. أعد المحاولة دون تصفير الأدوار."
       : "تعذر فتح الحجرة. تحقق من الاتصال والصلاحيات وأعد المحاولة.";
     $("#nursingRetry").hidden = false;
   }finally{
@@ -15578,6 +15832,7 @@ async function loadNursingPeriod(){
 }
 function openNursingData(mode){
   if(nursingSetupSaving) return;
+  if(AUTH_SCOPE === "nurse-individual") individualAutoResumeRoom = "";
   clearTimeout(writeTimer); wheelWritePending = false;
   clearTimeout(settleTimer);
   nursingSetupDraft = false;
@@ -15619,6 +15874,7 @@ $("#setupWizardBack").onclick = ()=>setSetupWizardStep(setupWizardStep-1);
 $("#setupRoomChange").onclick = ()=>{
   if(nursingSetupSaving || (AUTH_SCOPE === "nurse-individual" && nursingLoadInFlight)) return;
   ++nursingLoadSerial;
+  individualAutoResumeRoom = "";
   nursingSetupDraft = false;
   $("#setupRoomSelect").value = "";
   setSetupWizardStep(0);
@@ -15704,6 +15960,7 @@ function prepareSetupWizard(){
 }
 $("#setupRoomSelect").addEventListener("change",()=>{
   if(nursingRoomOpening) return;
+  individualAutoResumeRoom = "";
   const roomId = $("#setupRoomSelect").value;
   if(!roomId){ pendingSetupRoom = ""; return; }
   if(!setupWizardRooms().some(room=>room.id === roomId)) return;
@@ -15980,6 +16237,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     const acknowledged = personalTakeover && acknowledgedNursingTakeover?.review === reviewedAtClick && acknowledgedNursingTakeover.uid === userAtClick ? acknowledgedNursingTakeover : null;
     const receipt=acknowledged ? acknowledged.receipt : await sendTransition(takeover?"takeover":edit?"edit":"prepare",reviewedAtClick,fields);
     clinicWriteCompleted=true;
+    if(individual && !acknowledged) rememberPersonalNursingReceipt(roomId,receipt,individual);
     handoverId=receipt.handoverId;
     expectedPeriodId=!takeover&&!edit?receipt.periodId:null;
     let saved;
@@ -16061,6 +16319,7 @@ $("#adminSwitchRoomBtn").addEventListener("click", ()=>{
 
 $("#setupLogoutBtn").addEventListener("click", async ()=>{
   if(!confirm("تسجيل الخروج؟")) return;
+  clearPersonalNursingMemory(auth.currentUser?.uid);
   location.hash = "#/home";
   nursingRooms = {}; acknowledgedNursingTakeover = null; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
   await auth.signOut();
@@ -18226,6 +18485,11 @@ function applyClinicSnapshot(raw){
   nursingLiveSessionStart = Number(d.sessionStart || 0);
   nursingLiveHandoverId = d.handoverId || "";
   nursingLiveOwnerKey = d.nurseOwnerKey || "";
+  nursingLiveOperationalDay = d.operationalDayKey || "";
+  if(AUTH_SCOPE === "nurse-individual"){
+    personalNursingSnapshotVersion++;
+    personalNursingLatestRaw = raw;
+  }
   transfer24PeriodId = d.periodId || "";
   state = {
     clinicName:d.clinicName || d.specialty || "—",
@@ -18258,6 +18522,16 @@ function applyClinicSnapshot(raw){
   if(nursingResumePending){ route(); return; }
   if(!nursingSetupSaving && (location.hash || "") === "#/nurse") {
     const entry = currentNursingIdentity();
+    if(entry && AUTH_SCOPE === "nurse-individual"){
+      if(!personalNursingEntryVerified()) return;
+      if(!personalNursingRecordMatches(d,entry,individualNurseIdentity(),true)){
+        verifyPersonalNursingControl();
+        return;
+      }
+      if(d.status === "finished") forgetPersonalNursingMemory(DISPLAY_SLOT_ID,entry);
+      renderNursingRoomSwitch();
+      return;
+    }
     if(entry && !isAdminUser() && !nursingHandoverMatches(d,entry)){
       requireNursingHandover();
       return;
@@ -19041,7 +19315,14 @@ async function submitTransfer24(source,to){
     const receipt=Transfer24.verifyReceipt(p.request,data.result,p.uid);
     const updatedRooms=Transfer24.nextRooms(nursingRooms,p.request,receipt,p.entry);
     if(!persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(updatedRooms)))throw Error("uncertain-result");
-    nursingRooms=updatedRooms;clearNursingResume();clearTimeout(writeTimer);clearTimeout(settleTimer);
+    nursingRooms=updatedRooms;
+    forgetPersonalNursingMemory(receipt.from,p.entry);
+    const destinationEntry = {...updatedRooms[receipt.to],periodId:receipt.periodId,savedAt:Date.now()};
+    nursingRooms[receipt.to] = destinationEntry;
+    rememberPersonalNursingMemory(receipt.to,destinationEntry);
+    persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(nursingRooms));
+    personalNursingVerifiedEntry = null;
+    clearNursingResume();clearTimeout(writeTimer);clearTimeout(settleTimer);
     summary.textContent="تم النقل بنجاح إلى حجرة "+receipt.to+". جارٍ فتح التحكم…";
     // Keep source callbacks deferred until navigation; destination resumes existing handover, not a new period.
     openAuthorizedRoom(receipt.to,"#/setup");
@@ -19177,10 +19458,12 @@ const LOGIN_ERRORS = {
 
 function canControlCurrentRoom(){
   if(transfer24Busy || transfer24Pending) return false;
+  if(AUTH_SCOPE === "nurse-individual") return !nursingSetupSaving && !nursingResumePending && !personalNursingCheck &&
+    firebaseConnected && nursingRoomAccess() && nursingRoomLoaded && personalNursingEntryVerified() && personalNursingLiveMatches();
   return !nursingSetupSaving && !nursingResumePending && (isAdminUser() || (nursingRoomAccess() && nursingRoomLoaded && Boolean(currentNursingIdentity()) && currentNursingIdentity().sessionStart === nursingLiveSessionStart && nursingHandoverMatches({handoverId:nursingLiveHandoverId})));
 }
 
-function openAuthorizedRoom(roomId, hash = "#/setup"){
+function openAuthorizedRoom(roomId, hash = "#/setup", autoResume = false){
   const nextUrl = new URL(location.href);
   nextUrl.searchParams.set("room", roomId);
   nextUrl.hash = hash;
@@ -19188,19 +19471,20 @@ function openAuthorizedRoom(roomId, hash = "#/setup"){
   if(roomId !== DISPLAY_SLOT_ID){
     if(AUTH_SCOPE === "nurse-individual"){
       const uid = individualNurseIdentity()?.uid;
-      if(!uid) return;
-      if(!persistNursingSessionItem(individualRoomNavigationKey,JSON.stringify({uid,room:roomId,hash:nextUrl.hash}))){
+      if(!uid) return false;
+      if(!persistNursingSessionItem(individualRoomNavigationKey,JSON.stringify({uid,room:roomId,hash:nextUrl.hash,...(autoResume?{autoResume:true}:{})}))){
         setNursingRoomOpening(false);
         $("#setupMsg").textContent = "تعذر حفظ اختيار الحجرة مؤقتًا. اسمحي بتخزين بيانات الجلسة وحاولي مرة تانية.";
         if(location.hash === "#/nurse") alert($("#setupMsg").textContent);
-        return;
+        return false;
       }
     }
     location.replace(nextUrl.toString());
-    return;
+    return true;
   }
   location.hash = hash;
   route();
+  return true;
 }
 
 const individualNurseNameKey = "islahIndividualNurseName:" + location.pathname;
@@ -19505,6 +19789,7 @@ $("#nursingAccountForm").addEventListener("submit",async event=>{
 $("#logoutBtn").addEventListener("click", async ()=>{
   const message = isAdminUser() ? "تسجيل الخروج من حساب الأدمن؟" : "تسجيل الخروج وتسليم الوردية؟";
   if(!confirm(message)) return;
+  clearPersonalNursingMemory(auth.currentUser?.uid);
   location.hash = AUTH_SCOPE === "nurse-individual" ? "#/nurse-individual" : "#/home";
   nursingRooms = {}; acknowledgedNursingTakeover = null; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
   await auth.signOut();
@@ -19656,6 +19941,17 @@ async function handleNursingAuthStateChanged(user){
     individualNurseAuthRetryPending = false;
     nursingAuthReady = false;
     if(individualNursingAccount?.uid !== user?.uid){
+      if(individualNursingAccount?.uid && !user){
+        // Explicit logout already deletes the local hint. Unexpected loss of auth
+        // may retain it, but no control can return until the account logs in again.
+        nursingRooms = {};
+        persistNursingSessionItem(NURSING_ROOMS_KEY,JSON.stringify(nursingRooms));
+        if(location.hash === "#/nurse" || location.hash === "#/setup") individualEntryResume = true;
+      }
+      setupData = null;
+      individualAutoResumeRoom = "";
+      personalNursingVerifiedEntry = null;
+      personalNursingCheck = null;
       individualSelectedRoom = "";
       pendingSetupRoom = "";
     }
@@ -19674,8 +19970,10 @@ async function handleNursingAuthStateChanged(user){
           if(auth.currentUser !== initialUser) return;
           const roomOwnerKey = Array.from(new Uint8Array(fingerprint),byte=>byte.toString(16).padStart(2,"0")).join("");
           individualNursingAccount = {uid:user.uid,name:data.name,roomOwnerKey};
+          hydratePersonalNursingMemory(individualNursingAccount);
           if(individualRoomNavigation?.uid === user.uid){
             individualSelectedRoom = individualRoomNavigation.room;
+            if(individualRoomNavigation.autoResume === true) individualAutoResumeRoom = individualRoomNavigation.room;
           }else if(individualRoomNavigation && location.hash === "#/nurse"){
             location.hash = "#/setup";
           }
