@@ -13186,7 +13186,7 @@ function buildPeriodReport(events){
     const clinic = event.clinicName || "—";
     // Delay is a room/period indicator only: no pre-preparation assignment history is available.
     return {nurse,preparer,assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,
-      first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,
+      first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,end:row.end,ongoing:!row.transferUncertain && samePeriod && (!row.periodId || live.periodId===row.periodId) && (["active","break"].includes(live.status) || (live.status==="idle" && live.prepared===true)),
       key:reportSearchKey([nurse,preparer,assignedNurse,clinic,doctor,samePeriod ? live.doctor : "",...row.route,...row.activity.map(a=>a.actor)].join(" "))};
   }).sort((a,b)=>a.opened-b.opened);
 }
@@ -13205,7 +13205,7 @@ function renderReportPeriod(row){
     reportMetric("موعد تجهيز العيادة",reportClock(row.opened))+
     reportMetric("تأخير تجهيز الفترة (غير منسوب لشخص)",delayText)+
     reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : "—")+
-    reportMetric("من سجّل أول دور",row.firstActor||"—")+'</dl>'+
+    reportMetric("انتهاء الحالية",row.end ? reportClock(row.end) : row.ongoing ? "مستمرة حاليًا" : "—")+'</dl>'+
     '<details class="period-activity"><summary>تسلسل التجهيز والنقل والاستلام</summary><ul>'+row.activity.map(a=>
       '<li>'+escapeHtml(reportClock(a.at)+' — '+a.kind+' — '+a.actor+' — حجرة '+a.room)+'</li>').join("")+'</ul></details>'+
     (row.transferUncertain?'<p>سجل النقل غير مكتمل؛ يلزم مراجعة الفترة.</p>':'')+'</article>';
