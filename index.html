@@ -9894,8 +9894,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     <div class="nurse-offline-lock-card">
       <strong>التحكم متوقف مؤقتًا</strong>
       <p id="nurseOfflineLockMessage">جارٍ التأكد من الاتصال بالنظام — التحكم متوقف مؤقتًا.</p>
-      <button id="personalNursingRetry" type="button" hidden class="w-full mt-3 py-2 rounded-xl bg-slate-100 font-bold">إعادة التحقق من الجلسة</button>
-      <button id="personalNursingReturn" type="button" hidden class="w-full mt-2 py-2 rounded-xl bg-slate-100 font-bold">العودة لاختيار الحجرة</button>
+      <button id="personalNursingRetry" type="button" hidden class="w-full mt-3 py-2 rounded-xl bg-slate-100 font-bold">إعادة المحاولة</button>
     </div>
   </div>
   <header class="text-white px-5 py-4 flex items-center justify-between" style="background:var(--navy)">
@@ -11230,6 +11229,8 @@ function updateNetworkStatusIndicator(){
 function updateNurseConnectionIndicator(){
   syncClinicTransferPreview();
   const verifying = AUTH_SCOPE === "nurse-individual" && location.hash === "#/nurse" && personalNursingNeedsCheck;
+  const retryAvailable = verifying && nursingServerAvailable() && !personalNursingCheck &&
+    personalNursingRetryTimer === null && personalNursingRetryCount >= 3;
   const lock = document.getElementById("nurseOfflineLock");
   if(lock){
     lock.classList.toggle("hidden-view", nursingServerAvailable() && !verifying);
@@ -11237,11 +11238,11 @@ function updateNurseConnectionIndicator(){
     lock.classList.toggle("is-connecting", nurseInitialConnectionPending);
     lock.setAttribute("aria-hidden", String(nurseInitialConnectionPending || (nursingServerAvailable() && !verifying)));
     const retry = document.getElementById("personalNursingRetry");
-    if(retry) retry.hidden = !verifying || !nursingServerAvailable();
-    const back = document.getElementById("personalNursingReturn");
-    if(back) back.hidden = !verifying || !nursingServerAvailable();
+    if(retry) retry.hidden = !retryAvailable;
     const message = document.getElementById("nurseOfflineLockMessage");
-    if(message) message.textContent = verifying && nursingServerAvailable()
+    if(message) message.textContent = retryAvailable
+      ? "تعذّر التحقق من الجلسة. تأكد من الاتصال ثم أعد المحاولة دون بدء فترة جديدة."
+      : verifying && nursingServerAvailable()
       ? "جارٍ التحقق من جلسة التحكم المحفوظة. لن تُصفّر الأدوار أو تُستلم فترة جديدة تلقائيًا."
       : firebaseConnectionKnown
       ? "انقطع الاتصال بالنظام — تم إيقاف كل أزرار التحكم حتى يعود الاتصال. لن يتغير رقم الدور."
@@ -11253,9 +11254,9 @@ function updateNurseConnectionIndicator(){
       badge.textContent = nurseInitialConnectionPending || !firebaseConnectionKnown ? "جارٍ الاتصال" : "الاتصال منقطع";
       badge.className = "text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-700";
     }else if(verifying){
-      badge.textContent = "جارٍ التحقق من الجلسة";
+      badge.textContent = retryAvailable ? "تعذّر التحقق من الجلسة" : "جارٍ التحقق من الجلسة";
       badge.className = "text-xs px-2.5 py-1 rounded-full bg-red-100 text-red-700";
-    }else if(["الاتصال منقطع","جارٍ الاتصال","جارٍ التحقق من الجلسة"].includes(badge.textContent)){
+    }else if(["الاتصال منقطع","جارٍ الاتصال","جارٍ التحقق من الجلسة","تعذّر التحقق من الجلسة"].includes(badge.textContent)){
       badge.textContent = "متصل";
       badge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700";
     }
@@ -15623,8 +15624,9 @@ function verifyPersonalNursingControl(force = false){
       if(personalNursingCheck === check){
         personalNursingCheck = null;
         if(auth.currentUser === user && location.hash === "#/nurse"){
-          updateNurseConnectionIndicator(); renderAll(false); renderBookingStatus();
           if(retry) schedulePersonalNursingRetry();
+          updateNurseConnectionIndicator(); renderAll(false); renderBookingStatus();
+          if(canControlCurrentRoom()) window.officialCounts?.render();
         }
       }
     }
@@ -15746,12 +15748,6 @@ window.addEventListener("pageshow",()=>{
   else if(AUTH_SCOPE === "nurse-individual") retryPersonalNursingSession(true);
 });
 $("#personalNursingRetry").onclick = ()=>retryPersonalNursingSession(true);
-$("#personalNursingReturn").onclick = ()=>{
-  if(AUTH_SCOPE !== "nurse-individual" || !personalNursingNeedsCheck || !firebaseConnected || !individualNurseIdentity()) return;
-  resetPersonalNursingRetry();
-  personalNursingCheck = null;
-  switchNursingRoom();
-};
 
 function nursingRoomAccess(){
   if(AUTH_SCOPE === "nurse-individual") return Boolean(individualNurseIdentity());
