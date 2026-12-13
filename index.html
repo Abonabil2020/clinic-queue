@@ -9316,6 +9316,21 @@ html.floor-qr-transition::view-transition{pointer-events:none}
       </div>
       </div>
     </details>
+    <details class="admin-fold" id="performanceReport">
+      <summary>مؤشرات الأداء والتصدير</summary>
+      <div class="performance-content">
+        <form id="performanceForm">
+          <label>من <input id="performanceFrom" type="date" required></label>
+          <label>إلى <input id="performanceTo" type="date" required></label>
+          <label>الطبيب <input id="performanceDoctor" type="search" placeholder="جميع الأطباء"></label>
+          <label>هدف التجهيز ٪ <input id="performanceTarget" type="number" min="0" max="100" step="0.1" placeholder="اختياري"></label>
+          <label><input type="checkbox" id="performanceCompare"> مقارنة بالفترة السابقة المساوية في المدة</label> <button>عرض المؤشرات</button>
+          <button type="button" id="performanceExport" disabled>تصدير إلى Excel</button>
+        </form>
+        <p>تُقاس البداية بأول رقم كشف والنهاية بالإنهاء المسجل. مدة الفترة تشمل الاستراحات. حد القراءة ١٥ ألف عملية لكل فترة. إجمالي المجمع يشمل جميع الأطباء.</p><p id="performanceStatus" role="status"></p>
+        <div id="performanceResults"></div>
+      </div>
+    </details>
     <details class="admin-fold" id="doctorPeriods">
       <summary><span class="tool-icon"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 15v2m4-6v6m4-9v9"/></svg></span><span class="tool-label"><strong>تقرير فترات الأطباء</strong><small>أوقات الكشف والكشوف المقدّرة حسب يوم التشغيل</small></span></summary>
       <style>
@@ -9460,13 +9475,13 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         <span id="adminAuditCount" class="admin-audit-count num">٠ تحديث</span>
       </div>
       <div class="admin-audit-toolbar admin-audit-search">
-        <label>يوم التشغيل <select id="adminAuditDay"></select></label>
+        <label>يوم التشغيل <select id="adminAuditDay"></select></label><label>تاريخ سابق <input id="auditDateSearch" type="date"></label>
         <label>بحث <input id="adminAuditSearch" type="search" placeholder="الاسم، العيادة، الحجرة أو رقم الدور"></label>
         <label>نوع العملية <select id="adminAuditType"><option value="">كل العمليات</option></select></label>
         <label>من <input id="adminAuditFrom" type="time"></label>
         <label>إلى <input id="adminAuditTo" type="time"></label>
       </div>
-      <div id="adminAuditList" class="admin-audit-list">
+      <div id="auditRoomOverview" aria-label="أحدث عملية مطابقة لكل حجرة"></div><div id="adminAuditList" class="admin-audit-list">
         <div class="admin-audit-empty">جارٍ تحميل سجل التحديثات...</div>
       </div>
       <button id="adminAuditMore" class="admin-audit-filter admin-audit-more" type="button" hidden>عرض المزيد</button>
@@ -12930,7 +12945,7 @@ function auditMatches(item, desired){
   if(role !== "all" && item.actorRole !== role) return false;
   if(type && auditActionGroup(item.action) !== Number(type)) return false;
   if(terms.length){
-    const values = [item.actorName,item.clinicName,item.roomId,item.summary,item.details?.previousNurse,item.details?.doctor,item.details?.fromRoom,item.details?.toRoom];
+    const values = [item.actorName,item.clinicName,item.roomId,item.summary,item.details?.previousNurse,item.historicalDoctor,item.details?.doctor,item.details?.fromRoom,item.details?.toRoom];
     const searchText = auditText(values.join(" "));
     if(!terms.every(term=>/^\d+$/.test(term)
       ? searchText.split(/\D+/).includes(term)
@@ -12951,6 +12966,11 @@ function auditFilterTime(value){
   return String((Number(hour)+21)%24).padStart(2,"0")+":"+minute;
 }
 
+// A transfer keeps the period and session even when its room changes.
+function auditPeriodKey(item){
+  const id=item.details?.periodId, start=Number(item.details?.sessionStart);
+  return typeof id==="string" && id.trim() && Number.isSafeInteger(start) && start>0 ? JSON.stringify([id,start]) : "";
+}
 function renderAdminAuditLog(){
   const list = $("#adminAuditList");
   const count = $("#adminAuditCount");
@@ -12966,7 +12986,9 @@ function renderAdminAuditLog(){
     to:$("#adminAuditTo").value
   };
   const status = auditArchive ? auditArchive.status : adminAuditStatus;
-  const filtered = Array.from(auditArchive ? auditArchive.items : adminAuditItems.values())
+  const source=Array.from(auditArchive ? auditArchive.items : adminAuditItems.values());
+  const names=new Map(source.filter(item=>item.action==="clinic_prepared" && auditPeriodKey(item) && item.details?.doctor && item.details.doctor!=="—").map(item=>[auditPeriodKey(item),doctorDisplayFromData(item.details)]));
+  const filtered=source.map(item=>({...item,historicalDoctor:item.details?.doctor && item.details.doctor!=="—" ? doctorDisplayFromData(item.details) : names.get(auditPeriodKey(item)) || ""}))
     .filter(item=>auditMatches(item,desired))
     .sort((a,b)=>b.createdAt-a.createdAt || (a.id < b.id ? 1 : -1));
   count.textContent = status === "ready"
@@ -12987,6 +13009,22 @@ function renderAdminAuditLog(){
   }else{
     filtered.slice(0,adminAuditLimit).forEach(item=>fragment.append(renderAdminAuditItem(item,open)));
   }
+  const roomOverview=$("#auditRoomOverview");
+  if(status==="ready" && filtered.length){
+    const lastByRoom=new Map();
+    filtered.forEach(item=>{if(item.roomId && !lastByRoom.has(item.roomId)) lastByRoom.set(item.roomId,item);});
+    const cards=document.createDocumentFragment();
+    for(const [room,item] of lastByRoom){
+      const card=document.createElement("article");
+      const heading=document.createElement("strong");
+      heading.textContent="حجرة "+room+" · "+reportClock(item.createdAt);
+      const summary=document.createElement("p");
+      summary.textContent=[item.summary,item.historicalDoctor,item.actorName].filter(Boolean).join(" · ");
+      card.append(heading,summary);
+      cards.append(card);
+    }
+    roomOverview.replaceChildren(cards);
+  }else roomOverview.replaceChildren();
   list.replaceChildren(fragment);
 }
 
@@ -13013,7 +13051,7 @@ function renderAdminAuditItem(item,open){
   role.dataset.role = item.actorRole || "";
   role.textContent = roleLabel;
   meta.append(role);
-  [item.clinicName,item.roomId && "حجرة "+item.roomId].filter(Boolean).forEach(value=>{
+  [item.clinicName,item.roomId && "حجرة "+item.roomId,item.historicalDoctor && "الطبيب · "+item.historicalDoctor].filter(Boolean).forEach(value=>{
     const label = document.createElement("span");
     label.textContent = value;
     meta.append(label);
@@ -13201,7 +13239,7 @@ function buildPeriodReport(events){
     const hours = validClinicHours(storedHours) ? storedHours : samePeriod ? live.clinicHours : null;
     const storedDoctor = String(event.details?.doctor || "").trim();
     const doctor = storedDoctor && storedDoctor !== "—" ? doctorDisplayFromData({doctor:storedDoctor,doctorDisplayName:event.details?.doctorDisplayName}) : samePeriod && live.doctor && live.doctor !== "—" ? doctorDisplayFromData(live) : "—";
-    let delay = null, schedule = "غير متاح";
+    let delay = null, schedule = "غير متاح", targetText = "";
     if(validClinicHours(hours)){
       schedule = clinicHourText(hours.from)+" – "+clinicHourText(hours.to);
       if(!row.uncertain){
@@ -13212,7 +13250,8 @@ function buildPeriodReport(events){
         };
         const target = (hours.from+1260)%1440-30;
         const available = row.availableBeforePreparation ? minute(row.availableBeforePreparation) : -Infinity;
-        const deadline = Math.max(target,available);
+        const deadline = Math.max(target,available); row.prepDifference=minute(row.opened)-deadline;
+        targetText = clinicHourText((deadline+180+1440)%1440);
         delay = Math.max(0,minute(row.opened)-deadline);
       }
     }
@@ -13223,7 +13262,7 @@ function buildPeriodReport(events){
     // Delay is a room/period indicator only: no pre-preparation assignment history is available.
     const sameLivePeriod = !row.transferUncertain && !row.resetAt && samePeriod && (!row.periodId || live.periodId===row.periodId);
     const firstReason = row.first ? "" : sameLivePeriod && !row.end && live.status==="idle" && live.prepared===true ? "لم يبدأ الكشف" : sameLivePeriod && !row.end && ["active","break"].includes(live.status) && live.maxReached===0 && live.current===0 ? "لم يُسجّل أول دور بعد" : "لا يوجد توقيت مسجّل";
-    return {nurse,preparer,assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,firstReason,resetAt:row.resetAt,
+    return {nurse,preparer,assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,prepDifference:row.prepDifference,targetText,firstReason,resetAt:row.resetAt,
       first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,end:row.end,ongoing:sameLivePeriod && (["active","break"].includes(live.status) || (live.status==="idle" && live.prepared===true)),
       key:reportSearchKey([nurse,preparer,assignedNurse,clinic,doctor,samePeriod ? live.doctor : "",...row.route,...row.activity.map(a=>a.actor)].join(" "))};
   }).sort((a,b)=>a.opened-b.opened);
@@ -13233,6 +13272,7 @@ function reportMetric(label,value,tone=""){
   return '<div><dt>'+label+'</dt><dd class="'+style+'">'+escapeHtml(value)+'</dd></div>';
 }
 function renderReportPeriod(row){
+  const targetText=row.targetText || (row.schedule==="غير متاح"?"موعد غير مسجّل":"غير قابل للتحديد");
   const delayText = row.delay===null ? (row.schedule==="غير متاح" ? "موعد غير مسجّل" : "غير قابل للحساب") : row.delay ? ar(row.delay)+" د" : "في الموعد";
   const previousText = row.previous ? (row.previousReason ? row.previousReason+" · " : "")+reportClock(row.previous) : row.previousReason+(row.available ? " · "+reportClock(row.available) : "");
   const roomLabel = (row.route?.length ? row.route : [row.room]).map(id=>{
@@ -13241,10 +13281,9 @@ function renderReportPeriod(row){
   }).join(" ← ");
   return '<article class="period-entry"><div class="clinic-line"><h4>'+escapeHtml(row.clinic)+'</h4>'+
     '<span class="room">'+escapeHtml(roomLabel)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
-    '<div class="period-times"><span class="clinic-time">موعد العيادة <strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></span></div></div><dl>'+
+    '<div class="period-times"><span class="clinic-time prep-primary">التجهيز الفعلي <strong>'+escapeHtml(reportClock(row.opened))+'</strong></span><strong>'+escapeHtml(row.delay===0?"في الموعد":row.delay>0?"متأخر "+delayText:delayText)+'</strong><span class="clinic-time">موعد العيادة <strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></span>'+
+    '<span class="clinic-time prep-target">التجهيز المطلوب <strong>'+escapeHtml(targetText)+'</strong></span></div></div><dl>'+
     reportMetric("انتهاء السابقة",previousText,row.previous ? "" : "muted")+
-    reportMetric("التجهيز الفعلي",reportClock(row.opened))+
-    reportMetric("تأخير التجهيز",delayText,row.delay===null ? "muted" : row.delay ? "late" : "on-time")+
     reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : row.firstReason,row.first ? "" : "muted")+
     reportMetric("انتهاء الحالية",row.end ? reportClock(row.end) : row.resetAt ? "تصفير · "+reportClock(row.resetAt) : row.ongoing ? "مستمرة حاليًا" : "لا يوجد انتهاء مسجّل")+'</dl>'+
     '<details class="period-activity"><summary>تسلسل التجهيز والنقل والاستلام</summary>'+
@@ -13302,9 +13341,10 @@ function buildDoctorPeriods(events){
       room:event.roomId, route:[event.roomId], session:Number(event.details?.sessionStart)||0, periodId:event.details?.periodId||"",
       doctor:prepared ? doctorDisplayFromData(event.details) : "طبيب غير محدد",
       specialty:String(event.clinicName || "").trim() || "تخصص غير مسجّل", hours:prepared ? event.details?.clinicHours : null, durations:new Map(),
-      prepared, start:null, end:null, endKind:"", cases:new Map(),
+      prepared, staff:[], start:null, end:null, endKind:"", cases:new Map(),
       normal:null, recall:null, continuation:null, paused:false, last:event.createdAt
     };
+    if(prepared && event.actorRole==="nurse" && event.actorName) row.staff.push({name:event.actorName,at:event.createdAt,room:event.roomId});
     periods.push(row);
     rooms.set(row.room,row);
     return row;
@@ -13417,6 +13457,9 @@ function buildDoctorPeriods(events){
     const numbers = reportDigits(event.summary).match(/\d+/g) || [];
     const number = Number(numbers[0]);
     switch(action){
+      case "nurse_control_enter":
+        if(event.actorRole==="nurse" && event.actorName && row.staff.at(-1)?.name!==event.actorName) row.staff.push({name:event.actorName,at:createdAt,room:event.roomId});
+        break;
       case "queue_number": {
         if(numbers.length !== 2) break;
         const next = Number(numbers[1]);
@@ -13497,7 +13540,7 @@ function buildDoctorPeriods(events){
       measured++;
       elapsedTotal += duration;
     }
-    return {specialty:row.specialty,hours:row.hours,measured,shortNumbers,cases:row.cases,durations:row.durations,meanSeconds:measured ? Math.round(elapsedTotal/measured/1000) : null,
+    return {staff:row.staff,specialty:row.specialty,hours:row.hours,measured,shortNumbers,cases:row.cases,durations:row.durations,meanSeconds:measured ? Math.round(elapsedTotal/measured/1000) : null,
       room:row.room,route:row.route,doctor:row.doctor,prepared:row.prepared,start:row.start,end:row.end,
       endKind:row.endKind,transferUncertain:!!row.transferUncertain,counts,total:counts.estimated+counts.done+counts.quick};
   });
@@ -13610,6 +13653,14 @@ function renderDoctorPeriodView(){
       const hours = row.hours;
       const scheduled = validClinicHours(hours) ? "من "+clinicHourText(hours.from)+" إلى "+clinicHourText(hours.to) : "الموعد غير مسجّل";
       section.append(head,element("p","موعد العيادة المقرر: "+scheduled,"dp-schedule"),times);
+      if(row.staff.length){
+        const staff=element("details");
+        staff.append(element("summary","التمريض المستلم · "+row.staff.at(-1).name));
+        const history=element("ul");
+        row.staff.forEach(item=>history.append(element("li",item.name+" · "+reportClock(item.at))));
+        staff.append(history);
+        section.append(staff);
+      }
       if(row.transferUncertain) section.append(element("p","سجل النقل غير مكتمل؛ يلزم مراجعة الفترة.","dp-note"));
       const average = element("div",undefined,"dp-average");
       const sec = row.meanSeconds;
@@ -13719,7 +13770,7 @@ $("#adminAuditDay").addEventListener("change",async event=>{
   renderAdminAuditLog();
   if(!archive) return;
   const start = Number(select.value);
-  const end = Number(select.options[select.selectedIndex-1].value);
+  const end = auditDayBoundary(start+43200000,1);
   try{
     const snapshot = await auditLogsRef.orderByChild("createdAt").startAt(start).endAt(end-1).once("value");
     if(auditArchive !== archive || !isAdminUser()) return;
@@ -13776,6 +13827,7 @@ function startAdminAuditListener(){
 }
 
 function stopAdminAuditListener(){
+  if(AUTH_SCOPE==="admin") document.getElementById("performanceReport")?.dispatchEvent(new Event("clear-performance"));
   auditArchive = null;
   clearPeriodReport();
   clearDoctorPeriods();
@@ -20871,6 +20923,285 @@ route();
 <div class="iql-footer"><form method="dialog"><button type="submit" class="iql-back" autofocus>العودة إلى الصفحة الرئيسية</button></form></div>
 </dialog>
 </template>
+
+<style>
+#periodReport .prep-target{background:#f1f5f9;color:#334155}
+#periodReport .prep-primary{background:#144e5a;color:white} #periodReport .prep-primary strong{font-size:22px}
+#adminAuditList .admin-audit-item{border-inline-start:3px solid #468589}
+#auditRoomOverview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin-block:8px}
+#auditRoomOverview article{background:#f1f7f7;color:#183448;border:1px solid #cbdddd;border-radius:9px;padding:8px}
+#auditRoomOverview p{margin:3px 0 0;overflow-wrap:anywhere}
+#performanceReport .performance-content{padding:16px;background:#f5f8fa;color:#183448}
+#performanceForm,#performanceResults{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+#performanceReport label{display:grid;gap:4px}
+#performanceForm input,#performanceForm button{border:1px solid #b8cbd1;border-radius:8px;padding:7px 10px;background:white;color:#123947;max-width:100%}
+#performanceForm button{background:#e4f0ef;font-weight:bold}
+#performanceForm button:disabled{opacity:.5}
+#performanceStatus{margin-block:12px}
+#performanceResults article{flex:1 1 180px;align-self:stretch;border:1px solid #cbdce1;background:white;border-radius:12px;padding:12px}
+#performanceResults strong{display:block;font-size:22px;color:#15566a}
+#performanceResults details{flex:1 0 100%;max-width:100%}
+#performanceResults .performance-table{overflow:auto;max-height:24rem}
+#performanceResults table{border-collapse:collapse;width:100%;background:white}
+#performanceResults th,#performanceResults td{padding:8px 10px;border-bottom:1px solid #dde7ea;text-align:start;white-space:nowrap}
+</style>
+<script>
+(() => {
+  if(typeof AUTH_SCOPE==="undefined" || AUTH_SCOPE!=="admin") return;
+  const archiveDate=$("#auditDateSearch");
+  $("#adminAuditDay").addEventListener("change",event=>{
+    const stamp=Number(event.target.value);
+    if(!stamp) return;
+    const t=auditCairoParts(stamp);
+    archiveDate.value=[t.year,String(t.month).padStart(2,"0"),String(t.day).padStart(2,"0")].join("-");
+  });
+  archiveDate.addEventListener("change",()=>{
+    const day=archiveDate.value;
+    if(!isAdminUser() || !day) return;
+    if(day>doctorPeriodToday()){archiveDate.value="";return;}
+    const start=auditDayBoundary(Date.parse(day+"T12:00:00Z"));
+    const select=$("#adminAuditDay");
+    if(!Array.from(select.options).some(option=>option.value===String(start))) select.add(new Option(day,String(start)));
+    select.value=String(start);
+    select.dispatchEvent(new Event("change"));
+  });
+  const panel=$("#performanceReport"), form=$("#performanceForm"), status=$("#performanceStatus");
+  const results=$("#performanceResults"), exportButton=$("#performanceExport");
+  const from=$("#performanceFrom"), to=$("#performanceTo"), doctor=$("#performanceDoctor"), target=$("#performanceTarget");
+  const dayMs=86400000, readCap=15000;
+  const format=new Intl.NumberFormat("ar-EG",{maximumFractionDigits:1});
+  const dateFormatter=new Intl.DateTimeFormat("sv-SE",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"});
+  let result=null, generation=0;
+  const sum=values=>values.reduce((total,value)=>total+value,0);
+  const mean=values=>values.length?sum(values)/values.length:null;
+  const rate=(count,total)=>total?100*count/total:null;
+  const number=value=>value==null?"غير متاح":format.format(value);
+  const percent=value=>value==null?"غير متاح":number(value)+"٪";
+  const quantile=(values,p)=>values.length?[...values].sort((a,b)=>a-b)[Math.max(0,Math.ceil(p*values.length)-1)]:null;
+  function element(tag,text){
+    const node=document.createElement(tag);
+    if(text!==undefined) node.textContent=text;
+    return node;
+  }
+  function operationDate(at){return dateFormatter.format(auditDayBoundary(at));}
+  function buildData(events,first,last){
+    const groups=new Map();
+    for(const event of events){
+      const day=auditDayBoundary(event.createdAt);
+      if(day<first || day>=last) continue;
+      if(!groups.has(day)) groups.set(day,[]);
+      groups.get(day).push(event);
+    }
+    const periods=[], preparations=[], daily=[];
+    for(const [day,items] of groups){
+      items.sort((a,b)=>a.createdAt-b.createdAt || a.id.localeCompare(b.id));
+      const date=operationDate(day);
+      const rows=buildDoctorPeriods(items);
+      for(const row of rows){
+        const time=row.start?auditCairoParts(row.start):null;
+        const delay=time && validClinicHours(row.hours) ? (time.hour*60+time.minute+1260)%1440-(row.hours.from+1260)%1440 : null;
+        periods.push({...row,date,delay,confirmedEnd:row.endKind==="confirmed"?row.end:null});
+      }
+      for(const row of buildPeriodReport(items)) preparations.push({...row,date});
+      if(rows.some(row=>row.start || row.total)) daily.push({date,count:sum(rows.map(row=>row.total))});
+    }
+    return {periods,preparations,daily,events};
+  }
+  async function readRange(first,last){
+    const snapshot=await auditLogsRef.orderByChild("createdAt").startAt(first).endAt(last-1).limitToFirst(readCap+1).once("value");
+    if(snapshot.numChildren()>readCap) throw new Error("range-limit");
+    const events=[];
+    snapshot.forEach(child=>{events.push({...child.val(),id:child.key});});
+    return buildData(events,first,last);
+  }
+  function summarize(data,term){
+    const periods=data.periods.filter(row=>!term || reportSearchKey(row.doctor).includes(term));
+    const preparations=data.preparations.filter(row=>!term || reportSearchKey(row.doctor).includes(term));
+    const delays=periods.map(row=>row.delay).filter(Number.isFinite);
+    const prep=preparations.map(row=>row.prepDifference).filter(Number.isFinite);
+    const completed=periods.filter(row=>row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain);
+    return {periods,preparations,delays,prep,completed,
+      doctorRate:rate(delays.filter(value=>value<=0).length,delays.length),
+      prepRate:rate(prep.filter(value=>value<=0).length,prep.length),
+      doctorCount:sum(periods.map(row=>row.total)),caseAverage:mean(completed.map(row=>row.total)),
+      duration:mean(completed.map(row=>(row.confirmedEnd-row.start)/60000)),
+      total:sum(data.daily.map(row=>row.count)),dailyAverage:mean(data.daily.map(row=>row.count))};
+  }
+  function card(label,value,caption){
+    const box=element("article");
+    box.append(element("h3",label),element("strong",value),element("small",caption));
+    results.append(box);
+  }
+  function table(label,headers,rows,limit=100){
+    const details=element("details"), wrap=element("div"), table=element("table");
+    wrap.className="performance-table";
+    const header=table.createTHead().insertRow(), body=table.createTBody();
+    headers.forEach(label=>header.append(element("th",label)));
+    for(const row of rows.slice(0,limit)){
+      const tr=body.insertRow();
+      row.forEach(value=>tr.append(element("td",value??"غير مسجّل")));
+    }
+    wrap.append(table);
+    details.append(element("summary",label+" · "+rows.length+(rows.length>limit?" (أول "+limit+" صفًا هنا؛ الباقي في Excel)":"")),wrap);
+    results.append(details);
+  }
+  function percentageChange(value,baseline){return baseline>0 && value!=null ? 100*(value-baseline)/baseline:null;}
+  const cairoStamp=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+  function dateCell(at){
+    if(!at) return null;
+    const parts=Object.fromEntries(cairoStamp.formatToParts(at).map(({type,value})=>[type,Number(value)]));
+    const serial=Date.UTC(parts.year,parts.month-1,parts.day,parts.hour,parts.minute,parts.second)/dayMs+25569;
+    return {t:"n",v:serial,z:"yyyy-mm-dd hh:mm"};
+  }
+  function normalShape(values){
+    if(values.length<20) return null;
+    const center=mean(values);
+    const deviation=Math.sqrt(mean(values.map(value=>(value-center)**2)));
+    if(!deviation) return null;
+    const skew=mean(values.map(value=>((value-center)/deviation)**3));
+    const inBand=width=>rate(values.filter(value=>Math.abs(value-center)<=width*deviation).length,values.length);
+    return [[values.length,center,deviation,skew,inBand(1),inBand(2),inBand(3)]];
+  }
+  const clock=at=>at?reportClock(at):null;
+  function render(data,comparison,term,goal,includeComparison){
+    results.replaceChildren();
+    const current=summarize(data,term), prior=summarize(comparison,term);
+    const prepLate=current.prep.filter(value=>value>0), doctorLate=current.delays.filter(value=>value>0);
+    const prepOn=current.prep.length-prepLate.length, doctorOn=current.delays.length-doctorLate.length;
+    const caption=(ok,count,total)=>ok+" من "+count+" · خارج القياس "+(total-count);
+    const compareRate=(value,baseline)=>includeComparison && value!=null && baseline!=null?" · الفرق "+number(value-baseline)+" نقطة مئوية":"";
+    card("التجهيز في الموعد",percent(current.prepRate),caption(prepOn,current.prep.length,current.preparations.length)+compareRate(current.prepRate,prior.prepRate)+(goal!=null && current.prepRate!=null?" · الفرق عن الهدف "+number(current.prepRate-goal)+" نقطة مئوية":""));
+    card("بدء الكشف في الموعد",percent(current.doctorRate),caption(doctorOn,current.delays.length,current.periods.length)+compareRate(current.doctorRate,prior.doctorRate));
+    card("تأخير التجهيز",number(mean(prepLate))+" د","الوسيط "+number(quantile(prepLate,.5))+" · P90 "+number(quantile(prepLate,.9))+" · "+prepLate.length+" فترة متأخرة");
+    card("تأخير بدء الكشف",number(mean(doctorLate))+" د","الوسيط "+number(quantile(doctorLate,.5))+" · P90 "+number(quantile(doctorLate,.9))+" · "+doctorLate.length+" فترة متأخرة");
+    card("كشوفات المجمع · جميع الأطباء",number(current.total),"متوسط اليوم المرصود "+number(current.dailyAverage)+" · "+data.daily.length+" يوم"+(includeComparison?" · التغيّر "+percent(percentageChange(current.total,prior.total)):""));
+    card("الكشوفات لكل فترة مكتملة",number(current.caseAverage),current.completed.length+" فترة · متوسط مدة الفترة "+number(current.duration)+" د"+(includeComparison?" · التغيّر "+percent(percentageChange(current.caseAverage,prior.caseAverage)):""));
+    const doctors=new Map();
+    for(const row of current.periods){
+      if(!doctors.has(row.doctor)) doctors.set(row.doctor,{count:0,complete:0,closedCount:0,minutes:0,measured:0,onTime:0});
+      const group=doctors.get(row.doctor);
+      group.count+=row.total;
+      if(Number.isFinite(row.delay)){group.measured++;if(row.delay<=0)group.onTime++;}
+      if(row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain){group.complete++;group.closedCount+=row.total;group.minutes+=(row.confirmedEnd-row.start)/60000;}
+    }
+    const durationMinutes=row=>row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain ? Math.round((row.confirmedEnd-row.start)/6000)/10 : null;
+    const hPeriods=["التاريخ","الطبيب","التخصص","الحجرة","الموعد المجدول","أول كشف","الإنهاء المسجّل","فرق البدء بالدقائق","الكشوفات","التمريض المستلم","مدة الفترة بالدقائق","حالة النهاية"];
+    const periodRows=current.periods.map(row=>[row.date,row.doctor,row.specialty,row.route.join(" ← "),validClinicHours(row.hours)?clinicHourText(row.hours.from):null,clock(row.start),clock(row.confirmedEnd),row.delay,row.total,row.staff.at(-1)?.name,durationMinutes(row),row.transferUncertain?"نقل يحتاج مراجعة":row.confirmedEnd?"إنهاء مسجل":"لا يوجد إنهاء مؤكد"]);
+    const hPrep=["التاريخ","المجهّز","الطبيب","الحجرة","الموعد المطلوب","التجهيز الفعلي","التأخير بالدقائق"];
+    const preparationRows=current.preparations.map(row=>[row.date,row.preparer,row.doctor,row.route.join(" ← "),row.targetText || null,clock(row.opened),row.delay]);
+    const doctorRows=Array.from(doctors,([name,value])=>[name,value.count,value.complete,value.complete?Math.round(value.closedCount/value.complete*10)/10:null,value.complete?Math.round(value.minutes/value.complete*10)/10:null,value.measured,value.measured?Math.round(value.onTime*1000/value.measured)/10:null]);
+    const hDoctors=["الطبيب","الإجمالي","الفترات المكتملة","متوسط الكشوفات","متوسط المدة بالدقائق","فترات قياس البدء","الالتزام بالبدء ٪"];
+    const buckets=[["قبل الموعد",value=>value<0],["في الدقيقة المحددة",value=>value===0],["١ إلى ٥ دقائق",value=>value>0&&value<=5],["٦ إلى ١٥ دقيقة",value=>value>5&&value<=15],["أكثر من ١٥ دقيقة",value=>value>15]];
+    const distribution=buckets.map(([label,test])=>[label,current.delays.filter(test).length,current.prep.filter(test).length]);
+    table("توزيع فروق الوقت",["الفئة","بدء الأطباء","التجهيز"],distribution);
+    const shape=normalShape(current.delays);
+    const shapeHeaders=["العينة","المتوسط بالدقائق","الانحراف المعياري","الالتواء","ضمن ±١ ٪","ضمن ±٢ ٪","ضمن ±٣ ٪"];
+    if(shape) table("فحص وصفي لشكل توزيع فرق بدء الكشف",shapeHeaders,shape.map(row=>row.map(value=>Math.round(value*100)/100)));
+    table("فترات الأطباء",hPeriods,periodRows);
+    table("تجهيز التمريض",hPrep,preparationRows);
+    table("الكشوفات لكل طبيب",hDoctors,doctorRows);
+    const names=new Map(data.events.filter(event=>event.action==="clinic_prepared" && auditPeriodKey(event) && event.details?.doctor && event.details.doctor!=="—").map(event=>[auditPeriodKey(event),doctorDisplayFromData(event.details)]));
+    const updates=data.events.map(event=>[event, event.details?.doctor&&event.details.doctor!=="—"?doctorDisplayFromData(event.details):names.get(auditPeriodKey(event))]).filter(([,name])=>!term||reportSearchKey(name||"").includes(term));
+    const percentage=value=>value==null?null:{t:"n",v:value/100,z:"0.0%"};
+    return [
+      ["ملخص الأداء", [["من","إلى","بحث الطبيب"],[from.value,to.value,doctor.value],[],["المؤشر","النتيجة","عينة القياس","الفترة المقارنة"],["التجهيز في الموعد",percentage(current.prepRate),current.prep.length,percentage(prior.prepRate)],["بدء الكشف في الموعد",percentage(current.doctorRate),current.delays.length,percentage(prior.doctorRate)],["الكشوفات المحتسبة بالمجمع",current.total,data.daily.length,includeComparison?prior.total:null],["الكشوفات لكل فترة مكتملة",current.caseAverage,current.completed.length,prior.caseAverage],
+        ["متوسط مدة الفترة بالدقائق",current.duration,current.completed.length,prior.duration],
+        ["متوسط اليوم المرصود للمجمع",current.dailyAverage,data.daily.length,prior.dailyAverage],
+        ["هدف التجهيز",percentage(goal)],["الفارق عن الهدف بالنقاط المئوية",goal!=null && current.prepRate!=null?current.prepRate-goal:null],
+        [],["التأخير للفترات المتأخرة فقط","المتوسط بالدقائق","الوسيط","P90","عدد الفترات"],
+        ["التجهيز",mean(prepLate),quantile(prepLate,.5),quantile(prepLate,.9),prepLate.length],
+        ["بدء الكشف",mean(doctorLate),quantile(doctorLate,.5),quantile(doctorLate,.9),doctorLate.length],
+        [],["الفترة السابقة",includeComparison?operationDate(Date.parse(from.value+"T12:00:00Z")*2-Date.parse(to.value+"T12:00:00Z")-dayMs):null,includeComparison?operationDate(Date.parse(from.value+"T12:00:00Z")-dayMs):null],
+        ["البداية حسب أول رقم كشف والنهاية حسب تسجيل التمريض. المدة تشمل الاستراحات."]]],
+      ["فترات الأطباء",[hPeriods,...periodRows.map((row,i)=>{const source=current.periods[i];return [...row.slice(0,5),dateCell(source.start),dateCell(source.confirmedEnd),...row.slice(7)];})]],
+      ["تجهيز التمريض",[hPrep,...preparationRows.map((row,i)=>[...row.slice(0,5),dateCell(current.preparations[i].opened),row[6]])]],
+      ["حالات المجمع",[["التاريخ","الكشوفات المحتسبة"],...data.daily.map(row=>[row.date,row.count])]],
+      ["كشوفات الأطباء",[hDoctors,...doctorRows]],
+      ["استلام التمريض",[["التاريخ","الطبيب","الحجرة","التمريض","وقت الاستلام"],...current.periods.flatMap(row=>row.staff.map(item=>[row.date,row.doctor,item.room,item.name,dateCell(item.at)]))]],
+      ["توزيع الوقت",[["الفئة","بدء الأطباء","التجهيز"],...distribution]],
+      ...(shape?[["شكل التوزيع",[shapeHeaders,...shape]]]:[]),
+      ["تحديثات النظام",[["الوقت","الحجرة","الطبيب","المنفّذ","العملية","من حجرة","إلى حجرة"],...updates.map(([item,name])=>[dateCell(item.createdAt),item.roomId,name,item.actorName,item.summary,item.details?.fromRoom,item.details?.toRoom])]]
+    ];
+  }
+  panel.addEventListener("clear-performance",()=>{
+    generation++;
+    result=null;
+    form.reset();
+    archiveDate.value="";
+    exportButton.disabled=true;
+    results.replaceChildren();
+    status.textContent="";
+    panel.open=false;
+  });
+  panel.addEventListener("toggle",()=>{
+    if(panel.open && isAdminUser() && !to.value){
+      to.value=doctorPeriodToday();
+      from.value=to.value.slice(0,8)+"01";
+    }
+  });
+  form.addEventListener("input",()=>{
+    generation++;
+    result=null;
+    exportButton.disabled=true;
+    results.replaceChildren();
+    status.textContent="اضغط عرض المؤشرات لتحديث النتائج.";
+  });
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(!isAdminUser()) return;
+    const button=form.querySelector('button:not([type])');
+    if(button.disabled) return;
+    const request=++generation;
+    const uid=auth.currentUser?.uid;
+    const active=()=>request===generation && isAdminUser() && uid===auth.currentUser?.uid;
+    const first=Date.parse(from.value+"T12:00:00Z"), last=Date.parse(to.value+"T12:00:00Z");
+    result=null; exportButton.disabled=true; results.replaceChildren();
+    if(!Number.isFinite(first) || !Number.isFinite(last) || first>last || to.value>doctorPeriodToday() || last-first>=366*dayMs){
+      status.textContent="اختر مدة صحيحة حتى ٣٦٦ يومًا، دون تواريخ مستقبلية."; return;
+    }
+    button.disabled=true; status.textContent="جارٍ قراءة سجل التشغيل…";
+    try{
+      const current=await readRange(auditDayBoundary(first),auditDayBoundary(last,1));
+      if(!active()) return;
+      const previous={periods:[],preparations:[],daily:[]};
+      let comparable=false;
+      if(current.events.length && $("#performanceCompare").checked){
+        try{
+          const before=await readRange(auditDayBoundary(first-(last-first)-dayMs),auditDayBoundary(first));
+          if(before.events.length){Object.assign(previous,before);comparable=true;}
+        }catch(error){if(error.message!=="range-limit") console.warn("Performance comparison unavailable");}
+      }
+      if(!active()) return;
+      if(!current.events.length){status.textContent="لا توجد عمليات محفوظة ضمن المدة المختارة.";return;}
+      result={uid,sheets:render(current,previous,reportSearchKey(doctor.value).trim(),target.value===""?null:Number(target.value),comparable)};
+      exportButton.disabled=false;
+      status.textContent="النتائج من سجل التشغيل المتاح. أيام بلا سجلات لا تدخل في المتوسط."+($("#performanceCompare").checked && !comparable?" المقارنة السابقة غير متاحة.":"");
+    }catch(error){
+      if(active()) status.textContent=error.message==="range-limit"?"تجاوزت الفترة ١٥ ألف عملية. لم تُعرض نتائج جزئية. اختر مدة أقصر.":"تعذّر قراءة سجل التشغيل.";
+    }finally{button.disabled=false;}
+  });
+  exportButton.addEventListener("click",async ()=>{
+    const snapshot=result;
+    if(!snapshot || !isAdminUser() || snapshot.uid!==auth.currentUser?.uid) return;
+    exportButton.disabled=true;
+    try{
+      await loadStaffExcelLibrary();
+      if(snapshot!==result || snapshot.uid!==auth.currentUser?.uid || !isAdminUser()) return;
+      const book=XLSX.utils.book_new();
+      book.Workbook={Views:[{RTL:true}]};
+      for(const [name,rows] of snapshot.sheets){
+        const sheet=XLSX.utils.aoa_to_sheet(rows,{cellDates:true,dateNF:"yyyy-mm-dd hh:mm"});
+        sheet["!cols"]=Array.from({length:Math.max(...rows.slice(0,100).map(row=>row.length))}).map((_,index)=>({wch:Math.max(18,...rows.slice(0,100).map(row=>Math.min(42,String(row[index]??"").length+3)))}));
+        if(name!=="ملخص الأداء" && sheet["!ref"]) sheet["!autofilter"]={ref:sheet["!ref"]};
+        XLSX.utils.book_append_sheet(book,sheet,name);
+      }
+      XLSX.writeFile(book,"islah-performance-"+from.value+"_"+to.value+".xlsx");
+    }catch(error){if(result===snapshot) status.textContent="تعذّر إنشاء ملف Excel. أعد المحاولة.";}
+    finally{if(result===snapshot)exportButton.disabled=false;}
+  });
+})();
+</script>
+
 </body>
 </html>
                                                                                                                                     
