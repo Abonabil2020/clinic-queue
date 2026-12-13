@@ -9317,18 +9317,21 @@ html.floor-qr-transition::view-transition{pointer-events:none}
       </div>
     </details>
     <details class="admin-fold" id="performanceReport">
-      <summary>مؤشرات الأداء والتصدير</summary>
-      <div class="performance-content">
-        <form id="performanceForm">
-          <label>من <input id="performanceFrom" type="date" required></label>
-          <label>إلى <input id="performanceTo" type="date" required></label>
-          <label>الطبيب <input id="performanceDoctor" type="search" placeholder="جميع الأطباء"></label>
-          <label>هدف التجهيز ٪ <input id="performanceTarget" type="number" min="0" max="100" step="0.1" placeholder="اختياري"></label>
-          <label><input type="checkbox" id="performanceCompare"> مقارنة بالفترة السابقة المساوية في المدة</label> <button>عرض المؤشرات</button>
-          <button type="button" id="performanceExport" disabled>تصدير إلى Excel</button>
-        </form>
-        <p>تُقاس البداية بأول رقم كشف والنهاية بالإنهاء المسجل. مدة الفترة تشمل الاستراحات. حد القراءة ١٥ ألف عملية لكل فترة. إجمالي المجمع يشمل جميع الأطباء.</p><p id="performanceStatus" role="status"></p>
-        <div id="performanceResults"></div>
+      <summary><span class="tool-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l5-6 4 3 5-8M16 4h5v5"/></svg></span><span class="tool-label"><strong>مؤشرات الأداء</strong><small>الالتزام والتأخير والكشوفات وتصدير Excel</small></span></summary>
+<div class="performance-content">
+<div class="rq-pills" data-days="perf"><button type="button" data-span="1">اليوم</button><button type="button" data-span="0">أمس</button><button type="button" data-span="7">آخر ٧ أيام</button><button type="button" data-span="-1">هذا الشهر</button></div>
+<form id="performanceForm">
+<label>من<input id="performanceFrom" type="date" dir="ltr" required></label>
+<label>إلى<input id="performanceTo" type="date" dir="ltr" required></label>
+<label class="rq-full">الطبيب<input id="performanceDoctor" type="search" placeholder="كل الأطباء أو اكتب اسم الطبيب"></label>
+<details class="rq-full rq-extra"><summary>المقارنة وهدف التجهيز</summary>
+<label><input type="checkbox" id="performanceCompare"> مقارنة بالفترة السابقة بنفس المدة</label>
+<label>هدف التجهيز ٪ <input id="performanceTarget" type="number" min="0" max="100" step="0.1" placeholder="مثال ٩٠"></label></details>
+<button>عرض المؤشرات</button><button type="button" id="performanceExport" disabled>تصدير Excel</button>
+</form>
+<p id="performanceStatus" role="status"></p><div class="rq-check"><button type="button" class="rq-probe">فحص السجل المتاح</button><span role="status"></span></div>
+<details class="rq-extra"><summary>كيف تُحسب المؤشرات؟</summary><p>يبدأ يوم التشغيل ٣ فجرًا بتوقيت القاهرة. تبدأ الفترة بأول رقم كشف وتنتهي بالإنهاء المسجل وتشمل الاستراحات. إجمالي المجمع يشمل كل الأطباء. الحد ١٥ ألف عملية لكل فترة. الأيام غير المسجلة لا تدخل في المتوسط.</p></details>
+<div id="performanceResults"></div>
       </div>
     </details>
     <details class="admin-fold" id="doctorPeriods">
@@ -9385,7 +9388,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         #doctorPeriods .dp-detail-title{margin:9px 0 2px;color:#655962;font-weight:700}
       </style>
       <div class="dp-body">
-        <div class="dp-controls">
+        <div class="rq-pills" data-days="doctor"><button type="button" data-span="1">اليوم</button><button type="button" data-span="0">أمس</button></div><div class="dp-controls">
           <label>يوم التشغيل <input type="date" lang="en-GB" dir="ltr" id="doctorPeriodDate" required></label>
           <button type="button" id="doctorPeriodLoad">عرض التقرير</button>
         </div>
@@ -9401,7 +9404,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
             <dt>نهاية تقديرية</dt><dd>بدأ تجهيز فترة جديدة في الحجرة قبل تسجيل إنهاء الفترة السابقة، فاستُخدم وقت التجهيز لتقدير نهايتها ومدتها.</dd>
           </dl>
         </details>
-        <div id="doctorPeriodStatus" role="status"></div>
+        <div id="doctorPeriodStatus" role="status"></div><div class="rq-check"><button type="button" class="rq-probe">فحص السجل المتاح</button><span role="status"></span></div>
         <div id="doctorFilters" class="dp-filter" hidden>
           <label>بحث في الفترات<input type="search" id="doctorFilterText" placeholder="اسم الطبيب أو التخصص أو رقم الحجرة"></label>
         </div>
@@ -9457,31 +9460,36 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         </div>
       </form>
     </details>
-    <details class="admin-fold admin-audit-panel">
-      <summary><span class="tool-icon"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-5v6l4 2"/></svg></span><span class="tool-label"><strong>سجل تحديثات النظام</strong><small>مراجعة العمليات حسب يوم التشغيل</small></span></summary>
+    <details id="rqAudit" class="admin-fold admin-audit-panel">
+      <summary><span class="tool-icon"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-5v6l4 2"/></svg></span><span class="tool-label"><strong>سجل تحديثات النظام</strong><small>الحجرات والأطباء واستلام التمريض والنقل</small></span></summary>
       <div class="admin-audit-head">
         <div>
           <p class="admin-audit-subtitle">يبدأ يوم التشغيل الساعة ٣ فجرًا بتوقيت القاهرة.</p>
         </div>
         <span id="adminAuditMode" class="admin-audit-live">متابعة مباشرة</span>
       </div>
-      <div class="admin-audit-toolbar" id="adminAuditToolbar">
+      <div class="rq-controls"><div class="rq-pills" data-days="audit"><button type="button" data-span="1">اليوم</button><button type="button" data-span="0">أمس</button></div>
+<select id="adminAuditDay" hidden aria-label="يوم التشغيل"></select>
+<label class="rq-date">يوم التشغيل<input id="auditDateSearch" type="date" dir="ltr" required></label>
+<label class="ra-select">الحجرة<select id="raRoom"><option value="">كل الحجرات</option></select></label>
+<input id="adminAuditSearch" type="search" aria-label="بحث في السجل" placeholder="ابحث عن طبيب، تمريض، حجرة أو رقم دور">
+<details class="rq-extra" id="rqOptions"><summary>تصفية حسب المسؤول والعملية والوقت</summary>
+<div class="admin-audit-toolbar" id="adminAuditToolbar">
         <button type="button" class="admin-audit-filter active" data-audit-filter="all">الكل</button>
         <button type="button" class="admin-audit-filter" data-audit-filter="nurse">التمريض</button>
         <button type="button" class="admin-audit-filter" data-audit-filter="reception">الاستعلامات</button>
         <button type="button" class="admin-audit-filter" data-audit-filter="clinics_manager">مسؤول العيادات</button>
         <button type="button" class="admin-audit-filter" data-audit-filter="nursing_manager">مسؤول التمريض</button>
         <button type="button" class="admin-audit-filter" data-audit-filter="admin">الأدمن</button>
-        <span id="adminAuditCount" class="admin-audit-count num">٠ تحديث</span>
-      </div>
-      <div class="admin-audit-toolbar admin-audit-search">
-        <label>يوم التشغيل <select id="adminAuditDay"></select></label><label>تاريخ سابق <input id="auditDateSearch" type="date"></label>
-        <label>بحث <input id="adminAuditSearch" type="search" placeholder="الاسم، العيادة، الحجرة أو رقم الدور"></label>
-        <label>نوع العملية <select id="adminAuditType"><option value="">كل العمليات</option></select></label>
-        <label>من <input id="adminAuditFrom" type="time"></label>
-        <label>إلى <input id="adminAuditTo" type="time"></label>
-      </div>
-      <div id="auditRoomOverview" aria-label="أحدث عملية مطابقة لكل حجرة"></div><div id="adminAuditList" class="admin-audit-list">
+        
+</div>
+<div class="admin-audit-toolbar admin-audit-search">
+<label>نوع العملية<select id="adminAuditType"><option value="">كل العمليات</option></select></label>
+<label>من<input id="adminAuditFrom" type="time"></label><label>إلى<input id="adminAuditTo" type="time"></label>
+</div></details>
+<div class="rq-count"><span id="adminAuditCount" class="num"></span><button type="button" id="rqReset">مسح الفلاتر</button></div><div class="rq-check"><button type="button" class="rq-probe">فحص السجل المتاح</button><span role="status"></span></div></div>
+<details id="raOverview" open><summary>ملخص الحجرات <span id="raCount"></span></summary><div id="auditRoomOverview"></div></details>
+<div class="ra-title" id="raTimeline">تسلسل العمليات · الأحدث أولًا</div><div id="adminAuditList" class="admin-audit-list">
         <div class="admin-audit-empty">جارٍ تحميل سجل التحديثات...</div>
       </div>
       <button id="adminAuditMore" class="admin-audit-filter admin-audit-more" type="button" hidden>عرض المزيد</button>
@@ -12945,7 +12953,7 @@ function auditMatches(item, desired){
   if(role !== "all" && item.actorRole !== role) return false;
   if(type && auditActionGroup(item.action) !== Number(type)) return false;
   if(terms.length){
-    const values = [item.actorName,item.clinicName,item.roomId,item.summary,item.details?.previousNurse,item.historicalDoctor,item.details?.doctor,item.details?.fromRoom,item.details?.toRoom];
+    const values = [item.actorName,item.clinicName,item.roomId,item.summary,item.details?.previousNurse,item.historicalDoctor,item.historicalNurse,item.historicalClinic,item.details?.doctor,item.details?.fromRoom,item.details?.toRoom];
     const searchText = auditText(values.join(" "));
     if(!terms.every(term=>/^\d+$/.test(term)
       ? searchText.split(/\D+/).includes(term)
@@ -12971,6 +12979,104 @@ function auditPeriodKey(item){
   const id=item.details?.periodId, start=Number(item.details?.sessionStart);
   return typeof id==="string" && id.trim() && Number.isSafeInteger(start) && start>0 ? JSON.stringify([id,start]) : "";
 }
+function raNode(tag,text,cls){
+  const node=document.createElement(tag);
+  if(cls)node.className=cls;
+  node.textContent=text||"";
+  return node;
+}
+function roomAuditIds(item){
+  const d=item.details;
+  const rooms=item.action==="clinic_transfer"?[item.roomId,d?.fromRoom,d?.toRoom]:[item.roomId];
+  return [...new Set(rooms.filter(Boolean).map(String))];
+}
+function roomAuditHistory(items){
+  const history=new Map(),doctors=new Map();
+  return items.slice().sort((a,b)=>a.createdAt-b.createdAt || (a.id<b.id?-1:a.id>b.id?1:0)).map(item=>{
+    const key=auditPeriodKey(item),d=item.details||{};
+    const past=key?history.get(key):null;
+    const clean=x=>typeof x==="string" && x.trim()!=="—"?x.trim():"";
+    const doctor=clean(d.doctor),nameKey=doctor+"|"+clean(d.doctorDisplayName);
+    if(doctor&&!doctors.has(nameKey))doctors.set(nameKey,doctorDisplayFromData(d));
+    const prepared=item.action==="clinic_prepared";
+    const nurse=item.actorRole==="nurse"?clean(item.actorName):"";
+    const assigned=prepared?clean(d.assignedNurse):"";
+    const staff=prepared?nurse||assigned:item.action==="nurse_control_enter"?nurse:(past?.staff || nurse || "");
+    const period={doctor:doctor?doctors.get(nameKey):(!prepared&&past?.doctor)||"",staff,
+      clinic:clean(item.clinicName)||(!prepared && past?.clinic)||""};
+    if(key && (prepared || item.action==="nurse_control_enter" || item.action==="clinic_transfer" || nurse))history.set(key,period);
+    return {...item,historicalDoctor:period.doctor,historicalClinic:period.clinic,historicalNurse:staff};
+  });
+}
+function raPeople(item){
+  const grid=raNode("div","","ra-people");
+  for(const [title,value] of [["الطبيب",item.historicalDoctor],["التمريض",item.historicalNurse]]){
+    const field=raNode("div");
+    field.append(raNode("small",title),raNode("strong",value||"غير مسجّل",value?"":"ra-missing"));
+    grid.append(field);
+  }
+  return grid;
+}
+function renderRoomCards(box,items,wanted){
+  const expanded=new Set(Array.from(box.querySelectorAll("details[open]"),x=>x.dataset.room));
+  const groups=new Map();
+  for(const item of items){
+    for(const room of roomAuditIds(item)){
+      if(!groups.has(room))groups.set(room,[]);
+      groups.get(room).push(item);
+    }
+  }
+  const personal=wanted?groups.has(wanted)?[[wanted,groups.get(wanted)]]:[]:[...groups];
+  $("#raOverview").hidden=!personal.length;
+  $("#raCount").textContent=wanted?" · "+wanted:" · "+ar(groups.size);
+  const title=$("#raTimeline");
+  title.replaceChildren(raNode("strong",wanted?"عمليات حجرة "+wanted:"تسلسل العمليات"));
+  if(wanted){
+    const back=raNode("button","كل الحجرات");
+    back.type="button";
+    back.onclick=()=>{$("#raRoom").value="";$("#raRoom").onchange();};
+    title.append(back);
+  }else title.append(raNode("small","الأحدث أولًا"));
+  const fragment=document.createDocumentFragment();
+  for(const [id,events] of personal){
+    const last=events[0],card=raNode("article","","ra-card"),head=raNode("div","","ra-head");
+    head.append(raNode("strong","حجرة "+id),raNode("span",last.historicalClinic||"التخصص غير مسجّل"));
+    const latest=raNode("div","","ra-latest");
+    const moved=last.action==="clinic_transfer" && last.details?.fromRoom && last.details?.toRoom;
+    latest.append(raNode("small","آخر عملية مطابقة · "+reportClock(last.createdAt)),raNode("b",moved?"نقل من "+last.details.fromRoom+" إلى "+last.details.toRoom:last.summary||"تحديث"));
+    card.append(head,raPeople(last),latest);
+    const metrics=raNode("div","","ra-metrics");
+    for(const [label,action] of [["عمليات",""],["استلام","nurse_control_enter"],["لم يحضر","mark_missed"],["نقل","clinic_transfer"]]){
+      const field=raNode("span");
+      field.append(raNode("b",ar(action?events.filter(i=>i.action===action).length:events.length)),raNode("small",label));
+      metrics.append(field);
+    }
+    card.append(metrics);
+    const milestones=events.filter(e=>["clinic_prepared","clinic_transfer","nurse_control_enter","clinic_finished"].includes(e.action)).reverse();
+    if(milestones.length){
+      const flow=raNode("details","","ra-flow");
+      flow.dataset.room=id;
+      flow.open=expanded.has(id)||Boolean(wanted && wanted!==box.dataset.selected);
+      flow.append(raNode("summary","الفترات والاستلام والنقل · "+ar(milestones.length)));
+      for(const e of milestones){
+        const move=e.action==="clinic_transfer",d=e.details||{};
+        const label=move?"نقل من "+(d.fromRoom||"؟")+" إلى "+(d.toRoom||"؟"):e.action==="clinic_prepared"?"تجهيز":e.action==="clinic_finished"?"إنهاء":"استلام";
+        const line=raNode("div");
+        line.append(raNode("time",reportClock(e.createdAt)),raNode("b",label),raNode("span",[e.historicalDoctor||"طبيب غير مسجّل",e.historicalNurse?"تمريض "+e.historicalNurse:"تمريض غير مسجّل"].join(" · ")));
+        flow.append(line);
+      }
+      card.append(flow);
+    }
+    if(!wanted && ROOM_OPTIONS.some(r=>r.id===id)){
+      const btn=raNode("button","عرض عمليات الحجرة");
+      btn.type="button";btn.dataset.raRoom=id;card.append(btn);
+    }
+    fragment.append(card);
+  }
+  box.dataset.selected=wanted;
+  box.replaceChildren(fragment);
+}
+
 function renderAdminAuditLog(){
   const list = $("#adminAuditList");
   const count = $("#adminAuditCount");
@@ -12987,10 +13093,9 @@ function renderAdminAuditLog(){
   };
   const status = auditArchive ? auditArchive.status : adminAuditStatus;
   const source=Array.from(auditArchive ? auditArchive.items : adminAuditItems.values());
-  const names=new Map(source.filter(item=>item.action==="clinic_prepared" && auditPeriodKey(item) && item.details?.doctor && item.details.doctor!=="—").map(item=>[auditPeriodKey(item),doctorDisplayFromData(item.details)]));
-  const filtered=source.map(item=>({...item,historicalDoctor:item.details?.doctor && item.details.doctor!=="—" ? doctorDisplayFromData(item.details) : names.get(auditPeriodKey(item)) || ""}))
-    .filter(item=>auditMatches(item,desired))
-    .sort((a,b)=>b.createdAt-a.createdAt || (a.id < b.id ? 1 : -1));
+  const wanted=$("#raRoom").value;
+  const matched=roomAuditHistory(source).filter(item=>auditMatches(item,desired)).reverse();
+  const filtered=wanted?matched.filter(item=>roomAuditIds(item).includes(wanted)):matched;
   count.textContent = status === "ready"
     ? ar(Math.min(adminAuditLimit,filtered.length)) + " من " + ar(filtered.length) + " نتيجة"
     : "—";
@@ -13003,64 +13108,37 @@ function renderAdminAuditLog(){
     empty.textContent = {
       loading:"جارٍ تحميل سجل اليوم المختار...",
       error:"تعذر تحميل سجل التحديثات.",
-      ready:"مفيش عمليات مطابقة في اليوم المختار."
+      ready:source.length?"لا توجد نتائج مطابقة. جرّب مسح الفلاتر.":"لم ترجع أي عمليات لهذا اليوم. اختر يومًا آخر أو افحص السجل المتاح."
     }[status];
     fragment.append(empty);
   }else{
     filtered.slice(0,adminAuditLimit).forEach(item=>fragment.append(renderAdminAuditItem(item,open)));
   }
   const roomOverview=$("#auditRoomOverview");
-  if(status==="ready" && filtered.length){
-    const lastByRoom=new Map();
-    filtered.forEach(item=>{if(item.roomId && !lastByRoom.has(item.roomId)) lastByRoom.set(item.roomId,item);});
-    const cards=document.createDocumentFragment();
-    for(const [room,item] of lastByRoom){
-      const card=document.createElement("article");
-      const heading=document.createElement("strong");
-      heading.textContent="حجرة "+room+" · "+reportClock(item.createdAt);
-      const summary=document.createElement("p");
-      summary.textContent=[item.summary,item.historicalDoctor,item.actorName].filter(Boolean).join(" · ");
-      card.append(heading,summary);
-      cards.append(card);
-    }
-    roomOverview.replaceChildren(cards);
-  }else roomOverview.replaceChildren();
+  renderRoomCards(roomOverview,status==="ready"?matched:[],wanted);
   list.replaceChildren(fragment);
 }
 
 function renderAdminAuditItem(item,open){
   const row = document.createElement("article");
   row.className = "admin-audit-item";
-  const actor = document.createElement("div");
-  actor.className = "admin-audit-actor";
-  const actorName = document.createElement("div");
-  actorName.className = "admin-audit-actor-name";
-  const roleLabel = AUDIT_ROLE_LABELS[item.actorRole] || "مستخدم";
-  actorName.textContent = item.actorName || roleLabel;
-  actor.append(actorName);
-
-  const main = document.createElement("div");
-  main.className = "admin-audit-main";
-  const summary = document.createElement("div");
-  summary.className = "admin-audit-summary";
-  summary.textContent = item.summary || AUDIT_ACTION_GROUPS[auditActionGroup(item.action)]?.[0] || "تحديث";
-  const meta = document.createElement("div");
-  meta.className = "admin-audit-meta";
-  const role = document.createElement("span");
-  role.className = "admin-audit-role";
-  role.dataset.role = item.actorRole || "";
-  role.textContent = roleLabel;
-  meta.append(role);
-  [item.clinicName,item.roomId && "حجرة "+item.roomId,item.historicalDoctor && "الطبيب · "+item.historicalDoctor].filter(Boolean).forEach(value=>{
-    const label = document.createElement("span");
-    label.textContent = value;
-    meta.append(label);
-  });
-
-  const time = document.createElement("div");
-  time.className = "admin-audit-time num";
-  time.textContent = auditDisplayTime.format(item.createdAt);
-
+  const roleLabel=AUDIT_ROLE_LABELS[item.actorRole]||"مستخدم";
+  const actorName=raNode("span",item.actorName||roleLabel);
+  const time=raNode("time",auditDisplayTime.format(item.createdAt));
+  const heading=raNode("div","","ra-head");
+  const title=item.roomId?"حجرة "+item.roomId:"عملية عامة";
+  heading.append(raNode("strong",[title,item.historicalClinic].filter(Boolean).join(" · ")),time);
+  const summary=raNode("div",item.summary||AUDIT_ACTION_GROUPS[auditActionGroup(item.action)]?.[0]||"تحديث","ra-action");
+  const main=raNode("div","","ra-body");
+  main.append(summary);
+  const d=item.details||{};
+  if(item.action==="clinic_transfer" && d.fromRoom && d.toRoom){
+    main.append(raNode("div","نقل العيادة من حجرة "+d.fromRoom+" إلى حجرة "+d.toRoom,"ra-shift"));
+  }else if(item.action==="nurse_control_enter" && item.actorRole==="nurse" && d.previousNurse && d.previousNurse!=="—"){
+    main.append(raNode("div","التمريض السابق · "+d.previousNurse,"ra-shift"));
+  }
+  if(item.roomId || item.historicalDoctor || item.historicalNurse)main.append(raPeople(item));
+  main.append(raNode("div","نفّذ العملية · "+actorName.textContent+" ("+roleLabel+")","ra-by"));
   const details = document.createElement("details");
   details.dataset.auditId = item.id;
   details.open = open.has(item.id);
@@ -13078,8 +13156,8 @@ function renderAdminAuditItem(item,open){
     ["الرقم قبل التغيير",turnChange?.[1]],
     ["الرقم بعد التغيير",turnChange?.[2]],
     ["التمريض السابق",item.action === "nurse_control_enter" && item.details?.previousNurse],
-    ["التمريض المستلم",item.action === "nurse_control_enter" && item.actorName],
-    ["الطبيب",item.action === "clinic_transfer" && item.details?.doctor],
+    ["التمريض وقت العملية",item.historicalNurse],
+    ["الطبيب",item.historicalDoctor],
     ["من حجرة",item.action === "clinic_transfer" && item.details?.fromRoom],
     ["إلى حجرة",item.action === "clinic_transfer" && item.details?.toRoom]
   ];
@@ -13100,8 +13178,8 @@ function renderAdminAuditItem(item,open){
     details.append(changes);
   }
 
-  main.append(summary,meta,details);
-  row.append(actor,main,time);
+  main.append(details);
+  row.append(heading,main);
   return row;
 }
 
@@ -13594,6 +13672,7 @@ $("#doctorPeriodLoad").addEventListener("click",async ()=>{
     doctorPeriodRowsCache = rows;
     $("#doctorFilters").hidden = !rows.length;
     renderDoctorPeriodView();
+    if(!rows.length) status.textContent=events.length?"توجد عمليات ولكن لا توجد فترات أطباء قابلة للحساب.":"لم ترجع أي عمليات لهذا اليوم. جرّب فحص السجل المتاح.";
   }catch(error){
     if(active()) status.textContent = "تعذّر إعداد التقرير. أعد المحاولة.";
   }finally{
@@ -13757,7 +13836,9 @@ function setAuditDayOptions(now){
     const label = [date.year,String(date.month).padStart(2,"0"),String(date.day).padStart(2,"0")].join("-");
     select.add(new Option(offset ? label : "اليوم · "+label,String(start)));
   }
+  $("#adminAuditMode").removeAttribute("data-history");
   $("#adminAuditMode").textContent = "متابعة مباشرة";
+  $("#auditDateSearch").value=doctorPeriodToday();
 }
 
 $("#adminAuditDay").addEventListener("change",async event=>{
@@ -13766,6 +13847,7 @@ $("#adminAuditDay").addEventListener("change",async event=>{
   const archive = select.selectedIndex > 0 ? {items:[],status:"loading"} : null;
   auditArchive = archive;
   adminAuditLimit = AUDIT_PAGE_SIZE;
+  $("#adminAuditMode").toggleAttribute("data-history",!!archive);
   $("#adminAuditMode").textContent = archive ? "سجل سابق" : "متابعة مباشرة";
   renderAdminAuditLog();
   if(!archive) return;
@@ -14026,7 +14108,7 @@ AUDIT_ACTION_GROUPS.forEach(([label], index)=>{
 ["adminAuditSearch","adminAuditType","adminAuditFrom","adminAuditTo"].forEach(id=>{
   $("#"+id).addEventListener("input",()=>{
     adminAuditLimit = AUDIT_PAGE_SIZE;
-    queueAdminAuditRender();
+    if(auditArchive) renderAdminAuditLog(); else queueAdminAuditRender();
   });
 });
 $("#adminAuditMore").addEventListener("click",()=>{
@@ -20931,7 +21013,65 @@ route();
 #auditRoomOverview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin-block:8px}
 #auditRoomOverview article{background:#f1f7f7;color:#183448;border:1px solid #cbdddd;border-radius:9px;padding:8px}
 #auditRoomOverview p{margin:3px 0 0;overflow-wrap:anywhere}
-#performanceReport .performance-content{padding:16px;background:#f5f8fa;color:#183448}
+#view-admin :is(#rqAudit,#performanceReport,#doctorPeriods) .rq-pills{display:flex;gap:5px;background:#f1ecef;border-radius:13px;padding:4px;margin:0 0 14px}
+#view-admin .rq-pills button{flex:1;min-width:0;padding:9px 1px;border-radius:10px;font-size:13px;font-weight:700;color:#644651;min-height:40px}
+#view-admin .rq-pills button[aria-pressed=true]{background:#fff;color:#762648;box-shadow:0 1px 5px #47223425}
+#view-admin :is(.rq-controls,.performance-content,.dp-body){padding:15px;background:#fdfbfc;color:#452837;text-align:start}
+#view-admin :is(#performanceForm,.admin-audit-search,#doctorPeriods .dp-controls){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:12px}
+#view-admin :is(#rqAudit,#performanceReport,#doctorPeriods) :is(label,.rq-date){display:grid;gap:5px;font-size:14px;font-weight:700;min-width:0}
+#view-admin :is(#rqAudit,#performanceReport,#doctorPeriods) :is(input:not([type=checkbox]),select){min-width:0;width:100%;height:46px;box-sizing:border-box;padding:7px 9px;border:1px solid #ddcfd6;border-radius:11px;background:#fff;font-size:16px;color:#302a37;max-width:100%;text-align:start}
+#view-admin #rqAudit #adminAuditDay[hidden]{display:none}
+#view-admin #rqAudit #adminAuditSearch{margin-block:12px}
+#view-admin .rq-extra{background:white;border:1px solid #e6dbe1;border-radius:11px;color:#673348;font-size:14px;min-width:0}
+#view-admin .rq-extra>summary{padding:12px;cursor:pointer;font-weight:700}
+#view-admin .rq-extra>p{padding:0 12px 12px;color:#605762}
+#view-admin #performanceForm .rq-extra label{display:flex;align-items:center;padding:6px 10px 12px;gap:8px;font-weight:400}
+#view-admin #performanceForm #performanceTarget{width:105px}
+#view-admin #performanceCompare{width:19px;height:19px;accent-color:#7a3050}
+#view-admin :is(.rq-full,.admin-audit-search label:first-child){grid-column:1/-1}
+#view-admin #performanceForm button,#view-admin #doctorPeriodLoad{background:#702947;color:white;border-radius:12px;min-height:46px;padding:8px;font-size:15px;border:none}
+#view-admin #performanceForm #performanceExport{background:#126858}
+#view-admin #performanceForm #performanceExport:disabled{background:#e5e9ea;color:#62747b;opacity:1}
+#view-admin .rq-check{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:13px;margin-block:8px}
+#view-admin .rq-check span:not(:empty){flex-basis:100%;white-space:pre-line;padding:10px;border-radius:10px;background:#e7f5f2;color:#164e47;line-height:1.8}
+#view-admin .rq-check button,#view-admin #rqReset{color:#14665e;font-weight:bold;padding:8px 0;text-decoration:underline;text-underline-offset:4px}
+#view-admin .rq-count{display:flex;justify-content:space-between;align-items:center;color:#5e5161;margin-top:8px;font-size:14px}
+#view-admin #adminAuditToolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+#view-admin #adminAuditToolbar button{font-size:13px;border-radius:9px;min-height:38px}
+#view-admin #adminAuditToolbar button.active{color:#fff;background:#732948}
+#view-admin #rqAudit .admin-audit-empty,#view-admin #performanceStatus:not(:empty){font-size:14px;border-radius:10px;background:#f5eef2;color:#64314a;line-height:1.75;padding:10px 12px}
+#view-admin #performanceResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+#view-admin #performanceResults article{border-radius:13px;border:1px solid #eadfe4;min-width:0;padding:12px;box-shadow:0 3px 7px #4c233909}
+#view-admin #performanceResults h3{font-size:14px;font-weight:bold;color:#633047}
+#view-admin #performanceResults strong{font-size:24px;color:#126254;margin-block:6px}
+#view-admin #performanceResults small{display:block;line-height:1.65;color:#615864;font-size:12px}
+#view-admin #performanceResults details{grid-column:1/-1;min-width:0;border-radius:10px;background:white;border:1px solid #e6d9df}
+#view-admin #performanceResults summary{cursor:pointer;font-size:14px;font-weight:bold;padding:12px}
+#view-admin #performanceResults th{position:sticky;top:0;background:#692744;color:white}
+#view-admin #performanceResults tr:nth-child(even){background:#f9f4f6}
+#view-admin #auditRoomOverview:not(:empty){padding:0 14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr))}
+#view-admin #auditRoomOverview article{background:#ecf7f5;color:#1c534e;border-color:#cde3dd;border-radius:12px;padding:12px;font-size:14px}
+#view-admin #rqAudit .admin-audit-item{border-inline-start:3px solid #863858}
+@media(min-width:780px){#view-admin #performanceResults{grid-template-columns:repeat(3,minmax(0,1fr))}#view-admin #performanceForm{grid-template-columns:repeat(4,minmax(0,1fr))}#view-admin #performanceForm .rq-full{grid-column:span 2}#view-admin #performanceForm button{align-self:start}#view-admin .rq-pills{max-width:560px}}
+#view-admin #rqAudit .admin-audit-item{padding:13px;gap:7px 12px;border-radius:12px;background:#fff}
+#view-admin #rqAudit .admin-audit-actor-name,#view-admin #rqAudit .admin-audit-summary{font-size:14px;color:#3d2633}
+#view-admin #rqAudit .admin-audit-time,#view-admin #rqAudit .admin-audit-meta{font-size:12px;color:#53596a}
+#view-admin #rqAudit .admin-audit-role{font-size:11px}
+#view-admin #rqAudit .admin-audit-item details summary{padding:5px 0;color:#116158}
+#view-admin #rqAudit .admin-audit-item details{font-size:13px;overflow-wrap:anywhere}
+#view-admin #performanceResults article:nth-child(-n+2){background:linear-gradient(135deg,#14615a,#10473f);border-color:transparent}
+#view-admin #performanceResults article:nth-child(-n+2) :is(strong,h3,small){color:white}
+#view-admin #performanceResults article:nth-child(-n+2) small{color:#c4eee4}
+#view-admin #performanceResults article:nth-child(-n+2) strong{font-size:27px}
+#view-admin #performanceResults meter{display:block;width:100%;height:12px;margin-bottom:5px;accent-color:#8be5c7}
+#view-admin #performanceResults meter::-webkit-meter-bar{background:#ffffff38;border:none}
+#view-admin #performanceResults meter::-webkit-meter-optimum-value{background:#8be5c7}
+#view-admin #performanceResults article:nth-child(3) strong,#view-admin #performanceResults article:nth-child(4) strong{color:#8a4821}
+#view-admin #rqAudit #adminAuditMode{font-size:12px}
+#view-admin #rqAudit #adminAuditMode[data-history]{color:#674156;background:#f7ebf1}
+#view-admin #rqAudit #adminAuditMode[data-history]::before{display:none}
+#view-admin #rqAudit .admin-audit-subtitle{font-size:12px;line-height:1.6}
+
 #performanceForm,#performanceResults{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
 #performanceReport label{display:grid;gap:4px}
 #performanceForm input,#performanceForm button{border:1px solid #b8cbd1;border-radius:8px;padding:7px 10px;background:white;color:#123947;max-width:100%}
@@ -20944,6 +21084,45 @@ route();
 #performanceResults .performance-table{overflow:auto;max-height:24rem}
 #performanceResults table{border-collapse:collapse;width:100%;background:white}
 #performanceResults th,#performanceResults td{padding:8px 10px;border-bottom:1px solid #dde7ea;text-align:start;white-space:nowrap}
+#view-admin #rqAudit .ra-select{margin-top:10px}
+#view-admin #rqAudit .rq-controls{padding-bottom:2px}
+#view-admin #rqAudit #raOverview>summary,#view-admin #rqAudit .ra-title{padding:12px 15px;font-size:16px;font-weight:700;color:#652843;cursor:pointer}
+#view-admin #rqAudit .ra-title{display:flex;align-items:center;justify-content:space-between;background:#f7f3f5;scroll-margin-top:50px;cursor:auto}
+#view-admin #rqAudit .ra-title small{font-size:12px;color:#736772}
+#view-admin #rqAudit .ra-title button{color:#0d6159;font-size:14px;text-decoration:underline}
+#view-admin #rqAudit #auditRoomOverview{grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:12px;margin:0 auto 16px}
+#view-admin #rqAudit #auditRoomOverview .ra-card,#view-admin #rqAudit #adminAuditList .admin-audit-item{display:block;min-width:0;padding:0;background:white;border:1px solid #e4d6de;border-radius:15px;overflow:hidden;overflow-wrap:anywhere;flex:none;box-shadow:0 3px 9px #53283f08}
+#view-admin #rqAudit .ra-head{display:flex;justify-content:space-between;align-items:center;background:#722d4b;color:white;padding:11px 14px;gap:8px}
+#view-admin #rqAudit .ra-head strong{font-size:16px}
+#view-admin #rqAudit .ra-head span{font-size:13px;color:#fff5f9}
+#view-admin #rqAudit .ra-people{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:start;margin:12px}
+#view-admin #rqAudit .ra-people>div{min-width:0;background:#faf2f6;border-radius:10px;padding:9px 10px;color:#682340}
+#view-admin #rqAudit .ra-people>div+div{background:#eaf6f3;color:#11554f}
+#view-admin #rqAudit .ra-people strong,#view-admin #rqAudit .ra-people small,#view-admin #rqAudit .ra-latest b{display:block;line-height:1.6}
+#view-admin #rqAudit .ra-people small,#view-admin #rqAudit .ra-latest small{font-size:12px;font-weight:500}
+#view-admin #rqAudit .ra-people strong{font-size:15px}
+#view-admin #rqAudit .ra-people .ra-missing{color:#685e66;font-weight:400}
+#view-admin #rqAudit .ra-latest{margin:0 15px 12px;color:#213947}
+#view-admin #rqAudit .ra-latest small{color:#685d66}
+#view-admin #rqAudit .ra-metrics{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;border-block:1px solid #f2e9ee;padding:9px 0}
+#view-admin #rqAudit .ra-metrics span+span{border-inline-start:1px solid #eee4e8}
+#view-admin #rqAudit .ra-metrics b{display:block;font-size:18px;color:#562038}
+#view-admin #rqAudit .ra-metrics small{color:#65565f;font-size:12px}
+#view-admin #rqAudit .ra-card button{width:100%;min-height:44px;color:#14655a;font-weight:bold;background:#f7fbfa}
+#view-admin #rqAudit #adminAuditList{gap:12px;max-height:75vh;padding:14px;scroll-padding-top:12px}
+#view-admin #rqAudit #adminAuditList .ra-head{background:#f8f4f6;color:#52263b}
+#view-admin #rqAudit .ra-head time{font-size:12px;white-space:nowrap}
+#view-admin #rqAudit .ra-body{padding:12px 14px}
+#view-admin #rqAudit .ra-body .ra-people{margin:9px 0}
+#view-admin #rqAudit .ra-by{font-size:13px;color:#58525b}
+#view-admin #rqAudit .ra-action{font-size:15px;font-weight:bold;color:#1b3b45}
+#view-admin #rqAudit .ra-shift{font-size:14px;color:#85410d;background:#fff4e3;padding:7px 10px;margin-top:6px;border-radius:9px}
+#view-admin #rqAudit .ra-body details[open]{line-height:2;border-top:1px solid #eee2e8;margin-top:10px;padding-top:6px}
+#view-admin #rqAudit .ra-flow{font-size:13px;color:#55253b}
+#view-admin #rqAudit .ra-flow summary{cursor:pointer;padding:12px;font-weight:700}
+#view-admin #rqAudit .ra-flow>div{display:grid;grid-template-columns:75px 1fr;gap:3px;padding:9px 12px;border-top:1px solid #f3e9ef}
+#view-admin #rqAudit .ra-flow time{color:#695b63;grid-row:span 2}
+#view-admin #rqAudit .ra-flow span{color:#15534e}
 </style>
 <script>
 (() => {
@@ -20957,8 +21136,8 @@ route();
   });
   archiveDate.addEventListener("change",()=>{
     const day=archiveDate.value;
-    if(!isAdminUser() || !day) return;
-    if(day>doctorPeriodToday()){archiveDate.value="";return;}
+    if(!isAdminUser() || !day){archiveDate.value=dateOf(Number($("#adminAuditDay").value));return;}
+    if(day>doctorPeriodToday()){archiveDate.value=dateOf(Number($("#adminAuditDay").value));return;}
     const start=auditDayBoundary(Date.parse(day+"T12:00:00Z"));
     const select=$("#adminAuditDay");
     if(!Array.from(select.options).some(option=>option.value===String(start))) select.add(new Option(day,String(start)));
@@ -20969,6 +21148,100 @@ route();
   const results=$("#performanceResults"), exportButton=$("#performanceExport");
   const from=$("#performanceFrom"), to=$("#performanceTo"), doctor=$("#performanceDoctor"), target=$("#performanceTarget");
   const dayMs=86400000, readCap=15000;
+  function dateOf(at){
+    const t=auditCairoParts(at);
+    return [t.year,String(t.month).padStart(2,"0"),String(t.day).padStart(2,"0")].join("-");
+  }
+  const quickDate=(days)=>{
+    const today=doctorPeriodToday();
+    const shift=n=>new Date(Date.parse(today+"T12:00:00Z")-n*dayMs).toISOString().slice(0,10);
+    return days===-1?[today.slice(0,8)+"01",today]:days===0?[shift(1),shift(1)]:[shift(days-1),today];
+  };
+  function markDates(){
+    const today=doctorPeriodToday();
+    for(const field of [archiveDate,from,to,$("#doctorPeriodDate")])field.max=today;
+    document.querySelectorAll("#view-admin [data-days]").forEach(group=>{
+      const mode=group.dataset.days;
+      let picked=false;
+      for(const btn of group.querySelectorAll("[data-span]")){
+        const [a,b]=quickDate(+btn.dataset.span);
+        const same=mode==="perf"?from.value===a && to.value===b:(mode==="audit"?archiveDate:$("#doctorPeriodDate")).value===a;
+        btn.setAttribute("aria-pressed",String(!picked && same));
+        picked ||= same;
+      }
+    });
+  }
+  document.querySelectorAll("#view-admin [data-days]").forEach(group=>{
+    group.closest("details").addEventListener("toggle",markDates);
+    group.addEventListener("click",event=>{
+      const btn=event.target.closest("[data-span]");
+      if(!btn || !isAdminUser())return;
+      const [a,b]=quickDate(+btn.dataset.span);
+      if(group.dataset.days==="perf"){
+        from.value=a;to.value=b;form.dispatchEvent(new Event("input"));
+      }else{
+        const field=group.dataset.days==="audit"?archiveDate:$("#doctorPeriodDate");
+        field.value=a;field.dispatchEvent(new Event("change"));
+      }
+      markDates();
+    });
+  });
+  for(const field of [from,to,archiveDate,$("#doctorPeriodDate")])field.addEventListener("change",markDates);
+  const choice=$("#raRoom");
+  for(const room of ROOM_OPTIONS)choice.add(new Option(room.id+" · "+room.floorName,room.id));
+  choice.onchange=()=>{adminAuditLimit=AUDIT_PAGE_SIZE;renderAdminAuditLog();};
+  $("#auditRoomOverview").onclick=e=>{
+    const btn=e.target.closest("[data-ra-room]");
+    if(!btn)return;
+    choice.value=btn.dataset.raRoom;
+    choice.onchange();
+    $("#adminAuditList").scrollTop=0;
+    $("#raTimeline").scrollIntoView({block:"start"});
+  };
+  $("#rqReset").onclick=()=>{
+    choice.value="";
+    for(const id of ["adminAuditSearch","adminAuditFrom","adminAuditTo","adminAuditType"])$("#"+id).value="";
+    $("#rqOptions").open=false;
+    $('#adminAuditToolbar [data-audit-filter="all"]').click();
+  };
+  let probeId=0;
+  const probes=Array.from(document.querySelectorAll("#view-admin .rq-probe"));
+  function resetProbe(){
+    probeId++;
+    for(const btn of probes){btn.disabled=false;btn.nextElementSibling.textContent="";}
+  }
+  async function probe(){
+    if(!isAdminUser() || !firebaseConnected || !auth.currentUser?.uid){
+      for(const btn of probes)btn.nextElementSibling.textContent="تحقق من اتصال الأدمن أولًا.";
+      return;
+    }
+    const id=++probeId, uid=auth.currentUser.uid;
+    const active=()=>probeId===id && isAdminUser() && auth.currentUser?.uid===uid;
+    for(const btn of probes){btn.disabled=true;btn.nextElementSibling.textContent="جارٍ فحص بداية السجل ونهايته…";}
+    let note="";
+    try{
+      const range=auditLogsRef.orderByChild("createdAt").startAt(1).endAt(Date.now()+dailyVisitServerOffset);
+      const edge=async query=>{
+        const snap=await query.once("value");
+        let t=null;
+        snap.forEach(child=>{t=child.val()?.createdAt;});
+        if(t!==null && !Number.isFinite(t))throw Error("invalid-date");
+        return t;
+      };
+      const first=await edge(range.limitToFirst(1));
+      if(!active())return;
+      const last=first===null?null:await edge(range.limitToLast(1));
+      if(!firebaseConnected || first!==null && (!last || last<first))throw Error("retry");
+      const stamp=t=>dateOf(auditDayBoundary(t))+" · "+reportClock(t);
+      note=first===null?"لم ترجع عمليات مؤرخة من السجل. لا يثبت ذلك حذفها.":"أقدم عملية · يوم تشغيل "+stamp(first)+"\nأحدث عملية · يوم تشغيل "+stamp(last)+"\nقد توجد أيام بلا سجلات بينهما.";
+    }catch(e){
+      note=/permission/i.test(String(e?.code||e))?"لا توجد صلاحية كافية لفحص نطاق السجل.":"تعذّر فحص السجل. تحقق من الاتصال وأعد المحاولة.";
+    }finally{
+      if(active())for(const btn of probes){btn.disabled=false;btn.nextElementSibling.textContent=note;}
+    }
+  }
+  probes.forEach(btn=>btn.addEventListener("click",probe));
+
   const format=new Intl.NumberFormat("ar-EG",{maximumFractionDigits:1});
   const dateFormatter=new Intl.DateTimeFormat("sv-SE",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"});
   let result=null, generation=0;
@@ -21027,9 +21300,14 @@ route();
       duration:mean(completed.map(row=>(row.confirmedEnd-row.start)/60000)),
       total:sum(data.daily.map(row=>row.count)),dailyAverage:mean(data.daily.map(row=>row.count))};
   }
-  function card(label,value,caption){
+  function card(label,value,caption,score){
     const box=element("article");
     box.append(element("h3",label),element("strong",value),element("small",caption));
+    if(Number.isFinite(score)){
+      const bar=element("meter");
+      bar.max=100;bar.value=score;bar.setAttribute("aria-label",label);
+      box.insertBefore(bar,box.lastChild);
+    }
     results.append(box);
   }
   function table(label,headers,rows,limit=100){
@@ -21070,8 +21348,8 @@ route();
     const prepOn=current.prep.length-prepLate.length, doctorOn=current.delays.length-doctorLate.length;
     const caption=(ok,count,total)=>ok+" من "+count+" · خارج القياس "+(total-count);
     const compareRate=(value,baseline)=>includeComparison && value!=null && baseline!=null?" · الفرق "+number(value-baseline)+" نقطة مئوية":"";
-    card("التجهيز في الموعد",percent(current.prepRate),caption(prepOn,current.prep.length,current.preparations.length)+compareRate(current.prepRate,prior.prepRate)+(goal!=null && current.prepRate!=null?" · الفرق عن الهدف "+number(current.prepRate-goal)+" نقطة مئوية":""));
-    card("بدء الكشف في الموعد",percent(current.doctorRate),caption(doctorOn,current.delays.length,current.periods.length)+compareRate(current.doctorRate,prior.doctorRate));
+    card("التجهيز في الموعد",percent(current.prepRate),caption(prepOn,current.prep.length,current.preparations.length)+compareRate(current.prepRate,prior.prepRate)+(goal!=null && current.prepRate!=null?" · الفرق عن الهدف "+number(current.prepRate-goal)+" نقطة مئوية":""),current.prepRate);
+    card("بدء الكشف في الموعد",percent(current.doctorRate),caption(doctorOn,current.delays.length,current.periods.length)+compareRate(current.doctorRate,prior.doctorRate),current.doctorRate);
     card("تأخير التجهيز",number(mean(prepLate))+" د","الوسيط "+number(quantile(prepLate,.5))+" · P90 "+number(quantile(prepLate,.9))+" · "+prepLate.length+" فترة متأخرة");
     card("تأخير بدء الكشف",number(mean(doctorLate))+" د","الوسيط "+number(quantile(doctorLate,.5))+" · P90 "+number(quantile(doctorLate,.9))+" · "+doctorLate.length+" فترة متأخرة");
     card("كشوفات المجمع · جميع الأطباء",number(current.total),"متوسط اليوم المرصود "+number(current.dailyAverage)+" · "+data.daily.length+" يوم"+(includeComparison?" · التغيّر "+percent(percentageChange(current.total,prior.total)):""));
@@ -21128,6 +21406,8 @@ route();
     result=null;
     form.reset();
     archiveDate.value="";
+    resetProbe();
+    choice.value="";
     exportButton.disabled=true;
     results.replaceChildren();
     status.textContent="";
@@ -21172,10 +21452,11 @@ route();
         }catch(error){if(error.message!=="range-limit") console.warn("Performance comparison unavailable");}
       }
       if(!active()) return;
-      if(!current.events.length){status.textContent="لا توجد عمليات محفوظة ضمن المدة المختارة.";return;}
+      if(!current.events.length){status.textContent="لم ترجع أي عمليات خلال هذه المدة، قبل تصفية الأطباء. افحص السجل المتاح.";return;}
       result={uid,sheets:render(current,previous,reportSearchKey(doctor.value).trim(),target.value===""?null:Number(target.value),comparable)};
       exportButton.disabled=false;
-      status.textContent="النتائج من سجل التشغيل المتاح. أيام بلا سجلات لا تدخل في المتوسط."+($("#performanceCompare").checked && !comparable?" المقارنة السابقة غير متاحة.":"");
+      const match=reportSearchKey(doctor.value).trim();
+      status.textContent=(match && !current.periods.some(row=>reportSearchKey(row.doctor).includes(match))?"لا توجد فترات مطابقة للطبيب. إجمالي المجمع يشمل الجميع. ":"")+"أيام التشغيل المرصودة: "+current.daily.length+" من "+(1+(last-first)/dayMs)+". أيام بلا سجلات لا تدخل في المتوسط."+($("#performanceCompare").checked && !comparable?" المقارنة السابقة غير متاحة.":"");
     }catch(error){
       if(active()) status.textContent=error.message==="range-limit"?"تجاوزت الفترة ١٥ ألف عملية. لم تُعرض نتائج جزئية. اختر مدة أقصر.":"تعذّر قراءة سجل التشغيل.";
     }finally{button.disabled=false;}
