@@ -9297,10 +9297,21 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         #view-admin .admin-fold>#adminRoomGrid{margin:0;padding:12px}
         #view-admin #periodReport{background:#f5f8fa;color:#183448;text-align:start}
         #periodReport .report-content{padding:14px}
-        #periodReport .period-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px;margin-top:8px}
-        #periodReport .clinic-time{display:inline-flex;align-items:center;gap:8px;padding:4px 10px;border-radius:8px;background:#eaf3f6;color:#234e61;font-size:13px}
-        #periodReport .clinic-time strong{font-size:16px}
-        #periodReport .period-times{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+        #periodReport .period-meta{margin-top:4px;overflow-wrap:anywhere}
+        #periodReport .period-times{display:grid;gap:8px;margin-top:12px}
+        #periodReport .clinic-time,#periodReport .prep-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px}
+        #periodReport .clinic-time{font-size:15px;font-weight:700;color:#173f4c;background:#f0f6f7;border-radius:10px;padding:8px 11px}
+        #periodReport .clinic-time strong{font-size:clamp(17px,4.3vw,19px);line-height:1.55}
+        #periodReport .prep-line{padding-inline:3px;color:#506470;font-size:14px}
+        #periodReport .prep-line time{font-size:15px;color:#304956;font-weight:700;margin-inline-start:4px}
+        #periodReport .prep-state{display:inline-flex;gap:6px;align-items:center;border-radius:8px;padding:4px 10px;font-size:13px;background:#eff3f6;color:#455564}
+        #periodReport .prep-state::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+        #periodReport .prep-ok{background:#e5f7ee;color:#10683f}
+        #periodReport .prep-warn{background:#fff1dc;color:#9c4800}
+        #periodReport .prep-late{background:#ffebec;color:#b02030}
+        #periodReport .period-entry .period-activity summary{color:#506574;padding-block:5px}
+        #periodReportRows{margin-top:12px}
+        @media(max-width:480px){#periodReport .report-content{padding:10px}#periodReport .nurse-group .period-entry{padding:14px}#periodReport .nurse-group .clinic-line{gap:5px}}
         #periodReport .report-heading,#periodReport .group-head,#periodReport .clinic-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
         #periodReport .report-heading h2{font-size:clamp(18px,2vw,23px);color:#17374a}
         #periodReport button{background:#145568;color:white;border-radius:10px;padding:9px 16px;font-weight:700}
@@ -13426,8 +13437,8 @@ function reportMetric(label,value,tone=""){
   return '<div><dt>'+label+'</dt><dd class="'+style+'">'+escapeHtml(value)+'</dd></div>';
 }
 function renderReportPeriod(row){
-  const targetText=row.targetText || (row.schedule==="غير متاح"?"موعد غير مسجّل":"غير قابل للتحديد");
-  const delayText = row.delay===null ? (row.schedule==="غير متاح" ? "موعد غير مسجّل" : "غير قابل للحساب") : row.delay ? ar(row.delay)+" د" : "في الموعد";
+  const tone = row.delay===null ? "" : row.delay===0 ? "prep-ok" : row.delay>30 ? "prep-late" : "prep-warn";
+  const delayText = row.delay===null ? (row.schedule==="غير متاح" ? "موعد غير مسجّل" : "غير قابل للحساب") : row.delay ? "تأخير "+ar(row.delay)+" د" : "في الموعد";
   const previousText = row.previous ? (row.previousReason ? row.previousReason+" · " : "")+reportClock(row.previous) : row.previousReason+(row.available ? " · "+reportClock(row.available) : "");
   const roomLabel = (row.route?.length ? row.route : [row.room]).map(id=>{
     const room = ROOM_OPTIONS.find(item=>item.id===String(id));
@@ -13435,12 +13446,12 @@ function renderReportPeriod(row){
   }).join(" ← ");
   return '<article class="period-entry"><div class="clinic-line"><h4>'+escapeHtml(row.clinic)+'</h4>'+
     '<span class="room">'+escapeHtml(roomLabel)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
-    '<div class="period-times"><span class="clinic-time prep-primary">التجهيز الفعلي <strong>'+escapeHtml(reportClock(row.opened))+'</strong></span><strong>'+escapeHtml(row.delay===0?"في الموعد":row.delay>0?"متأخر "+delayText:delayText)+'</strong><span class="clinic-time">موعد العيادة <strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></span>'+
-    '<span class="clinic-time prep-target">التجهيز المطلوب <strong>'+escapeHtml(targetText)+'</strong></span></div></div><dl>'+
+    '<div class="period-times"><div class="clinic-time"><span>موعد العيادة</span><strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></div>'+
+    '<div class="prep-line"><span>التجهيز الفعلي <time>'+escapeHtml(reportClock(row.opened))+'</time></span><strong class="prep-state '+tone+'">'+escapeHtml(delayText)+'</strong></div></div></div>'+
+    '<details class="period-activity"><summary>تفاصيل الفترة والاستلام والنقل</summary><dl>'+
     reportMetric("انتهاء السابقة",previousText,row.previous ? "" : "muted")+
     reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : row.firstReason,row.first ? "" : "muted")+
     reportMetric("انتهاء الحالية",row.end ? reportClock(row.end) : row.resetAt ? "تصفير · "+reportClock(row.resetAt) : row.ongoing ? "مستمرة حاليًا" : "لا يوجد انتهاء مسجّل")+'</dl>'+
-    '<details class="period-activity"><summary>تسلسل التجهيز والنقل والاستلام</summary>'+
     (row.available && row.available!==row.previous?'<p>إتاحة الحجرة بعد التصفير: '+escapeHtml(reportClock(row.available))+'</p>':"")+
     (row.assignedNurse?'<p>التمريض المكلّف (ليس منفّذ التجهيز): '+escapeHtml(row.assignedNurse)+'</p>':"")+
     '<ul>'+row.activity.map(a=>
@@ -21078,8 +21089,6 @@ route();
 </template>
 
 <style>
-#periodReport .prep-target{background:#f1f5f9;color:#334155}
-#periodReport .prep-primary{background:#144e5a;color:white} #periodReport .prep-primary strong{font-size:22px}
 #adminAuditList .admin-audit-item{border-inline-start:3px solid #468589}
 #auditRoomOverview{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;margin-block:8px}
 #auditRoomOverview article{background:#f1f7f7;color:#183448;border:1px solid #cbdddd;border-radius:9px;padding:8px}
