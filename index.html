@@ -9503,7 +9503,12 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <select id="adminAuditDay" hidden aria-label="يوم التشغيل"></select>
 <label class="rq-date"><input aria-label="يوم التشغيل" id="auditDateSearch" type="date" dir="ltr" required></label>
 <label class="ra-select"><select aria-label="الحجرة" id="raRoom"><option value="">كل الحجرات</option></select></label>
-<input id="adminAuditSearch" type="search" aria-label="بحث في السجل" placeholder="طبيب، تمريض أو رقم دور">
+<input id="adminAuditSearch" type="search" aria-label="بحث في السجل" placeholder="الطبيب أو التمريض">
+<div id="traceTools">
+<input id="traceNumber" type="search" inputmode="numeric" placeholder="رقم الدور" aria-label="رقم الدور في العملية">
+<button type="button" id="traceOrder" aria-label="عكس ترتيب العمليات">الأحدث أولًا ↕</button>
+<div id="traceQuick" role="group" aria-label="تصفية سريعة للعمليات"></div>
+</div>
 <details class="rq-extra" id="rqOptions"><summary>فلاتر إضافية وفحص السجل</summary>
 <div class="admin-audit-toolbar" id="adminAuditToolbar">
         <button type="button" class="admin-audit-filter active" data-audit-filter="all">الكل</button>
@@ -9519,8 +9524,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <label>من<input id="adminAuditFrom" type="time"></label><label>إلى<input id="adminAuditTo" type="time"></label>
 </div><div class="rq-check"><button type="button" class="rq-probe">فحص السجل المتاح</button><span role="status"></span></div></details>
 <div class="rq-count"><span id="adminAuditCount" class="num"></span><button type="button" id="rqReset">مسح الفلاتر</button></div></div>
-<div id="raStats" hidden aria-label="ملخص النتائج"></div>
-<details id="raOverview" open><summary>ملخص الحجرات <span id="raCount"></span></summary><div id="auditRoomOverview"></div><p class="ra-note">الكشوف تقديرية ليوم التشغيل كاملًا. علامة «—» تعني تعذّر تحديد العدد للحجرة. باقي الأرقام حسب النتائج المطابقة والأسماء المسجّلة.</p></details>
+<details id="raOverview"><summary>ملخص اليوم والحجرات <span id="raCount"></span></summary><div id="raStats" hidden aria-label="ملخص النتائج"></div><div id="auditRoomOverview"></div><p class="ra-note">الكشوف تقديرية ليوم التشغيل كاملًا. علامة «—» تعني تعذّر تحديد العدد للحجرة. باقي الأرقام حسب النتائج المطابقة والأسماء المسجّلة.</p></details>
 <div class="ra-title" id="raTimeline">تسلسل العمليات · الأحدث أولًا</div><div id="adminAuditList" class="admin-audit-list">
         <div class="admin-audit-empty">جارٍ تحميل سجل التحديثات...</div>
       </div>
@@ -13133,7 +13137,7 @@ function renderRoomCards(box,items,wanted,counts){
     back.type="button";
     back.onclick=()=>{$("#raRoom").value="";$("#raRoom").onchange();};
     title.append(back);
-  }else title.append(raNode("small","الأحدث أولًا"));
+  }else title.append(raNode("small",traceOldest?"الأقدم أولًا":"الأحدث أولًا"));
   const fragment=document.createDocumentFragment();
   for(const [id,events] of personal){
     const last=events[0],card=raNode("article","","ra-card"),head=raNode("div","","ra-head");
@@ -13189,13 +13193,81 @@ function renderRoomCards(box,items,wanted,counts){
   box.replaceChildren(fragment);
 }
 
+let traceMode="all",traceOldest=false,traceSignature="";
+const traceTypes=[
+  ["all","الكل","#697582"],["turn","الأدوار","#176d64"],["back","رجوع","#af5313"],
+  ["miss","الفائت","#943455"],["follow","استكمال","#3165a1"],["shift","تجهيز ونقل واستلام","#704599"]
+];
+function traceKind(item){
+  const a=item.action;
+  if(a==="queue_number"){
+    const nums=auditText(item.summary).match(/\d+/g)||[];
+    return traceTypes[nums.length===2&&Number(nums[1])<Number(nums[0])?2:1];
+  }
+  if(/^(mark_missed$|cancel_missed$|recall_)/.test(a))return traceTypes[3];
+  if(/^continuation_/.test(a))return traceTypes[4];
+  if(["nurse_control_enter","clinic_transfer","clinic_prepared"].includes(a))return traceTypes[5];
+  return traceTypes[0];
+}
+function traceMatch(item,n){
+  if(!n&&traceMode==="all")return true;
+  const kind=traceKind(item)[0];
+  if(traceMode!=="all"&&traceMode!==kind&&!(traceMode==="turn"&&kind==="back"))return false;
+  if(!n)return true;
+  if(!/^\d+$/.test(n))return false;
+  if(/^urgent_/.test(item.action))return String(item.details?.number??"")===n;
+  if(!["turn","back","miss","follow"].includes(kind)&&item.action!=="no_waiting")return false;
+  return (auditText(item.summary).match(/\d+/g)||[]).includes(n);
+}
+function traceContext(history,page){
+  const selected=new Set(page),previous=new Map(),context=new Map();
+  for(const e of history){
+    const key=e.roomId;
+    if(!key||e.action==="clinic_status"&&e.details?.initialPreparedActivation===true)continue;
+    const prev=previous.get(key);
+    if(selected.has(prev))context.get(prev).after=e;
+    if(selected.has(e))context.set(e,{before:prev});
+    previous.set(key,e);
+  }
+  return context;
+}
+function traceButtons(){
+  for(const btn of $("#traceQuick").children)btn.setAttribute("aria-pressed",String(btn.dataset.mode===traceMode));
+}
+function traceRefresh(){
+  adminAuditLimit=AUDIT_PAGE_SIZE;
+  renderAdminAuditLog();
+}
+for(const [id,label] of traceTypes){
+  const btn=raNode("button",label);
+  btn.type="button";btn.dataset.mode=id;
+  btn.onclick=()=>{
+    traceMode=traceMode===id?"all":id;
+    $("#adminAuditType").value="";
+    traceButtons();traceRefresh();
+  };
+  $("#traceQuick").append(btn);
+}
+traceButtons();
+$("#traceOrder").onclick=()=>{
+  traceOldest=!traceOldest;
+  $("#traceOrder").textContent=(traceOldest?"الأقدم أولًا":"الأحدث أولًا")+" ↕";
+  traceRefresh();
+};
+$("#traceNumber").addEventListener("input",traceRefresh);
+$("#adminAuditType").addEventListener("input",()=>{traceMode="all";traceButtons();});
+$("#adminAuditList").addEventListener("toggle",e=>{
+  if(!e.target.open||!e.target.matches(".trace-entry"))return;
+  for(const other of $("#adminAuditList").querySelectorAll(".trace-entry[open]"))if(other!==e.target)other.open=false;
+},true);
+
 function renderAdminAuditLog(){
   const list = $("#adminAuditList");
   const count = $("#adminAuditCount");
   const more = $("#adminAuditMore");
   if(!list || !count || !more) return;
 
-  const open = new Set(Array.from(list.querySelectorAll("details[open]"),node=>node.dataset.auditId));
+  const open = new Set(Array.from(list.querySelectorAll(".trace-entry[open]"),node=>node.dataset.auditId));
   const desired = {
     role:adminAuditFilter,
     type:$("#adminAuditType").value,
@@ -13207,7 +13279,16 @@ function renderAdminAuditLog(){
   const source=Array.from(auditArchive ? auditArchive.items : adminAuditItems.values());
   const wanted=$("#raRoom").value;
   const history=roomAuditHistory(source);
-  const matched=history.filter(item=>auditMatches(item,desired)).reverse();
+  const number=auditText($("#traceNumber").value).trim();
+  const matched=history.filter(item=>auditMatches(item,desired)&&traceMatch(item,number)).reverse();
+  const signature=JSON.stringify([desired,wanted,number,traceMode,traceOldest,$("#adminAuditDay").value]);
+  const keep=signature===traceSignature&&status==="ready";
+  traceSignature=signature;
+  const offset=keep?list.scrollTop:0;
+  const anchor=offset>1?Array.from(list.children).find(row=>row.getBoundingClientRect().bottom>list.getBoundingClientRect().top):null;
+  const anchorTop=anchor?.getBoundingClientRect().top;
+  const anchorId=anchor?.firstElementChild?.dataset.auditId;
+  if(!keep)open.clear();
   const filtered=wanted?matched.filter(item=>roomAuditIds(item).includes(wanted)):matched;
   count.textContent = status === "ready"
     ? ar(Math.min(adminAuditLimit,filtered.length)) + " من " + ar(filtered.length) + " نتيجة"
@@ -13225,7 +13306,10 @@ function renderAdminAuditLog(){
     }[status];
     fragment.append(empty);
   }else{
-    filtered.slice(0,adminAuditLimit).forEach(item=>fragment.append(renderAdminAuditItem(item,open)));
+    const order=traceOldest?filtered.slice().reverse():filtered;
+    const page=order.slice(0,adminAuditLimit);
+    const context=traceContext(history,page);
+    page.forEach(item=>fragment.append(renderAdminAuditItem(item,open,context.get(item))));
   }
   const roomOverview=$("#auditRoomOverview");
   const visible=status==="ready"?filtered:[];
@@ -13239,83 +13323,89 @@ function renderAdminAuditLog(){
   $("#raTimeline").hidden=!visible.length;
   count.hidden=!visible.length;
   list.replaceChildren(fragment);
+  list.scrollTop=offset;
+  if(anchorId){
+    const row=Array.from(list.children).find(x=>x.firstElementChild?.dataset.auditId===anchorId);
+    if(row)list.scrollTop+=row.getBoundingClientRect().top-anchorTop;
+  }
 }
 
-function renderAdminAuditItem(item,open){
+function renderAdminAuditItem(item,open,context){
   const row = document.createElement("article");
   row.className = "admin-audit-item";
-  const status=item.action==="clinic_status";
-  const [tone,icon,caption]=item.action==="clinic_transfer"?["#7941ad","⇄","نقل"]:
-    item.action==="nurse_control_enter"?["#2963aa","↳","استلام"]:
-    item.action==="clinic_finished"?["#b52f42","■","إنهاء"]:
-    status && item.summary?.includes("استراحة")?["#a35807","Ⅱ","استراحة"]:
-    status && item.summary?.includes("تعمل الآن")?["#147456","▶","تشغيل"]:
-    item.action==="queue_number" && /من 0 إلى [1-9][0-9]*$/.test(auditText(item.summary))?["#147456","▶","أول رقم"]:
-    ["#697582","•",""];
-  row.style.setProperty("--event-color",tone);
   const roleLabel=AUDIT_ROLE_LABELS[item.actorRole]||"مستخدم";
   const actorName=raNode("span",item.actorName||roleLabel);
   const time=raNode("time",auditDisplayTime.format(item.createdAt));
-  const heading=raNode("div","","ra-head");
-  const title=item.roomId?"حجرة "+item.roomId:"عملية عامة";
-  heading.append(raNode("strong",[title,item.historicalClinic].filter(Boolean).join(" · ")),time);
   const description=item.summary||AUDIT_ACTION_GROUPS[auditActionGroup(item.action)]?.[0]||"تحديث";
-  const summary=raNode("div",description,"ra-action");
-  const main=raNode("div","","ra-body");
-  const marker=raNode("span",icon,"ra-marker");
-  marker.setAttribute("aria-hidden","true");
-  summary.prepend(marker);
-  if(caption)marker.title=caption;
-  main.append(summary);
-  const d=item.details||{};
-  if(item.action==="clinic_transfer" && d.fromRoom && d.toRoom){
-    main.append(raNode("div","نقل العيادة من حجرة "+d.fromRoom+" إلى حجرة "+d.toRoom,"ra-shift"));
-  }else if(item.action==="nurse_control_enter" && item.actorRole==="nurse" && d.previousNurse && d.previousNurse!=="—"){
-    main.append(raNode("div","التمريض السابق · "+d.previousNurse,"ra-shift"));
-  }
-  if(item.roomId || item.historicalDoctor || item.historicalNurse)main.append(raPeople(item));
-  main.append(raNode("div","نفّذ العملية · "+actorName.textContent+" ("+roleLabel+")","ra-by"));
-  const details = document.createElement("details");
-  details.dataset.auditId = item.id;
-  details.open = open.has(item.id);
-  const toggle = document.createElement("summary");
-  toggle.textContent = "عرض التفاصيل";
+  const details=raNode("details","","trace-entry"),toggle=raNode("summary");
+  details.dataset.auditId=item.id;
+  details.open=open.has(item.id);
+  const head=raNode("div","","trace-line"),action=raNode("div","","trace-main");
+  const tone=item.action==="clinic_finished"?"#b52f42":item.action==="clinic_status"&&description.includes("استراحة")?"#a35807":traceKind(item)[2];
+  row.style.setProperty("--event-color",tone);
+  head.append(raNode("span",[item.roomId?"حجرة "+item.roomId:"عملية عامة",item.historicalClinic].filter(Boolean).join(" · ")),time);
+  action.append(raNode("strong",description),raNode("span","","trace-arrow"));
+  const staff=item.actorRole==="nurse"?item.actorName:item.historicalNurse;
+  const people=[item.historicalDoctor||(item.roomId?"طبيب غير مسجّل":""),staff?"تمريض · "+staff:"",item.actorRole!=="nurse"?actorName.textContent:""].filter(Boolean);
+  toggle.append(head,action);
+  if(people.length)toggle.append(raNode("div",people.join("   |   "),"trace-people"));
   details.append(toggle);
-  const turnChange = item.action === "queue_number" && String(item.summary).match(/من\s+(\S+)\s+إلى\s+(\S+)$/);
-  const fields = [
-    ["العملية",description],
-    ["المنفّذ",actorName.textContent+" · "+roleLabel],
-    ["الحساب",item.actorEmail],
-    ["العيادة",item.clinicName],
-    ["الحجرة",item.roomId],
-    ["التوقيت بالقاهرة",auditDisplayDate.format(item.createdAt)+" · "+time.textContent],
-    ["الرقم قبل التغيير",turnChange?.[1]],
-    ["الرقم بعد التغيير",turnChange?.[2]],
-    ["التمريض السابق",item.action === "nurse_control_enter" && item.details?.previousNurse],
-    ["التمريض وقت العملية",item.historicalNurse],
-    ["الطبيب",item.historicalDoctor],
-    ["من حجرة",item.action === "clinic_transfer" && item.details?.fromRoom],
-    ["إلى حجرة",item.action === "clinic_transfer" && item.details?.toRoom]
-  ];
-  fields.forEach(([label,value])=>{
-    if(value === false || value == null || value === "") return;
-    const line = document.createElement("div");
-    line.textContent = label + " · " + value;
-    details.append(line);
-  });
-  if(Array.isArray(item.details?.changes)){
-    const changes = document.createElement("ul");
-    item.details.changes.forEach(change=>{
-      if(typeof change !== "string") return;
-      const line = document.createElement("li");
-      line.textContent = change;
-      changes.append(line);
+  function showContext(){
+    if(!details.open||details.children.length>1)return;
+    if(context){
+      const flow=raNode("div","","trace-context");
+      flow.append(raNode("b","تسلسل الحجرة · من سجل اليوم قبل التصفية"));
+      for(const [label,event] of [["قبلها",context.before],["المحددة",item],["بعدها",context.after]]){
+        if(!event)continue;
+        const entry=raNode("div","","trace-step");
+        if(event===item)entry.classList.add("trace-here");
+        const gap=Math.abs(event.createdAt-item.createdAt);
+        const interval=event===item?"":gap<1000?" · أقل من ثانية":gap<60000?" · "+ar(Math.floor(gap/1000))+" ث":"";
+        entry.append(raNode("span",label+" · "+auditDisplayTime.format(event.createdAt)+interval),raNode("b",event.summary||"تحديث"),raNode("small",[event.actorName,event.roomId?"حجرة "+event.roomId:""].filter(Boolean).join(" · ")));
+        flow.append(entry);
+      }
+      details.append(flow);
+    }
+    const extra=raNode("details","","trace-extra");
+    extra.append(raNode("summary","بيانات العملية"));
+    const turnChange = item.action === "queue_number" && String(item.summary).match(/من\s+(\S+)\s+إلى\s+(\S+)$/);
+    const fields = [
+      ["العملية",description],
+      ["المنفّذ",actorName.textContent+" · "+roleLabel],
+      ["الحساب",item.actorEmail],
+      ["العيادة",item.clinicName],
+      ["الحجرة",item.roomId],
+      ["التوقيت بالقاهرة",auditDisplayDate.format(item.createdAt)+" · "+time.textContent],
+      ["الرقم قبل التغيير",turnChange?.[1]],
+      ["الرقم بعد التغيير",turnChange?.[2]],
+      ["التمريض السابق",item.action === "nurse_control_enter" && item.details?.previousNurse],
+      ["التمريض وقت العملية",item.historicalNurse],
+      ["الطبيب",item.historicalDoctor],
+      ["من حجرة",item.action === "clinic_transfer" && item.details?.fromRoom],
+      ["إلى حجرة",item.action === "clinic_transfer" && item.details?.toRoom]
+    ];
+    fields.forEach(([label,value])=>{
+      if(value === false || value == null || value === "") return;
+      const line = document.createElement("div");
+      line.textContent = label + " · " + value;
+      extra.append(line);
     });
-    details.append(changes);
-  }
+    if(Array.isArray(item.details?.changes)){
+      const changes = document.createElement("ul");
+      item.details.changes.forEach(change=>{
+        if(typeof change !== "string") return;
+        const line = document.createElement("li");
+        line.textContent = change;
+        changes.append(line);
+      });
+      extra.append(changes);
+    }
 
-  main.append(details);
-  row.append(heading,main);
+    details.append(extra);
+  }
+  details.addEventListener("toggle",showContext);
+  showContext();
+  row.append(details);
   return row;
 }
 
@@ -21546,7 +21636,32 @@ route();
 #view-admin #rqAudit .ra-metrics b{display:block;font-size:18px;color:#562038}
 #view-admin #rqAudit .ra-metrics small{color:#65565f;font-size:12px}
 #view-admin #rqAudit .ra-card button{width:100%;min-height:44px;color:#14655a;font-weight:bold;background:#f7fbfa}
-#view-admin #rqAudit #adminAuditList{gap:12px;max-height:75vh;padding:14px;scroll-padding-top:12px}
+#view-admin #rqAudit #traceTools{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:7px}
+#view-admin #rqAudit #traceQuick{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#view-admin #rqAudit #traceTools button{border:1px solid #e6d8df;background:white;color:#673149;border-radius:10px;padding:5px 3px;font-size:13px;font-weight:bold;min-height:44px;line-height:1.35}
+#view-admin #rqAudit #traceQuick [aria-pressed=true]{color:white;background:#702843;border-color:#702843}
+#view-admin #rqAudit #traceNumber{width:100%;min-width:0;border-radius:10px;border:1px solid #dccdd6;background:white;color:#392334;padding:6px 10px}
+#view-admin #rqAudit #adminAuditList{gap:7px;max-height:75vh;padding:9px;scroll-padding-top:12px}
+#view-admin #rqAudit #adminAuditList .admin-audit-item{flex:none;overflow-wrap:anywhere;border-radius:11px;box-shadow:none}
+#view-admin #rqAudit #adminAuditList .trace-entry{margin:0;font-size:13px;line-height:1.55;color:#475766}
+#view-admin #rqAudit #adminAuditList .trace-entry>summary{display:grid;grid-template-columns:minmax(0,1fr);list-style:none;gap:4px;padding:10px 12px;margin:0;cursor:pointer}
+#view-admin #rqAudit .trace-entry>summary::-webkit-details-marker{display:none}
+#view-admin #rqAudit .trace-entry[open]>summary{background:#fbf6f8}
+#view-admin #rqAudit .trace-line,#view-admin #rqAudit .trace-main{display:flex;justify-content:space-between;align-items:center;gap:6px}
+#view-admin #rqAudit .trace-line{font-size:12px;font-weight:600;color:#71304c}
+#view-admin #rqAudit .trace-line time{white-space:nowrap;color:#4d5b6b;font-size:13px}
+#view-admin #rqAudit .trace-main strong{color:#153c45;font-size:16px}
+#view-admin #rqAudit .trace-arrow::after{content:"＋";font-size:17px;color:#136b60}
+#view-admin #rqAudit .trace-entry[open] .trace-arrow::after{content:"−"}
+#view-admin #rqAudit .trace-people{font-size:13px;color:#526371;font-weight:500}
+#view-admin #rqAudit .trace-entry>:not(summary){padding:4px 12px}
+#view-admin #rqAudit .trace-entry>:last-child{padding-bottom:12px}
+#view-admin #rqAudit #adminAuditList .trace-context{padding:10px 12px;border-block:1px solid #ecdfe5;margin-bottom:6px}
+#view-admin #rqAudit .trace-step{display:grid;padding:6px 10px;border-inline-start:2px solid #e4d9de;gap:1px;margin-block:4px}
+#view-admin #rqAudit .trace-here{background:#eaf7f4;color:#10554b;border-color:#177366}
+#view-admin #rqAudit .trace-step small{font-size:12px}
+@media(min-width:670px){#view-admin #rqAudit #traceQuick{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
 #view-admin #rqAudit #adminAuditList .ra-head{background:#f8f4f6;color:#52263b}
 #view-admin #rqAudit .ra-head time{font-size:12px;white-space:nowrap}
 #view-admin #rqAudit .ra-body{padding:12px 14px}
@@ -21687,6 +21802,7 @@ route();
     $("#raOverview").scrollIntoView({block:"start"});
   };
   $("#rqReset").onclick=()=>{
+    $("#traceNumber").value="";traceMode="all";traceButtons();
     choice.value="";
     for(const id of ["adminAuditSearch","adminAuditFrom","adminAuditTo","adminAuditType"])$("#"+id).value="";
     $("#rqOptions").open=false;
