@@ -9022,6 +9022,21 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-reception .transfer25-notice,#rcTransfer25 {padding:7px 9px;margin:5px 0;border-radius:9px;background:#fff1f5;color:#84213f;font-weight:700;font-size:13px;line-height:1.35}
 #rcTransfer25:empty {display:none}
 </style>
+<style>
+#view-nurse #urgentPanel{order:3;padding:12px;background:#fff5ed;border:1px solid #f2bd98;border-radius:14px;text-align:center}
+#urgentTitle,#view-reception .urgent-number{color:#b42318!important;font-size:20px;font-weight:700}
+#urgentReached,#urgentHint{font-weight:700;color:#475569}
+#urgentPanel .urgent-actions,#directTurnDialog .urgent-actions{display:flex;gap:8px;margin-top:10px}
+.urgent-actions button,#urgentEntry button{flex:1;min-height:46px;padding:6px 9px;border-radius:10px;font:inherit;font-weight:bold;color:#075985;background:#e0f2fe}
+#urgentPanel #urgentDone{background:#08765c;color:white}
+#urgentPanel #urgentCancel,#directTurnDialog #chooseUrgent{background:#ffeddc;color:#953400}
+#urgentEntry #urgentSubmit{background:#a13a0a;color:#fff}
+#urgentEntry input{flex:1;min-width:60px;width:0;font-size:21px;text-align:center;border:1px solid #cbd5e1;border-radius:10px}
+#urgentEntry small,#urgentHint{flex-basis:100%}
+#urgentEntry small:empty{display:none}
+#directTurnDialog [hidden],#view-nurse #urgentPanel[hidden]{display:none!important}
+#view-nurse .urgent-blocked,#urgentPanel button:disabled,#urgentEntry button:disabled{opacity:.48}
+</style>
 </head>
 <body>
 <div id="networkStatusIndicator" class="network-status-indicator" role="status" aria-live="polite">
@@ -9225,7 +9240,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <button>عرض المؤشرات</button><button type="button" id="performanceExport" disabled>تصدير Excel</button>
 </form>
 <p id="performanceStatus" role="status"></p><div class="rq-check"><button type="button" class="rq-probe">فحص السجل المتاح</button><span role="status"></span></div>
-<details class="rq-extra"><summary>كيف تُحسب المؤشرات؟</summary><p>يبدأ يوم التشغيل ٣ فجرًا بتوقيت القاهرة. تبدأ الفترة بأول رقم كشف وتنتهي بالإنهاء المسجل وتشمل الاستراحات. إجمالي المجمع يشمل كل الأطباء. الحد ١٥ ألف عملية لكل فترة. الأيام غير المسجلة لا تدخل في المتوسط.</p></details>
+<details class="rq-extra"><summary>كيف تُحسب المؤشرات؟</summary><p>يبدأ يوم التشغيل ٣ فجرًا بتوقيت القاهرة. تبدأ الفترة بأول نداء عادي أو دخول طارئ غير ملغى وتنتهي بالإنهاء المسجل وتشمل الاستراحات. إجمالي المجمع يشمل كل الأطباء. الحد ١٥ ألف عملية لكل فترة. الأيام غير المسجلة لا تدخل في المتوسط.</p></details>
 <div id="performanceResults"></div>
       </div>
     </details>
@@ -9410,11 +9425,11 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         <details class="dp-guide">
           <summary>إزاي بنحسب الأرقام؟</summary>
           <dl>
-            <dt>الكشوف المحتسبة</dt><dd>نحسب النداء العادي إذا استغرق الكشف 30 ثانية أو أكثر بعد خصم الاستراحة وكانت نهايته معروفة. ونحسب الفائت إذا عاد وسجّل التمريض إنهاء كشفه. يُحسب الرقم مرة واحدة في الفترة، والاستكمال لا يضيف كشفًا.</dd>
+            <dt>الكشوف المحتسبة</dt><dd>نحسب النداء العادي إذا استغرق الكشف 30 ثانية أو أكثر بعد خصم الاستراحة وكانت نهايته معروفة. ونحسب الفائت إذا عاد وسجّل التمريض إنهاء كشفه. يُحسب الرقم العادي مرة واحدة في الفترة، والاستكمال لا يضيف كشفًا. يُحسب كل كشف طارئ مؤكد بمدته مرة مستقلة حتى إذا سُجّل رقمه فائتًا لاحقًا. لا يُحسب الدخول الملغى.</dd>
             <dt>عاد من الفائت وتم كشفه</dt><dd>هذه الحالات داخلة في الإجمالي. «إنهاء سريع» يعني أن التمريض أنهى كشف الفائت في أقل من 30 ثانية من إعادة ندائه بعد خصم الاستراحة. من سُجّل «لم يحضر» ولم يعد لا يُحسب.</dd>
             <dt>حالة قصيرة</dt><dd>نداء عادي استغرق أقل من 30 ثانية. يظهر خارج الإجمالي.</dd>
             <dt>حالة غير محسومة</dt><dd>السجل لا يكفي لحسم احتسابها، مثل رقم بدأ كشفه ولم تُسجّل نهايته بعد. تظهر خارج الإجمالي.</dd>
-            <dt>بداية الكشف ومدة الفترة</dt><dd>البداية وقت أول رقم كشف بعد تجهيز العيادة. مدة الفترة من بداية الكشف إلى نهاية الفترة، وتشمل الاستراحات.</dd>
+            <dt>بداية الكشف ومدة الفترة</dt><dd>البداية وقت أول نداء عادي أو دخول طارئ غير ملغى بعد تجهيز العيادة. مدة الفترة من بداية الكشف إلى نهاية الفترة، وتشمل الاستراحات.</dd>
             <dt>متوسط مدة الكشف المقدّرة</dt><dd>متوسط الوقت المسجّل للكشوف المحتسبة ذات المدة المعروفة، بعد استبعاد الاستراحات ووقت الاستكمال. للفائت يبدأ القياس عند إعادة النداء.</dd>
             <dt>نهاية تقديرية</dt><dd>بدأ تجهيز فترة جديدة في الحجرة قبل تسجيل إنهاء الفترة السابقة، فاستُخدم وقت التجهيز لتقدير نهايتها ومدتها.</dd>
           </dl>
@@ -9976,6 +9991,14 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         <strong id="nurseDisplayedNumber" class="num text-2xl font-bold text-sky-700">—</strong>
       </div>
 
+      <div id="urgentPanel" hidden aria-live="polite">
+        <div id="urgentTitle"></div>
+        <div id="urgentReached"></div>
+        <div class="urgent-actions">
+          <button type="button" id="urgentDone">تم الكشف</button>
+          <button type="button" id="urgentCancel">إلغاء الدخول</button>
+        </div>
+      </div>
       <button id="startPreparedClinicBtn" type="button" class="hidden-view w-full mb-3 px-3 py-3 rounded-xl text-white font-bold" style="background:var(--teal)">بدء العيادة</button>
       <div id="nurseQueueLock" class="nurse-queue-lock hidden-view" data-lock-status=""></div>
 
@@ -10024,8 +10047,19 @@ html.floor-qr-transition::view-transition{pointer-events:none}
           <button id="minusBtn" type="button" aria-label="الرجوع رقمًا واحدًا مع التأكيد">−١</button>
         </div>
         <details id="directTurnDialog" dir="rtl">
-          <summary>تصحيح رقم الدور ▾</summary>
-          <div class="direct-turn">
+          <summary>إجراءات الدور ▾</summary>
+          <div class="urgent-actions">
+            <button type="button" id="chooseCorrection">تصحيح رقم الدور</button>
+            <button type="button" id="chooseUrgent">دخول طارئ</button>
+          </div>
+          <div class="direct-turn" id="urgentEntry" hidden>
+            <div id="urgentHint"></div>
+            <label for="urgentInput">رقم الحالة الطارئة</label>
+            <input id="urgentInput" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="١ - ٥٠">
+            <button type="button" id="urgentSubmit" disabled>تأكيد الدخول</button>
+            <small id="urgentInfo" role="status"></small>
+          </div>
+          <div class="direct-turn" id="correctEntry" hidden>
             <label for="directTurnNumber">انتقال إلى رقم</label>
             <input id="directTurnNumber" type="text" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="١ - ٥٠">
             <button id="directTurnButton" type="button">انتقال</button>
@@ -10940,6 +10974,7 @@ const CLINIC_OPTIONS = [
 ];
 
 const MAX_NUMBER = 50;
+const urgentFeed = {key:"", ready:false, pending:false, value:null, detach:null};
 
 const queueApp = firebase.initializeApp(firebaseConfig, "islah-" + AUTH_SCOPE);
 const auth = queueApp.auth();
@@ -12620,7 +12655,8 @@ function receptionPendingMissed(data){
     .filter(item=>Number.isFinite(item.number) && item.number > 0 && item.status !== "done");
 }
 
-function receptionStatusInfo(data){
+function receptionStatusInfo(data,urgent=null){
+  if(urgent) return {key:"active",label:"جاري الكشف",dot:"bg-emerald-500"};
   if(data.status === "finished") return { key:"finished", label:"انتهت العيادة", dot:"bg-red-500" };
   if(data.status === "break") return { key:"break", label:"استراحة مؤقتة", dot:"bg-amber-500" };
   if((data.prepared === true || data.status === "active") && Number(data.current || 0) === 0) return { key:"waiting", label:"◷ في انتظار بدء الكشف", dot:"bg-purple-500" };
@@ -12642,7 +12678,8 @@ function renderReceptionDetail(){
   if(!room) return;
   receptionSelectedRoom = room.id;
   const data = receptionDataForRoom(room);
-  const status = receptionStatusInfo(data);
+  const urgent=urgentFor(room.id,data);
+  const status = receptionStatusInfo(data,urgent);
   const current = typeof data.current === "number" ? data.current : 0;
   const displayCurrent = typeof data.displayCurrent === "number" ? data.displayCurrent : current;
   const closed = data.status === "finished" || data.status === "idle";
@@ -12657,9 +12694,14 @@ function renderReceptionDetail(){
   $("#rcNumberLabel").textContent = data.status === "finished" ? "حالة العيادة" : data.recallMode ? (data.recallKind === "continuation" ? "استكمال كشف" : "إعادة نداء") : "الرقم بالداخل";
   $("#rcNumber").textContent = data.status === "finished" ? "انتهت" : closed ? "—" : ar(displayCurrent);
   $("#rcNumber").style.fontSize = data.status === "finished" ? "32px" : "58px";
+  $("#rcNumber").classList.toggle("urgent-number",!!urgent);
+  if(urgent){
+    $("#rcNumberLabel").textContent="دخول طارئ";
+    $("#rcNumber").textContent=ar(urgent.number);
+  }
   let rcBase = document.getElementById("rcContinuationBase");
   if(!rcBase){ rcBase = document.createElement("div"); rcBase.id = "rcContinuationBase"; rcBase.style.cssText = "font-size:13px;font-weight:700;color:#075985"; $("#rcNumber").insertAdjacentElement("afterend",rcBase); }
-  rcBase.textContent = data.recallMode && data.recallKind === "continuation" ? "وصل الكشف إلى: " + ar(current) : "";
+  rcBase.textContent = urgent ? urgentBase(current) : data.recallMode && data.recallKind === "continuation" ? "وصل الكشف إلى: " + ar(current) : "";
   $("#rcMissedCount").textContent = ar(missed.length);
   $("#rcTime").textContent = timeStr(data.updatedAt);
   $("#rcMissedSectionCount").textContent = ar(missed.length);
@@ -12736,7 +12778,8 @@ function renderReceptionDashboard(){
 
   const rows = ROOM_OPTIONS.filter(room=>{
     const data = receptionDataForRoom(room);
-    const status = receptionStatusInfo(data);
+    const urgent=urgentFor(room.id,data);
+    const status = receptionStatusInfo(data,urgent);
     if(receptionFilter === "third" && room.floor !== "third") return false;
     if(receptionFilter === "ground" && room.floor !== "ground") return false;
     if(receptionFilter === "active" && status.key !== "active") return false;
@@ -12745,7 +12788,7 @@ function renderReceptionDashboard(){
     const booking = bookingInfo(room.id);
     const missedNumbers = receptionPendingMissed(data).map(item=>item.number).join(" ");
     const haystack = [room.id, room.place, room.floorName, data.clinicName, data.specialty, data.doctor, data.nurse, transfer25NoticeText(TransferView25.notices(data,room.id,Date.now(),receptionClinicsData)),
-      status.label, data.status, booking.label, data.current, data.displayCurrent, data.recallNumber, missedNumbers]
+      status.label, data.status, booking.label, urgent?.number, urgent?"دخول طارئ":"", data.current, data.displayCurrent, data.recallNumber, missedNumbers]
       .filter(Boolean).join(" ");
     const searchable = normalizeReceptionDigits(haystack);
     const normalized = typeof normalizeArabicSearch === "function" ? normalizeArabicSearch(searchable) : searchable.toLowerCase();
@@ -12776,7 +12819,8 @@ function renderReceptionDashboard(){
 
   rows.forEach(room=>{
     const data = receptionDataForRoom(room);
-    const status = receptionStatusInfo(data);
+    const urgent=urgentFor(room.id,data);
+    const status = receptionStatusInfo(data,urgent);
     const current = typeof data.current === "number" ? data.current : 0;
     const displayCurrent = typeof data.displayCurrent === "number" ? data.displayCurrent : current;
     const closed = data.status === "finished" || data.status === "idle";
@@ -12809,11 +12853,12 @@ function renderReceptionDashboard(){
         '<div class="reception-nurse">التمريض: ' + escapeHtml(nurse) + '</div>' +
         '<div class="reception-card-row">' +
           '<div class="reception-current">' +
-            '<span class="reception-current-label">' + (data.recallMode ? (data.recallKind === 'continuation' ? 'استكمال كشف' : 'إعادة نداء') : 'كشف رقم') + '</span>' +
-            '<strong class="reception-current-number num">' + (data.status === "finished" ? 'انتهت' : closed ? '—' : ar(displayCurrent)) + '</strong>' +
+            '<span class="reception-current-label">' + (urgent ? 'دخول طارئ' : data.recallMode ? (data.recallKind === 'continuation' ? 'استكمال كشف' : 'إعادة نداء') : 'كشف رقم') + '</span>' +
+            '<strong class="reception-current-number num' + (urgent?' urgent-number':'') + '">' + (urgent ? ar(urgent.number) : data.status === "finished" ? 'انتهت' : closed ? '—' : ar(displayCurrent)) + '</strong>' +
           '</div>' +
           '<div class="reception-card-meta">' +
-            (data.status === "active" && !data.recallMode && !data.prepared && Number(data.current) > 0 && Number(data.noWaitingNumber) === Number(data.current) && Boolean(data.noWaitingAt) ? '<span class="reception-status-pill" style="background:#DC2626;color:#fff;border-color:#DC2626;font-weight:800">✓ لا يوجد انتظار حاليا</span>' : '<span class="reception-status-pill"><span class="dot ' + status.dot + '" style="width:7px;height:7px"></span>' + status.label + '</span>') +
+            (urgent ? '<span class="reception-small-meta" style="font-weight:bold;color:#953400">'+urgentBase(current)+'</span>' :
+            data.status === "active" && !data.recallMode && !data.prepared && Number(data.current) > 0 && Number(data.noWaitingNumber) === Number(data.current) && Boolean(data.noWaitingAt) ? '<span class="reception-status-pill" style="background:#DC2626;color:#fff;border-color:#DC2626;font-weight:800">✓ لا يوجد انتظار حاليا</span>' : '<span class="reception-status-pill"><span class="dot ' + status.dot + '" style="width:7px;height:7px"></span>' + status.label + '</span>') +
             (data.recallMode && !closed ? '<span class="reception-small-meta" style="font-weight:700;color:var(--rc-accent)">وصل الكشف إلى: <b class="num">' + ar(typeof data.previousDisplay === "number" ? data.previousDisplay : current) + '</b></span>' : '') +
             (pendingContinuation > 0 ? '<span class="reception-small-meta">استكمال كشف / إجراء: <b class="num">' + ar(pendingContinuation) + '</b></span>' : '') +
             '<div class="reception-card-update-row">' +
@@ -12934,6 +12979,7 @@ const AUDIT_ACTION_GROUPS = [
   ["الفترة وحالة العيادة", /^(clinic_|no_waiting)/],
   ["الحجز", /^booking_/],
   ["تعديل القوائم", /^(staff_|nursing_|clinics_)/],
+  ["دخول طارئ", /^urgent_/],
   ["نقل العيادة", /^clinic_transfer$/]
 ];
 const AUDIT_PAGE_SIZE = 40;
@@ -13108,6 +13154,8 @@ function renderRoomCards(box,items,wanted,counts){
     const metrics=raNode("div","","ra-metrics");
     const seen=counts.get(id);
     const fields=[["كشوف اليوم",seen],["لم يحضر",events.filter(e=>e.action==="mark_missed").length]];
+    const urgentCount=events.filter(e=>e.action==="urgent_done").length;
+    if(urgentCount) fields.push(["منها طارئ",urgentCount]);
     if(wanted)fields.push(["استلام",events.filter(e=>e.action==="nurse_control_enter").length],["نقل",events.filter(e=>e.action==="clinic_transfer").length]);
     for(const [label,value] of fields){
       const field=raNode("span");
@@ -13115,7 +13163,7 @@ function renderRoomCards(box,items,wanted,counts){
       metrics.append(field);
     }
     card.append(metrics);
-    const milestones=events.filter(e=>["clinic_prepared","clinic_transfer","nurse_control_enter","clinic_finished"].includes(e.action)).reverse();
+    const milestones=events.filter(e=>["clinic_prepared","clinic_transfer","nurse_control_enter","clinic_finished","urgent_start","urgent_done","urgent_cancel"].includes(e.action)).reverse();
     if(wanted && milestones.length){
       const flow=raNode("details","","ra-flow");
       flow.dataset.room=id;
@@ -13123,7 +13171,7 @@ function renderRoomCards(box,items,wanted,counts){
       flow.append(raNode("summary","الفترات والاستلام والنقل · "+ar(milestones.length)));
       for(const e of milestones){
         const move=e.action==="clinic_transfer",d=e.details||{};
-        const label=move?"نقل من "+(d.fromRoom||"؟")+" إلى "+(d.toRoom||"؟"):e.action==="clinic_prepared"?"تجهيز":e.action==="clinic_finished"?"إنهاء":"استلام";
+        const label=String(e.action).startsWith("urgent_")?e.summary:move?"نقل من "+(d.fromRoom||"؟")+" إلى "+(d.toRoom||"؟"):e.action==="clinic_prepared"?"تجهيز":e.action==="clinic_finished"?"إنهاء":"استلام";
         const line=raNode("div");
         line.append(raNode("time",reportClock(e.createdAt)),raNode("b",label),raNode("span",[e.historicalDoctor||"طبيب غير مسجّل",e.historicalNurse?"تمريض "+e.historicalNurse:"تمريض غير مسجّل"].join(" · ")));
         flow.append(line);
@@ -13330,7 +13378,21 @@ function periodReportAttributionMatches(row,event){
   const d=event.details||{};
   return !!row.periodId && row.session>0 && d.periodId===row.periodId && Number(d.sessionStart)===row.session;
 }
+function urgentReportEvents(events){
+  // An accidental start followed by cancellation leaves the original visit intact.
+  const canceled=new Set();
+  for(const e of events) if(e.action==="urgent_cancel" && e.details?.visitId) canceled.add(e.details.visitId);
+  const seen=new Set();
+  return events.filter(e=>{
+    if(!String(e.action||"").startsWith("urgent_")) return true;
+    const d=e.details, id=d?.visitId, key=id+"/"+e.action;
+    if(!id || canceled.has(id) || seen.has(key) || !Number.isInteger(d.number) || d.number<1) return false;
+    seen.add(key);
+    return true;
+  });
+}
 function buildPeriodReport(events){
+  events=urgentReportEvents(events);
   const rows = [], rooms = new Map(), processedTransfers = new Set(), processedHandovers = new Set();
   for(const event of events){
     if(!event.roomId) continue;
@@ -13386,11 +13448,11 @@ function buildPeriodReport(events){
       // An incoming availability timestamp must never suppress this period's finish.
       // A full-clear marker is not an open period and must not acquire a late finish.
       if(!prior.end && (prior.event || !prior.available) && reportEventMatches(prior,event)) prior.end = event.createdAt;
-    }else if(prior?.event && !prior.end && !prior.first && event.action === "queue_number" &&
-      /من 0 إلى [1-9]/.test(reportDigits(event.summary))){
+    }else if(prior?.event && !prior.end && !prior.first && (event.action==="urgent_start" ||
+      (event.action === "queue_number" && /من 0 إلى [1-9]/.test(reportDigits(event.summary))))){
       prior.first = event.createdAt;
       prior.firstActor = periodReportAttributionMatches(prior,event) ? periodReportActor(event) : "غير مؤكد";
-      prior.activity.push({kind:"أول دور مسجّل",at:event.createdAt,actor:prior.firstActor,room:event.roomId});
+      prior.activity.push({kind:event.action==="urgent_start"?"أول كشف طارئ":"أول دور مسجّل",at:event.createdAt,actor:prior.firstActor,room:event.roomId});
     }else if(!prior && event.action === "clinic_finished"){
       rooms.set(event.roomId,{end:event.createdAt});
     }
@@ -13500,6 +13562,7 @@ $("#periodReportLoad").addEventListener("click",()=>{
 $("#periodReportSearch").addEventListener("input",filterPeriodReport);
 // تقرير فترات الأطباء: تحليل سجل العمليات عند الطلب في شاشة الأدمن.
 function buildDoctorPeriods(events){
+  events=urgentReportEvents(events);
   const rooms = new Map(), periods = [], vacated = new Set(), processedTransfers = new Set();
   function createPeriod(event, prepared){
     const row = {
@@ -13507,7 +13570,7 @@ function buildDoctorPeriods(events){
       doctor:prepared ? doctorDisplayFromData(event.details) : "طبيب غير محدد",
       specialty:String(event.clinicName || "").trim() || "تخصص غير مسجّل", hours:prepared ? event.details?.clinicHours : null, durations:new Map(),
       prepared, staff:[], start:null, end:null, endKind:"", cases:new Map(),
-      normal:null, recall:null, continuation:null, paused:false, last:event.createdAt
+      urgent:null, urgentVisits:[], normal:null, recall:null, continuation:null, paused:false, last:event.createdAt
     };
     if(prepared && event.actorRole==="nurse" && event.actorName) row.staff.push({name:event.actorName,at:event.createdAt,room:event.roomId});
     periods.push(row);
@@ -13553,6 +13616,7 @@ function buildDoctorPeriods(events){
     row.continuation = null;
   }
   function close(row,time,kind){
+    row.urgent=null;
     const confirmed = kind === "confirmed";
     endNormal(row,confirmed && !row.recall && !row.continuation);
     endRecall(row,confirmed);
@@ -13616,7 +13680,7 @@ function buildDoctorPeriods(events){
       continue;
     }
     if(!row){
-      if(action !== "queue_number" && action !== "recall_missed") continue;
+      if(action !== "queue_number" && action !== "recall_missed" && action !== "urgent_start") continue;
       row = createPeriod(event,false);
     }
     const numbers = reportDigits(event.summary).match(/\d+/g) || [];
@@ -13625,6 +13689,22 @@ function buildDoctorPeriods(events){
       case "nurse_control_enter":
         if(event.actorRole==="nurse" && event.actorName && row.staff.at(-1)?.name!==event.actorName) row.staff.push({name:event.actorName,at:createdAt,room:event.roomId});
         break;
+      case "urgent_start": {
+        if(row.urgent) break;
+        endNormal(row,true);
+        endRecall(row,true);
+        endContinuation(row,true);
+        if(row.prepared && row.start===null) row.start=createdAt;
+        row.urgent={id:event.details.visitId,number:event.details.number,at:createdAt};
+        break;
+      }
+      case "urgent_done": {
+        const v=row.urgent;
+        if(!v || v.id!==event.details.visitId || v.number!==event.details.number || createdAt<v.at) break;
+        row.urgentVisits.push({...v,end:createdAt,elapsed:createdAt-v.at});
+        row.urgent=null;
+        break;
+      }
       case "queue_number": {
         if(numbers.length !== 2) break;
         const next = Number(numbers[1]);
@@ -13705,9 +13785,12 @@ function buildDoctorPeriods(events){
       measured++;
       elapsedTotal += duration;
     }
-    return {staff:row.staff,specialty:row.specialty,hours:row.hours,measured,shortNumbers,cases:row.cases,durations:row.durations,meanSeconds:measured ? Math.round(elapsedTotal/measured/1000) : null,
+    counts.urgent=row.urgentVisits.length;
+    counts.urgentQuick=row.urgentVisits.filter(v=>v.elapsed<30000).length;
+    for(const v of row.urgentVisits){measured++;elapsedTotal+=v.elapsed;}
+    return {urgentVisits:row.urgentVisits,staff:row.staff,specialty:row.specialty,hours:row.hours,measured,shortNumbers,cases:row.cases,durations:row.durations,meanSeconds:measured ? Math.round(elapsedTotal/measured/1000) : null,
       room:row.room,route:row.route,doctor:row.doctor,prepared:row.prepared,start:row.start,end:row.end,
-      endKind:row.endKind,transferUncertain:!!row.transferUncertain,counts,total:counts.estimated+counts.done+counts.quick};
+      endKind:row.endKind,transferUncertain:!!row.transferUncertain,counts,total:counts.estimated+counts.done+counts.quick+counts.urgent};
   });
 }
 
@@ -13843,6 +13926,8 @@ function renderDoctorPeriodView(){
       }
       details.append(element("p","ضمن الإجمالي","dp-detail-title"));
       detail("كشوف النداء العادي",row.counts.estimated);
+      if(row.counts.urgent) detail("الكشوف الطارئة",row.counts.urgent);
+      if(row.counts.urgentQuick) detail("↳ منها أقل من 30 ثانية",row.counts.urgentQuick);
       const returned = row.counts.done+row.counts.quick;
       if(returned) detail("عادوا من الفائت وتم كشفهم",returned);
       if(row.counts.quick) detail("↳ منهم إنهاء سريع",row.counts.quick);
@@ -13860,7 +13945,7 @@ function renderDoctorPeriodView(){
       visits.append(element("summary","عرض مدة كل دور"));
       visits.addEventListener("toggle",()=>{
         if(!visits.open || visits.childElementCount > 1) return;
-        if(!row.cases.size){
+        if(!row.cases.size && !row.urgentVisits.length){
           visits.append(element("p","لا توجد أدوار مسجّلة في هذه الفترة."));
           return;
         }
@@ -13885,6 +13970,12 @@ function renderDoctorPeriodView(){
           const state = element("td");
           state.append(element("span",labels[result],"dp-visit-"+result));
           body.insertRow().append(element("td",String(number)),element("td",duration),state);
+        }
+        for(const v of row.urgentVisits){
+          const seconds=Math.round(v.elapsed/1000);
+          const duration=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
+          const desc="كشف طارئ · "+reportClock(v.at)+" – "+reportClock(v.end);
+          body.insertRow().append(element("td",String(v.number)),element("td",duration),element("td",desc));
         }
         const scroll = element("div",undefined,"dp-visit-scroll");
         scroll.append(table);
@@ -14100,7 +14191,8 @@ function renderAdminDashboard(){
 
   ROOM_OPTIONS.forEach(room=>{
     const data = adminRoomData(room);
-    const status = receptionStatusInfo(data);
+    const urgent=urgentFor(room.id,data);
+    const status = receptionStatusInfo(data,urgent);
     const current = typeof data.current === "number" ? data.current : 0;
     const displayCurrent = typeof data.displayCurrent === "number" ? data.displayCurrent : current;
     const closed = data.status === "finished" || data.status === "idle";
@@ -14157,6 +14249,7 @@ function renderAdminDashboard(){
     currentEl.textContent = data.status === "finished"
       ? "انتهت"
       : closed ? "كشف: —" : "كشف: " + ar(displayCurrent);
+    if(urgent) currentEl.textContent="دخول طارئ "+ar(urgent.number)+" — "+urgentBase(current);
     meta.append(statusEl,currentEl);
 
     const openBtn = document.createElement("button");
@@ -14623,6 +14716,7 @@ function show(v){
   }
   VIEWS.forEach(x => $("#view-" + x).classList.add("hidden-view"));
   $("#view-" + v).classList.remove("hidden-view");
+  syncUrgentFeed(v);
   document.title = pageTitleForView(v);
   const fromManager = AUTH_SCOPE === "reception" && receptionManagerEntry() !== "";
   $("#receptionReturnManager").classList.toggle("hidden-view", !fromManager);
@@ -18857,12 +18951,156 @@ function applyClinicSnapshot(raw){
 }
 clinicRef.on("value", snap=>applyClinicSnapshot(snap.val()));
 
+// Staff-only room state. Never copy these records into clinics or publicQueue.
+function urgentFor(room,data){
+  const visit=urgentFeed.value?.[room];
+  return visit && visit.roomId===room && visit.periodId && visit.sessionStart && data.status==="active" && !data.prepared &&
+    visit.periodId===data.periodId && visit.sessionStart===data.sessionStart &&
+    Number.isInteger(visit.number) && visit.number>0 && visit.visitId ? visit : null;
+}
+function nurseUrgent(){
+  return urgentFor(DISPLAY_SLOT_ID,{status:state.status,prepared:state.prepared,periodId:transfer24PeriodId,sessionStart:nursingLiveSessionStart});
+}
+function urgentBase(n){
+  return n>0 ? "وصل الدور إلى رقم "+ar(n) : "لم يبدأ الدور العادي بعد";
+}
+function syncUrgentFeed(view){
+  const uid=auth.currentUser?.uid;
+  const reception=view==="reception" && isReceptionUser();
+  const admin=view==="admin" && isAdminUser();
+  const nurse=view==="nurse" && (AUTH_SCOPE==="nurse-individual" || isAdminUser());
+  const key=uid && (reception || admin || nurse) ? view+"/"+uid+"/"+DISPLAY_SLOT_ID : "";
+  if(key===urgentFeed.key) return;
+  urgentFeed.detach?.();
+  Object.assign(urgentFeed,{key,ready:false,value:null,detach:null});
+  $("#urgentPanel").hidden=true;
+  $("#directTurnDialog").open=false;
+  $("#urgentInput").value="";
+  if(!key) return;
+  const ref=queueApp.database().ref((reception || admin)?"urgentActive":"urgentActive/"+DISPLAY_SLOT_ID);
+  const refresh=(value,ready)=>{
+    if(key!==urgentFeed.key) return;
+    urgentFeed.value=value;
+    urgentFeed.ready=ready;
+    if(reception){
+      const restore=captureReceptionPhoneScroll();
+      renderReceptionDashboard();
+      restore?.();
+    }
+    else if(admin) renderAdminDashboard();
+    else {
+      renderUrgent();
+      renderNursingNumberPending();
+      renderContinuationTurns();
+      renderMissedTurns();
+      syncClinicTransferPreview();
+    }
+  };
+  const listen=s=>refresh((reception || admin)?s.val():{[DISPLAY_SLOT_ID]:s.val()},true);
+  urgentFeed.detach=()=>ref.off("value",listen);
+  ref.on("value",listen,()=>refresh(null,false));
+}
+function renderUrgent(){
+  const v=nurseUrgent();
+  const busy=urgentFeed.pending;
+  const panel=$("#urgentPanel");
+  panel.hidden=!v;
+  $("#urgentTitle").textContent=v?"دخول طارئ — رقم "+ar(v.number):"";
+  $("#urgentReached").textContent=urgentBase(state.current);
+  $("#urgentHint").textContent=urgentBase(state.current);
+  $("#urgentSubmit").disabled=busy || !!v || !urgentFeed.ready || state.status!=="active" || state.recallMode || state.prepared;
+  $("#urgentInfo").textContent=!urgentFeed.ready?"خدمة الطارئ غير متاحة حاليًا":state.recallMode?"أنه الاستدعاء الحالي أولًا":"";
+  $("#urgentDone").disabled=$("#urgentCancel").disabled=busy;
+  for(const selector of ["#nurseQueueControls","#missedTurnsCard","#continuationCard","#nurseNoWaitingBtn",".statusBtn","#clinicTransferPreviewBtn","#resetSameClinicBtn","#startSessionBtn","#editSetupBtn"]){
+    for(const el of document.querySelectorAll(selector)){
+      el.toggleAttribute("inert",!!v || busy);
+      el.classList.toggle("urgent-blocked",!!v || busy);
+    }
+  }
+  if(v) $("#directTurnDialog").open=false;
+}
+function urgentBlocked(){return urgentFeed.pending || !!nurseUrgent();}
+function urgentChanges(action,v,actor,uid,stamp,controlHandoverId){
+  const start=action==="urgent_start";
+  const label={urgent_start:"دخول طارئ",urgent_done:"تم الكشف الطارئ",urgent_cancel:"إلغاء الدخول الطارئ"}[action];
+  const entry={actorEmail:actor.email,actorUid:uid,actorRole:actor.role,actorName:actor.actorName,
+    action,roomId:v.roomId,clinicName:v.clinicName,createdAt:stamp,
+    summary:label+" رقم "+ar(v.number)+" — "+urgentBase(v.base),details:{...v,controlHandoverId,previousNurse:String(v.nurse||"")}};
+  // The same end key for done/cancel allows create-only validation to reject a second close.
+  return {["urgentActive/"+v.roomId]:start?v:null,
+    ["auditLogs/"+v.visitId+(start?"_start":"_end")]:entry};
+}
+async function changeUrgent(action){
+  if(urgentFeed.pending) return;
+  const start=action==="urgent_start", active=nurseUrgent();
+  const usable=()=>location.hash==="#/nurse" && canControlCurrentRoom() && firebaseConnected &&
+    urgentFeed.ready && !wheelWritePending && !state.recallMode && !state.prepared && state.status==="active";
+  if(!usable() || (start ? !!active : !active)) return alert("راجع اتصال العيادة وحالة الدور أولًا.");
+  const raw=reportDigits($("#urgentInput").value.trim()).replace(/[۰-۹]/g,c=>String(c.charCodeAt(0)-1776));
+  const number=start?Number(raw):active.number;
+  if(start && (!/^\d+$/.test(raw) || number<1 || number>MAX_NUMBER)) return alert("أدخل رقمًا من ١ إلى "+ar(MAX_NUMBER));
+  if(start && !confirm("تأكيد دخول طارئ رقم "+ar(number)+"؟\n"+urgentBase(state.current))) return;
+  if(action==="urgent_cancel" && !confirm("إلغاء دخول رقم "+ar(number)+" دون احتساب كشف؟")) return;
+  const uid=auth.currentUser.uid, base=state.current, roomId=DISPLAY_SLOT_ID;
+  urgentFeed.pending=true;
+  renderUrgent();
+  try{
+    const fence=liveFenceIdentity();
+    const [snapshot,privateSnap]=await Promise.all([clinicRef.once("value"),queueApp.database().ref("urgentActive/"+roomId).once("value")]);
+    const live=snapshot.val(), saved=privateSnap.val();
+    if(!usable() || uid!==auth.currentUser?.uid || !BrowserFence.same(live,fence) ||
+       !BrowserFence.same(liveFenceIdentity(),fence) || live.status!=="active" || live.prepared || live.recallMode ||
+       (live.current??0)!==base || state.current!==base ||
+       (start ? (saved && saved.periodId===fence.periodId && saved.sessionStart===fence.sessionStart)
+              : saved?.visitId!==active.visitId || nurseUrgent()?.visitId!==active.visitId)) throw Error("changed");
+    const stamp=firebase.database.ServerValue.TIMESTAMP;
+    const v=start?{...fence,visitId:auditLogsRef.push().key,roomId,number,base,startedAt:stamp,
+      clinicName:state.clinicName,doctor:state.doctor,nurse:state.nurse}:active;
+    const actor=auditActorInfo({roomId,nurseName:state.nurse});
+    const changes=urgentChanges(action,v,actor,uid,stamp,fence.handoverId);
+    await queueApp.database().ref().update(changes);
+    $("#urgentInput").value="";
+    $("#urgentEntry").hidden=true;
+    $("#directTurnDialog").open=false;
+    flashSync(start?"تم تسجيل الدخول الطارئ":action==="urgent_done"?"تم تسجيل الكشف الطارئ":"تم إلغاء الدخول",true);
+  }catch{
+    alert("تعذّر تأكيد العملية. راجع حالة الطارئ والاتصال وصلاحية التحكم قبل المحاولة مجددًا.");
+  }finally{
+    urgentFeed.pending=false;
+    renderUrgent();
+    renderNursingNumberPending();
+    renderContinuationTurns();
+    renderMissedTurns();
+    syncClinicTransferPreview();
+  }
+}
+$("#chooseUrgent").onclick=()=>{
+  $("#correctEntry").hidden=true;
+  $("#urgentEntry").hidden=false;
+  renderUrgent();
+  $("#urgentInput").focus();
+};
+$("#chooseCorrection").onclick=()=>{
+  $("#urgentEntry").hidden=true;
+  $("#correctEntry").hidden=false;
+  $("#directTurnNumber").focus();
+};
+$("#directTurnDialog").addEventListener("toggle",()=>{
+  if(!$("#directTurnDialog").open){
+    $("#correctEntry").hidden=$("#urgentEntry").hidden=true;
+    $("#urgentInput").value="";
+  }
+});
+$("#urgentSubmit").onclick=()=>changeUrgent("urgent_start");
+$("#urgentDone").onclick=()=>changeUrgent("urgent_done");
+$("#urgentCancel").onclick=()=>changeUrgent("urgent_cancel");
+
 function isNurseQueueLocked(){
-  return state.prepared || state.status === "break" || state.status === "finished";
+  return state.prepared || state.status === "break" || state.status === "finished" || urgentBlocked();
 }
 
 function updateNurseQueueLock(){
-  const locked = isNurseQueueLocked();
+  const locked = state.prepared || state.status==="break" || state.status==="finished";
   const notice = $("#nurseQueueLock");
   const controls = $("#nurseQueueControls");
 
@@ -18955,6 +19193,7 @@ function renderAll(numberChanged){
   renderRecallPanel();
   updateNurseQueueLock();
   // Synchronize after the prepared-period controls become visible.
+  if(location.hash==="#/nurse") renderUrgent();
   requestAnimationFrame(()=>{
     if(location.hash === "#/nurse" && !isNurseQueueLocked()) syncWheel(state.current);
   });
@@ -19498,6 +19737,7 @@ function stepNumber(d){
    ========================================================== */
 /* Reject delayed operational writes from a previous period. */
 async function updateCurrentPeriod(updates, expectedSession = nursingLiveSessionStart, requireActiveQueue = false, expectedFence=liveFenceIdentity()){
+  if(urgentBlocked()) throw Error("urgent-active");
   if(!nursingServerAvailable()) throw new Error("offline");
   if(nursingSetupSaving || !canControlCurrentRoom()) throw new Error("period-changed");
   const identity = currentNursingIdentity();
@@ -19525,7 +19765,7 @@ async function updateCurrentPeriod(updates, expectedSession = nursingLiveSession
 
 /* Protected clinic transfer */
 function clinicTransferPreviewEligible(){
-  return typeof state !== "undefined" && AUTH_SCOPE === "nurse-individual" && nursingRoomLoaded &&
+  return typeof state !== "undefined" && !urgentBlocked() && AUTH_SCOPE === "nurse-individual" && nursingRoomLoaded &&
     Boolean(individualNurseIdentity()) && canControlCurrentRoom() &&
     Boolean(nursingLiveSessionStart) && Boolean(transfer24PeriodId) && Boolean(nursingLiveHandoverId) && Boolean(state.doctor && state.doctor !== "—") &&
     state.status !== "finished" && (state.prepared || ["active","break"].includes(state.status));
@@ -21539,7 +21779,7 @@ route();
         ["التجهيز",mean(prepLate),quantile(prepLate,.5),quantile(prepLate,.9),prepLate.length],
         ["بدء الكشف",mean(doctorLate),quantile(doctorLate,.5),quantile(doctorLate,.9),doctorLate.length],
         [],["الفترة السابقة",includeComparison?operationDate(Date.parse(from.value+"T12:00:00Z")*2-Date.parse(to.value+"T12:00:00Z")-dayMs):null,includeComparison?operationDate(Date.parse(from.value+"T12:00:00Z")-dayMs):null],
-        ["البداية حسب أول رقم كشف والنهاية حسب تسجيل التمريض. المدة تشمل الاستراحات."]]],
+        ["البداية حسب أول نداء عادي أو دخول طارئ غير ملغى والنهاية حسب تسجيل التمريض. المدة تشمل الاستراحات."]]],
       ["فترات الأطباء",[hPeriods,...periodRows.map((row,i)=>{const source=current.periods[i];return [...row.slice(0,5),dateCell(source.start),dateCell(source.confirmedEnd),...row.slice(7)];})]],
       ["تجهيز التمريض",[hPrep,...preparationRows.map((row,i)=>[...row.slice(0,5),dateCell(current.preparations[i].opened),row[6]])]],
       ["حالات المجمع",[["التاريخ","الكشوفات المحتسبة"],...data.daily.map(row=>[row.date,row.count])]],
