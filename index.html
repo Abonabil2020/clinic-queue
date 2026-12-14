@@ -13489,7 +13489,7 @@ function buildPeriodReport(events){
     // Delay is a room/period indicator only: no pre-preparation assignment history is available.
     const sameLivePeriod = !row.transferUncertain && !row.resetAt && samePeriod && (!row.periodId || live.periodId===row.periodId);
     const firstReason = row.first ? "" : sameLivePeriod && !row.end && live.status==="idle" && live.prepared===true ? "لم يبدأ الكشف" : sameLivePeriod && !row.end && ["active","break"].includes(live.status) && live.maxReached===0 && live.current===0 ? "لم يُسجّل أول دور بعد" : "لا يوجد توقيت مسجّل";
-    return {nurse,preparer,assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,prepDifference:row.prepDifference,targetText,firstReason,resetAt:row.resetAt,
+    return {nurse,preparer,prepRole:event.actorRole,prepUid:typeof event.actorUid==='string'?event.actorUid.trim():'',assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,prepDifference:row.prepDifference,targetText,firstReason,resetAt:row.resetAt,
       first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,end:row.end,ongoing:sameLivePeriod && (["active","break"].includes(live.status) || (live.status==="idle" && live.prepared===true)),
       key:reportSearchKey([nurse,preparer,assignedNurse,clinic,doctor,samePeriod ? live.doctor : "",...row.route,...row.activity.map(a=>a.actor)].join(" "))};
   }).sort((a,b)=>a.opened-b.opened);
@@ -21361,6 +21361,26 @@ route();
 #view-admin #adminAuditToolbar button.active{color:#fff;background:#732948}
 #view-admin #rqAudit .admin-audit-empty,#view-admin #performanceStatus:not(:empty){font-size:14px;border-radius:10px;background:#f5eef2;color:#64314a;line-height:1.75;padding:10px 12px}
 #view-admin #performanceResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+#view-admin #performanceResults .np-panel{grid-column:1/-1;flex:1 0 100%;min-width:0;border:1px solid #e8dce2;border-radius:14px;background:white;overflow:hidden;color:#432739}
+#view-admin .np-header{background:#692744;color:white;padding:16px}
+#view-admin .np-header h2{font-size:19px;font-weight:800;color:white}
+#view-admin .np-header p{color:#f3dce6;font-size:12px;margin-top:5px}
+#view-admin .np-body{padding:12px;display:grid;gap:10px;min-width:0}
+#view-admin .np-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}
+#view-admin .np-kpi{background:#faf5f8;border:1px solid #eadfe4;border-radius:10px;padding:10px}
+#view-admin #performanceResults .np-kpi strong{color:#692744;font-size:23px}
+#view-admin .np-filter{display:flex;flex-wrap:wrap;gap:8px}
+#view-admin .np-filter :is(input,select){flex:1 1 150px;min-width:0;border:1px solid #dccbd4;border-radius:8px;padding:9px;background:white;color:#432739}
+#view-admin .np-list{display:grid;gap:8px;min-width:0}
+#view-admin #performanceResults .np-person{border:1px solid #eadfe4;border-radius:10px;min-width:0}
+#view-admin .np-line{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#view-admin .np-score{font-size:22px;font-weight:800;color:#176953}
+#view-admin .np-score.np-late{color:#a44b32}
+#view-admin .np-bar{height:7px;background:#eee5e9;border-radius:20px;margin:8px 0;overflow:hidden}
+#view-admin .np-bar span{display:block;height:100%;background:#25866b}
+#view-admin .np-detail{padding:0 12px 12px;display:grid;gap:8px;min-width:0}
+#view-admin .np-note{font-size:12px;line-height:1.8;color:#615864}
+#view-admin .np-detail button{border:1px solid #dccbd4;border-radius:8px;padding:6px;background:white;color:#692744}
 #view-admin #performanceResults article{border-radius:13px;border:1px solid #eadfe4;min-width:0;padding:12px;box-shadow:0 3px 7px #4c233909}
 #view-admin #performanceResults h3{font-size:14px;font-weight:bold;color:#633047}
 #view-admin #performanceResults strong{font-size:24px;color:#126254;margin-block:6px}
@@ -21730,6 +21750,77 @@ route();
     return [[values.length,center,deviation,skew,inBand(1),inBand(2),inBand(3)]];
   }
   const clock=at=>at?reportClock(at):null;
+  function nurseGroups(rows){
+ const map=new Map();
+ for(const r of rows){
+  if(r.prepRole!=="nurse"||!r.prepUid||!r.preparer||r.preparer==="غير مسجّل")continue;
+  if(!map.has(r.prepUid))map.set(r.prepUid,{id:r.prepUid,name:r.preparer,last:0,rows:[],days:new Map(),ok:0,late:0,excluded:0,delay:0,max:0});
+  const g=map.get(r.prepUid);g.rows.push(r);
+  if(r.opened>=g.last){g.name=r.preparer;g.last=r.opened;}
+  if(!g.days.has(r.date))g.days.set(r.date,{ok:0,late:0,excluded:0});
+  const d=g.days.get(r.date);
+  if(!Number.isFinite(r.prepDifference)||r.transferUncertain){g.excluded++;d.excluded++;}
+  else if(r.prepDifference<=0){g.ok++;d.ok++;}
+  else{g.late++;d.late++;g.delay+=r.prepDifference;g.max=Math.max(g.max,r.prepDifference);}
+ }
+ return [...map.values()].map(g=>({...g,score:g.ok+g.late?100*g.ok/(g.ok+g.late):null})).sort((a,b)=>(b.score??-1)-(a.score??-1)||b.rows.length-a.rows.length);
+}
+  function nursePrepDashboard(current,prior,goal,includeComparison){
+    const groups=nurseGroups(current.preparations),old=new Map(nurseGroups(prior.preparations).map(g=>[g.id,g]));
+    const section=element("section");section.className="np-panel";
+    const head=element("div");head.className="np-header";
+    head.append(element("h2","التزام التمريض بتجهيز العيادات"),element("p","قبل ٣٠ دقيقة أو فور إتاحة الحجرة بعد الفترة السابقة · "+from.value+" — "+to.value));
+    const body=element("div");body.className="np-body";
+    const metrics=element("div");metrics.className="np-grid";
+    const ok=sum(groups.map(g=>g.ok)),late=sum(groups.map(g=>g.late)),excluded=sum(groups.map(g=>g.excluded)),other=current.preparations.length-ok-late-excluded;
+    for(const [label,value] of [["نسبة الالتزام",percent(rate(ok,ok+late))],["الفترات المقاسة",ok+late],["في الموعد",ok],["متأخرة",late],["أفراد التمريض",groups.length],["خارج القياس",excluded]]){
+      const cell=element("div");cell.className="np-kpi";cell.append(element("small",label),element("strong",String(value)));metrics.append(cell);
+    }
+    const note=element("p","التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+other+". لا تدخل الفترات خارج القياس في النسبة.");note.className="np-note";
+    const controls=element("div");controls.className="np-filter";
+    const search=element("input");search.type="search";search.placeholder="بحث باسم التمريض";search.setAttribute("aria-label","بحث باسم التمريض");
+    const sort=element("select");sort.setAttribute("aria-label","ترتيب التمريض");
+    for(const [v,l] of [["score","الأعلى التزامًا"],["low","الأقل التزامًا"],["late","الأكثر تأخرًا"]]){const o=element("option",l);o.value=v;sort.append(o);}
+    const filter=element("select");filter.setAttribute("aria-label","تصفية التمريض");
+    for(const [v,l] of [["all","كل التمريض"],["late","المتأخرون فقط"]]){const o=element("option",l);o.value=v;filter.append(o);}
+    controls.append(search,sort,filter);
+    const list=element("div");list.className="np-list";
+    function detailTable(headers,rows){
+      const wrap=element("div");wrap.className="performance-table";
+      const t=element("table"),h=t.createTHead().insertRow(),b=t.createTBody();headers.forEach(v=>h.append(element("th",v)));wrap.append(t);
+      const outer=element("div"),more=element("button");more.type="button";let count=0;
+      function next(){for(const row of rows.slice(count,count+25)){const tr=b.insertRow();row.forEach(v=>tr.append(element("td",String(v??"—"))));}count=Math.min(rows.length,count+25);more.textContent="عرض المزيد ("+count+" / "+rows.length+")";more.hidden=count>=rows.length;}
+      more.addEventListener("click",next);outer.append(wrap,more);next();return outer;
+    }
+    function refresh(){
+      list.replaceChildren();
+      const term=reportSearchKey(search.value).trim(),shown=groups.filter(g=>(!term||g.rows.some(r=>reportSearchKey(r.preparer).includes(term)))&&(filter.value!=="late"||g.late));
+      if(sort.value==="low")shown.sort((a,b)=>(a.score??101)-(b.score??101));
+      if(sort.value==="late")shown.sort((a,b)=>b.late-a.late||b.delay-a.delay);
+      for(const g of shown){
+        const item=element("details");item.className="np-person";
+        const summary=element("summary"),line=element("div");line.className="np-line";
+        const score=element("span",percent(g.score));score.className="np-score"+(g.score!=null&&g.score<(goal??100)?" np-late":"");
+        line.append(element("span",g.name),score);summary.append(line);
+        if(g.score!=null){const bar=element("div"),fill=element("span");bar.className="np-bar";fill.style.width=g.score+"%";bar.append(fill);summary.append(bar);}
+        const prev=old.get(g.id);
+        summary.append(element("small",(g.ok+g.late)+" مقاسة · "+g.ok+" في الموعد · "+g.late+" متأخرة · "+g.excluded+" خارج القياس"+(includeComparison&&prev?.score!=null&&g.score!=null?" · فرق "+number(g.score-prev.score)+" نقطة مئوية":"")+" · التفاصيل"));
+        item.append(summary);
+        item.addEventListener("toggle",()=>{
+          if(!item.open||item.querySelector(".np-detail"))return;
+          const d=element("div");d.className="np-detail";
+          d.append(element("p","متوسط التأخير: "+number(g.late?g.delay/g.late:null)+" د · أقصى تأخير: "+number(g.late?g.max:null)+" د · الإجمالي: "+g.delay+" د · أيام مرصودة: "+g.days.size));
+          d.append(element("h4","الالتزام اليومي"),detailTable(["اليوم","في الموعد","متأخرة","خارج القياس","النسبة"],[...g.days].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,x])=>[date,x.ok,x.late,x.excluded,percent(rate(x.ok,x.ok+x.late))])));
+          d.append(element("h4","تفاصيل التجهيز"),detailTable(["اليوم","الطبيب","الحجرة","إتاحة الحجرة","المطلوب","الفعلي","النتيجة"],[...g.rows].sort((a,b)=>b.opened-a.opened).map(r=>[r.date,r.doctor,r.room,clock(r.available),r.targetText,clock(r.opened),r.transferUncertain?"نقل يحتاج مراجعة":!Number.isFinite(r.prepDifference)?"خارج القياس":r.prepDifference<=0?"في الموعد":"تأخير "+r.prepDifference+" د"])));
+          item.append(d);
+        });
+        list.append(item);
+      }
+      if(!shown.length)list.append(element("p","لا توجد نتائج مطابقة."));
+    }
+    search.addEventListener("input",refresh);sort.addEventListener("change",refresh);filter.addEventListener("change",refresh);
+    body.append(metrics,note,controls,list);section.append(head,body);results.append(section);refresh();return groups;
+  }
   function render(data,comparison,term,goal,includeComparison){
     results.replaceChildren();
     const current=summarize(data,term), prior=summarize(comparison,term);
@@ -21743,6 +21834,7 @@ route();
     card("تأخير بدء الكشف",number(mean(doctorLate))+" د","الوسيط "+number(quantile(doctorLate,.5))+" · P90 "+number(quantile(doctorLate,.9))+" · "+doctorLate.length+" فترة متأخرة");
     card("كشوفات المجمع · جميع الأطباء",number(current.total),"متوسط اليوم المرصود "+number(current.dailyAverage)+" · "+data.daily.length+" يوم"+(includeComparison?" · التغيّر "+percent(percentageChange(current.total,prior.total)):""));
     card("الكشوفات لكل فترة مكتملة",number(current.caseAverage),current.completed.length+" فترة · متوسط مدة الفترة "+number(current.duration)+" د"+(includeComparison?" · التغيّر "+percent(percentageChange(current.caseAverage,prior.caseAverage)):""));
+    const staffGroups=nursePrepDashboard(current,prior,goal,includeComparison);
     const doctors=new Map();
     for(const row of current.periods){
       if(!doctors.has(row.doctor)) doctors.set(row.doctor,{count:0,complete:0,closedCount:0,minutes:0,measured:0,onTime:0});
@@ -21782,6 +21874,8 @@ route();
         ["البداية حسب أول نداء عادي أو دخول طارئ غير ملغى والنهاية حسب تسجيل التمريض. المدة تشمل الاستراحات."]]],
       ["فترات الأطباء",[hPeriods,...periodRows.map((row,i)=>{const source=current.periods[i];return [...row.slice(0,5),dateCell(source.start),dateCell(source.confirmedEnd),...row.slice(7)];})]],
       ["تجهيز التمريض",[hPrep,...preparationRows.map((row,i)=>[...row.slice(0,5),dateCell(current.preparations[i].opened),row[6]])]],
+      ["التزام أفراد التمريض",[["التمريض","في الموعد","متأخرة","خارج القياس","النسبة","متوسط التأخير","أقصى تأخير","إجمالي التأخير"],...staffGroups.map(g=>[g.name,g.ok,g.late,g.excluded,percentage(g.score),g.late?g.delay/g.late:null,g.late?g.max:null,g.delay])]],
+      ["التزام التمريض يوميا",[["التمريض","اليوم","في الموعد","متأخرة","خارج القياس","النسبة"],...staffGroups.flatMap(g=>[...g.days].map(([day,d])=>[g.name,day,d.ok,d.late,d.excluded,percentage(rate(d.ok,d.ok+d.late))]))]],
       ["حالات المجمع",[["التاريخ","الكشوفات المحتسبة"],...data.daily.map(row=>[row.date,row.count])]],
       ["كشوفات الأطباء",[hDoctors,...doctorRows]],
       ["استلام التمريض",[["التاريخ","الطبيب","الحجرة","التمريض","وقت الاستلام"],...current.periods.flatMap(row=>row.staff.map(item=>[row.date,row.doctor,item.room,item.name,dateCell(item.at)]))]],
