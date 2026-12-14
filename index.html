@@ -9229,7 +9229,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     <details class="admin-fold" id="performanceReport">
       <summary><span class="tool-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l5-6 4 3 5-8M16 4h5v5"/></svg></span><span class="tool-label"><strong>مؤشرات الأداء</strong><small>الالتزام والتأخير والكشوفات وتصدير Excel</small></span></summary>
 <div class="performance-content">
-<div class="rq-pills" data-days="perf"><button type="button" data-span="1">اليوم</button><button type="button" data-span="0">أمس</button><button type="button" data-span="7">آخر ٧ أيام</button><button type="button" data-span="-1">هذا الشهر</button></div>
+<div class="rq-pills" data-days="perf"><button type="button" data-span="1">اليوم</button><button type="button" data-span="0">أمس</button><button type="button" data-span="7">آخر ٧ أيام</button><button type="button" data-span="-1">هذا الشهر</button><button type="button" data-span="-2">هذه السنة</button></div>
 <form id="performanceForm">
 <label>من<input id="performanceFrom" type="date" dir="ltr" required></label>
 <label>إلى<input id="performanceTo" type="date" dir="ltr" required></label>
@@ -21476,6 +21476,51 @@ route();
 #view-admin #performanceResults .perf-box-pane>details>summary::after{content:"عرض التفاصيل +";font-size:11px;font-weight:400;color:#736772}
 #view-admin #performanceResults .perf-box-pane>details[open]>summary::after{content:"إخفاء التفاصيل −"}
 @media(max-width:480px){#view-admin #performanceResults .perf-box-nav{gap:5px}#view-admin #performanceResults .perf-box-tab{padding:10px 6px;font-size:12px}#view-admin #performanceResults .perf-box-pane{gap:8px}}
+#view-admin #performanceResults .perf-box-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:660px){#view-admin #performanceResults .perf-box-nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#view-admin #performanceResults .perf-box-tab{position:relative;padding-inline-end:24px}
+#view-admin #performanceResults .perf-box-tab::after{content:"＋";position:absolute;inset-inline-end:7px;top:8px;font-size:16px;color:#692744}
+#view-admin #performanceResults .perf-box-tab[aria-expanded=true]::after{content:"−"}
+#view-admin #performanceResults .np-fold>summary{display:flex;align-items:center;gap:8px;min-height:44px;list-style:none;color:#692744;padding:9px 12px}
+#view-admin #performanceResults .np-fold>summary::-webkit-details-marker{display:none}
+#view-admin #performanceResults .np-fold>summary::after{content:"＋";margin-inline-start:auto}
+#view-admin #performanceResults .np-fold[open]>summary::after{content:"−"}
+#view-admin #performanceResults .np-fold-content{padding:0 12px 12px;display:grid;gap:7px;font-size:14px;min-width:0}
+#view-admin #performanceResults .np-fold-content:empty{display:none}
+#view-admin #performanceResults .np-person>summary .np-action{font-weight:500}
+#view-admin #performanceResults .np-special>summary .np-pair{font-size:17px}
+#view-admin #performanceResults .np-special>summary .np-action{text-align:start}
+#view-admin #performanceResults .np-special .np-bar{margin:7px 0 0}
+#view-admin #performanceResults .np-special .np-pair{font-variant-numeric:tabular-nums}
+#view-admin #performanceResults .np-panel{overflow-wrap:anywhere;line-height:1.6}
+#view-admin #performanceResults :is(.np-body,.np-list,.np-detail){grid-template-columns:minmax(0,1fr)}
+#view-admin #performanceResults .np-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr))}
+#view-admin #performanceResults .np-filter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#view-admin #performanceResults .np-filter input{grid-column:1/-1}
+#view-admin #performanceResults .np-filter :is(input,select){width:100%;font-size:14px;min-height:44px}
+#view-admin #performanceResults .np-person>summary{display:block;list-style:none;padding:13px}
+#view-admin #performanceResults .np-person>summary::-webkit-details-marker{display:none}
+#view-admin #performanceResults .np-line{font-size:16px;color:#432739}
+#view-admin #performanceResults .np-note{padding:0 12px 12px}
+#view-admin #performanceResults .np-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,106px),1fr));gap:6px;margin:9px 0}
+#view-admin #performanceResults .np-facts.np-four{grid-template-columns:repeat(4,minmax(0,1fr))}
+#view-admin #performanceResults .np-fact{background:#f7f5f7;border-radius:9px;padding:7px 3px;text-align:center;display:grid;align-content:start;gap:2px;font-size:16px;font-weight:700}
+#view-admin #performanceResults .np-fact small{font-size:12px;font-weight:400;color:inherit}
+#view-admin #performanceResults .np-good{color:#12624e;background:#e8f6f0}
+#view-admin #performanceResults .np-warn{color:#914907;background:#fff2df}
+#view-admin #performanceResults .np-bad{color:#a02639;background:#ffedf0}
+#view-admin #performanceResults .np-neutral{color:#556273;background:#eff3f6}
+#view-admin #performanceResults .np-action{display:block;color:#772e51;text-align:center;font-size:13px;padding-top:6px}
+#view-admin #performanceResults .np-person[open]>summary .np-action:not(.np-close){display:none}
+#view-admin #performanceResults .np-person:not([open]) .np-close{display:none}
+#view-admin #performanceResults .np-day{padding:10px;background:#f8f1f4;border-radius:9px;color:#692744;font-weight:bold;font-size:14px}
+#view-admin #performanceResults .np-record{padding:10px 2px;border-bottom:1px solid #e6dfe3;display:grid;gap:6px;font-size:14px;color:#354459}
+#view-admin #performanceResults .np-pair{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#view-admin #performanceResults .np-pill{border-radius:8px;font-size:13px;font-weight:700;padding:4px 9px}
+#view-admin #performanceResults .np-detail button{min-height:44px}
+#view-admin #performanceResults .np-panel{container-type:inline-size}
+@container (max-width:355px){#view-admin #performanceResults .np-facts.np-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:300px){#view-admin #performanceResults .np-filter{grid-template-columns:minmax(0,1fr)}}
 #view-admin #rqAudit .ra-select{margin-top:10px}
 #view-admin #rqAudit .rq-controls{padding-bottom:2px}
 #view-admin #rqAudit #raOverview>summary,#view-admin #rqAudit .ra-title{padding:12px 15px;font-size:16px;font-weight:700;color:#652843;cursor:pointer}
@@ -21594,7 +21639,7 @@ route();
   const quickDate=(days)=>{
     const today=doctorPeriodToday();
     const shift=n=>new Date(Date.parse(today+"T12:00:00Z")-n*dayMs).toISOString().slice(0,10);
-    return days===-1?[today.slice(0,8)+"01",today]:days===0?[shift(1),shift(1)]:[shift(days-1),today];
+    return days===-2?[today.slice(0,4)+"-01-01",today]:days===-1?[today.slice(0,8)+"01",today]:days===0?[shift(1),shift(1)]:[shift(days-1),today];
   };
   function markDates(){
     const today=doctorPeriodToday();
@@ -21799,18 +21844,116 @@ route();
  }
  return [...map.values()].map(g=>({...g,score:g.ok+g.late?100*g.ok/(g.ok+g.late):null})).sort((a,b)=>(b.score??-1)-(a.score??-1)||b.rows.length-a.rows.length);
 }
+  const dayLabel=new Intl.DateTimeFormat("ar-EG",{weekday:"long",year:"numeric",month:"long",day:"numeric",timeZone:"UTC"});
+  const prettyDay=date=>dayLabel.format(new Date(date+"T12:00:00Z"));
+  const digits=value=>String(value??"—").replace(/[0-9]/g,x=>"٠١٢٣٤٥٦٧٨٩"[x]);
+  function piece(tag,css,label){
+    const node=element(tag,label);node.className=css;return node;
+  }
+  function pair(label,value){
+    const row=piece("div","np-pair");
+    row.append(element("span",label),value instanceof Node?value:element("b",value));return row;
+  }
+  function facts(items,four=false){
+    const grid=piece("div","np-facts"+(four?" np-four":""));
+    for(const [title,value,tone=""] of items){
+      const cell=piece("div","np-fact "+tone);
+      cell.append(element("small",title),element("span",value));grid.append(cell);
+    }
+    return grid;
+  }
+  function fold(title){
+    const item=piece("details","np-fold");
+    item.append(element("summary",title),piece("div","np-fold-content"));
+    return item;
+  }
+  // Only keep the selected disclosure and its ancestors expanded.
+  results.addEventListener("toggle",event=>{
+    const item=event.target;
+    if(item.tagName!=="DETAILS")return;
+    const scope=item.open?item.closest(".perf-box-pane"):item;
+    if(!scope)return;
+    for(const other of scope.querySelectorAll("details[open]")){
+      if(!other.contains(item))other.open=false;
+    }
+  },true);
+  function expandCard(item,draw,label="التفاصيل"){
+    item.firstElementChild.append(piece("span","np-action","عرض "+label+" ＋"),piece("span","np-action np-close","إخفاء "+label+" −"));
+    item.addEventListener("toggle",()=>{
+      if(!item.open||item.querySelector(".np-detail"))return;
+      const content=piece("div","np-detail");draw(content);item.append(content);
+    });
+  }
+  function specialtyGroups(periods){
+    const groups=new Map();
+    for(const r of periods){
+      if(!r.start&&!r.total)continue;
+      const name=r.specialty.trim().replace(/\s+/g," ");
+      const key=r.transferUncertain?"نقل يحتاج مراجعة":["","—","-","بدون تخصص","تخصص غير مسجّل"].includes(name)?"تخصص غير مسجّل":name;
+      if(!groups.has(key))groups.set(key,{name:key,total:0,periods:0,days:new Map(),doctors:new Map(),review:key==="نقل يحتاج مراجعة"||key==="تخصص غير مسجّل"});
+      const g=groups.get(key);
+      const doc=["","—","طبيب غير محدد","غير مسجّل"].includes(r.doctor)?"غير محدد":r.doctor;
+      g.total+=r.total;g.periods++;
+      g.days.set(r.date,(g.days.get(r.date)||0)+r.total);
+      g.doctors.set(doc,(g.doctors.get(doc)||0)+r.total);
+    }
+    return groups;
+  }
+  function specialtyReport(current,prior,compare,term){
+    const groups=specialtyGroups(current.periods),before=specialtyGroups(prior.periods);
+    const rows=[...groups.values()].sort((a,b)=>Number(a.review)-Number(b.review)||b.total-a.total||a.name.localeCompare(b.name,"ar"));
+    const panel=piece("section","np-panel"),header=piece("div","np-header"),body=piece("div","np-body"),list=piece("div","np-list");
+    header.append(element("h2","الإقبال حسب التخصص"),element("p",prettyDay(from.value)+(from.value===to.value?"":" — "+prettyDay(to.value))));
+    panel.append(header,body);
+    body.append(element("p",(term?"نتائج البحث "+number(current.doctorCount)+" · ":"")+"إجمالي كشوفات المجمع "+number(current.total)));
+    const info=fold("كيف تُحسب النسبة؟");
+    info.lastChild.append(element("small","نسبة التخصص من إجمالي كشوفات المجمع خلال المدة المختارة. قد يتكرر المريض. المتوسط لكل يوم تشغيل مرصود للتخصص ولكل فترة بدأت، بما فيها الجارية."));
+    if(compare)info.lastChild.append(element("small","النمو مقارنة بالفترة السابقة بنفس المدة، عند توفر عدد سابق موجب."));
+    body.append(info);
+    if(!rows.length)body.append(element("p","لا توجد فترات كشف مطابقة."));
+    body.append(list);
+    for(const g of rows){
+      g.share=rate(g.total,current.total);
+      g.growth=compare&&!g.review?percentageChange(g.total,before.get(g.name)?.total):null;
+      g.people=g.doctors.size-Number(g.doctors.has("غير محدد"));
+      g.top=g.total?[...g.days].sort((a,b)=>b[1]-a[1]||b[0].localeCompare(a[0]))[0]:null;
+      g.ranking=[...g.doctors].sort((a,b)=>b[1]-a[1]);
+      const item=piece("details","np-person"),summary=element("summary");
+      item.classList.add("np-special");
+      summary.append(pair(g.name,piece("span","np-score",percent(g.share))),element("small",number(g.total)+" من "+number(current.total)+" كشف بالمجمع"));
+      const bar=piece("div","np-bar"),fill=element("span");
+      fill.style.width=(g.share||0)+"%";bar.append(fill);summary.append(bar);
+      if(g.review)summary.append(element("small","خارج ترتيب التخصصات"));
+      item.append(summary);
+      expandCard(item,d=>{
+        const doctors=fold("الأطباء ونصيب كل طبيب"),metrics=fold("الفترات ومتوسط الإقبال");
+        doctors.lastChild.append(element("small","عدد الكشوفات · النسبة داخل التخصص"));
+        for(const [doc,n] of g.ranking)doctors.lastChild.append(pair(doc,number(n)+" · "+percent(rate(n,g.total))));
+        const stats=metrics.lastChild;
+        stats.append(facts([["الأطباء",number(g.people)],["الفترات",number(g.periods)],["متوسط الفترة",number(g.total/g.periods)],["أيام التشغيل",number(g.days.size)],["متوسط اليوم",number(g.total/g.days.size)]]));
+        if(g.top)stats.append(piece("div","np-day","أعلى إقبال · "+prettyDay(g.top[0])+" · الكشوفات "+number(g.top[1])));
+        if(compare&&!g.review)stats.append(pair("النمو",g.growth==null?"غير متاح":(g.growth>0?"+":"")+percent(g.growth)));
+        d.append(doctors,metrics);
+      },"تفاصيل التخصص");
+      list.append(item);
+    }
+    return {panel,count:rows.filter(g=>!g.review).length,sheets:pct=>[
+      ["إحصائيات التخصصات",[["التخصص","الكشوفات","النسبة من المجمع","الفترات التي بدأت","متوسط الفترة","أيام التشغيل","متوسط اليوم المرصود","عدد الأطباء المعروفين","أعلى يوم","كشوفات أعلى يوم","النمو عن الفترة السابقة"],...rows.map(g=>[g.name,g.total,pct(g.share),g.periods,g.total/g.periods,g.days.size,g.total/g.days.size,g.people,g.top?.[0],g.top?.[1],pct(g.growth)])]],
+      ["أطباء التخصصات",[["التخصص","الطبيب","الكشوفات","نسبة الطبيب داخل التخصص"],...rows.flatMap(g=>g.ranking.map(([doc,n])=>[g.name,doc,n,pct(rate(n,g.total))]))]]
+    ]};
+  }
   function nursePrepDashboard(current,prior,goal,includeComparison){
     const groups=nurseGroups(current.preparations),old=new Map(nurseGroups(prior.preparations).map(g=>[g.id,g]));
     const section=element("section");section.className="np-panel";
     const head=element("div");head.className="np-header";
-    head.append(element("h2","التزام التمريض بتجهيز العيادات"),element("p","قبل ٣٠ دقيقة أو فور إتاحة الحجرة بعد الفترة السابقة · "+from.value+" — "+to.value));
+    head.append(element("h2","التزام التمريض بتجهيز العيادات"),element("p","قبل ٣٠ دقيقة أو فور إتاحة الحجرة بعد الفترة السابقة · "+prettyDay(from.value)+(from.value===to.value?"":" — "+prettyDay(to.value))));
     const body=element("div");body.className="np-body";
     const metrics=element("div");metrics.className="np-grid";
     const ok=sum(groups.map(g=>g.ok)),late=sum(groups.map(g=>g.late)),excluded=sum(groups.map(g=>g.excluded)),other=current.preparations.length-ok-late-excluded;
     for(const [label,value] of [["نسبة الالتزام",percent(rate(ok,ok+late))],["الفترات المقاسة",ok+late],["في الموعد",ok],["متأخرة",late],["أفراد التمريض",groups.length],["خارج القياس",excluded]]){
-      const cell=element("div");cell.className="np-kpi";cell.append(element("small",label),element("strong",String(value)));metrics.append(cell);
+      const cell=element("div");cell.className="np-kpi";cell.append(element("small",label),element("strong",typeof value==="number"?number(value):value));metrics.append(cell);
     }
-    const note=element("p","التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+other+". لا تدخل الفترات خارج القياس في النسبة.");note.className="np-note";
+    const info=element("details"),note=element("p","التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+number(other)+". لا تدخل الفترات خارج القياس في النسبة.");note.className="np-note";
     const controls=element("div");controls.className="np-filter";
     const search=element("input");search.type="search";search.placeholder="بحث باسم التمريض";search.setAttribute("aria-label","بحث باسم التمريض");
     const sort=element("select");sort.setAttribute("aria-label","ترتيب التمريض");
@@ -21819,13 +21962,6 @@ route();
     for(const [v,l] of [["all","كل التمريض"],["late","المتأخرون فقط"]]){const o=element("option",l);o.value=v;filter.append(o);}
     controls.append(search,sort,filter);
     const list=element("div");list.className="np-list";
-    function detailTable(headers,rows){
-      const wrap=element("div");wrap.className="performance-table";
-      const t=element("table"),h=t.createTHead().insertRow(),b=t.createTBody();headers.forEach(v=>h.append(element("th",v)));wrap.append(t);
-      const outer=element("div"),more=element("button");more.type="button";let count=0;
-      function next(){for(const row of rows.slice(count,count+25)){const tr=b.insertRow();row.forEach(v=>tr.append(element("td",String(v??"—"))));}count=Math.min(rows.length,count+25);more.textContent="عرض المزيد ("+count+" / "+rows.length+")";more.hidden=count>=rows.length;}
-      more.addEventListener("click",next);outer.append(wrap,more);next();return outer;
-    }
     function refresh(){
       list.replaceChildren();
       const term=reportSearchKey(search.value).trim(),shown=groups.filter(g=>(!term||g.rows.some(r=>reportSearchKey(r.preparer).includes(term)))&&(filter.value!=="late"||g.late));
@@ -21838,26 +21974,50 @@ route();
         line.append(element("span",g.name),score);summary.append(line);
         if(g.score!=null){const bar=element("div"),fill=element("span");bar.className="np-bar";fill.style.width=g.score+"%";bar.append(fill);summary.append(bar);}
         const prev=old.get(g.id);
-        summary.append(element("small",(g.ok+g.late)+" مقاسة · "+g.ok+" في الموعد · "+g.late+" متأخرة · "+g.excluded+" خارج القياس"+(includeComparison&&prev?.score!=null&&g.score!=null?" · فرق "+number(g.score-prev.score)+" نقطة مئوية":"")+" · التفاصيل"));
+        summary.append(facts([["الفترات",number(g.rows.length)],["في الموعد",number(g.ok),"np-good"],["متأخرة",number(g.late),g.late?"np-warn":""],["خارج القياس",number(g.excluded),"np-neutral"]],true));
+        if(includeComparison&&prev?.score!=null&&g.score!=null)summary.append(element("small","فرق الالتزام "+number(g.score-prev.score)+" نقطة مئوية"));
         item.append(summary);
-        item.addEventListener("toggle",()=>{
-          if(!item.open||item.querySelector(".np-detail"))return;
-          const d=element("div");d.className="np-detail";
-          d.append(element("p","متوسط التأخير: "+number(g.late?g.delay/g.late:null)+" د · أقصى تأخير: "+number(g.late?g.max:null)+" د · الإجمالي: "+g.delay+" د · أيام مرصودة: "+g.days.size));
-          d.append(element("h4","الالتزام اليومي"),detailTable(["اليوم","في الموعد","متأخرة","خارج القياس","النسبة"],[...g.days].sort((a,b)=>a[0].localeCompare(b[0])).map(([date,x])=>[date,x.ok,x.late,x.excluded,percent(rate(x.ok,x.ok+x.late))])));
-          d.append(element("h4","تفاصيل التجهيز"),detailTable(["اليوم","الطبيب","الحجرة","إتاحة الحجرة","المطلوب","الفعلي","النتيجة"],[...g.rows].sort((a,b)=>b.opened-a.opened).map(r=>[r.date,r.doctor,r.room,clock(r.available),r.targetText,clock(r.opened),r.transferUncertain?"نقل يحتاج مراجعة":!Number.isFinite(r.prepDifference)?"خارج القياس":r.prepDifference<=0?"في الموعد":"تأخير "+r.prepDifference+" د"])));
-          item.append(d);
+        expandCard(item,d=>{
+          if(g.late){const delays=fold("تفاصيل التأخير");delays.lastChild.append(facts([["متوسط التأخير",number(g.delay/g.late)+" د"],["أقصى تأخير",number(g.max)+" د"],["إجمالي التأخير",number(g.delay)+" د"]]));d.append(delays);}
+          const rows=[...g.rows].sort((a,b)=>b.opened-a.opened);
+          let count=0,dayBox;
+          const more=element("button","عرض المزيد");more.type="button";
+          function next(){
+            more.remove();
+            for(const r of rows.slice(count,count+25)){
+              if(rows[count-1]?.date!==r.date){
+                const day=g.days.get(r.date);
+                const group=fold(prettyDay(r.date)+" · "+percent(rate(day.ok,day.ok+day.late)));
+                dayBox=group.lastChild;
+                dayBox.append(element("small",number(day.ok)+" في الموعد · "+number(day.late)+" متأخرة · "+number(day.excluded)+" خارج القياس"));
+                d.append(group);
+              }
+              count++;
+              const box=piece("div","np-record");
+              const estimate=!Number.isFinite(r.prepDifference)&&Number.isFinite(r.estimatedDelay);
+              const delay=r.transferUncertain?null:estimate?r.estimatedDelay:r.prepDifference;
+              const measured=Number.isFinite(delay);
+              const label=r.transferUncertain?"نقل يحتاج مراجعة":!measured?"خارج القياس":(delay>0?"تأخير "+number(delay)+" د":"في الموعد")+(estimate?" · تقديري":"");
+              const badge=piece("span","np-pill "+(!measured?"np-neutral":delay>30?"np-bad":delay>0?"np-warn":"np-good"),label);
+              box.append(pair(r.doctor,"حجرة "+digits(r.room)),pair("موعد العيادة",digits(r.schedule)),pair("التجهيز الفعلي",clock(r.opened)),pair(r.clinic,badge));
+              if(estimate)box.append(element("small","نهاية الفترة السابقة غير مسجّلة · خارج نسبة الالتزام"));
+              if(r.available)box.append(element("small","إتاحة الحجرة "+clock(r.available)));
+              dayBox.append(box);
+            }
+            if(count<rows.length)d.append(more);
+          }
+          more.onclick=next;next();
         });
         list.append(item);
       }
       if(!shown.length)list.append(element("p","لا توجد نتائج مطابقة."));
     }
     search.addEventListener("input",refresh);sort.addEventListener("change",refresh);filter.addEventListener("change",refresh);
-    body.append(metrics,note,controls,list);section.append(head,body);results.append(section);refresh();return groups;
+    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),note);body.append(metrics,info,controls,list);section.append(head,body);results.append(section);refresh();return groups;
   }
 
-  // Presentation only: move already-rendered nodes into three independent panels.
-  function organizePerformanceBoxes(){
+  // Keep navigation local to the current report.
+  function organizePerformanceBoxes(specialties){
     const children=Array.from(results.children);
     const definitions=[
       {title:"التمريض",subtitle:"التجهيز في الموعد",heading:"مؤشرات التمريض",cards:["التجهيز في الموعد","تأخير التجهيز"],tables:["تجهيز التمريض"]},
@@ -21882,12 +22042,23 @@ route();
     // Shared distributions and any optional analysis remain accessible under doctors.
     const extra=children.filter(node=>!assigned.has(node));
     panes[1].nodes.push(...extra);
+    const specTab=element("button"),specPane=element("section");
+    specPane.className="perf-box-pane";specPane.id="performance-box-specialties";
+    specTab.className="perf-box-tab";specTab.type="button";specTab.setAttribute("aria-controls",specPane.id);
+    specTab.append(element("span","التخصصات"),piece("span","perf-box-number",number(specialties.count)),element("small","تخصصات مرصودة"));
+    tabs.push(specTab);navigation.append(specTab);panes.push({pane:specPane,nodes:[specialties.panel]});
     function select(index){
-      tabs.forEach((tab,i)=>{tab.setAttribute("aria-pressed",String(i===index));panes[i].pane.hidden=i!==index;});
+      tabs.forEach((tab,i)=>{
+        const active=i===index,pane=panes[i].pane;
+        tab.setAttribute("aria-pressed",String(active));
+        tab.setAttribute("aria-expanded",String(active));
+        if(!active&&!pane.hidden)for(const child of pane.querySelectorAll("details[open]"))child.open=false;
+        pane.hidden=!active;
+      });
     }
-    tabs.forEach((tab,i)=>tab.addEventListener("click",()=>select(i)));
+    tabs.forEach((tab,i)=>tab.addEventListener("click",()=>select(panes[i].pane.hidden?i:-1)));
     for(const {pane,nodes} of panes)pane.append(...nodes);
-    results.replaceChildren(navigation,...panes.map(item=>item.pane));select(0);
+    results.replaceChildren(navigation,...panes.map(item=>item.pane));select(-1);
   }
   function render(data,comparison,term,goal,includeComparison){
     results.replaceChildren();
@@ -21927,7 +22098,8 @@ route();
     table("فترات الأطباء",hPeriods,periodRows);
     table("تجهيز التمريض",hPrep,preparationRows);
     table("الكشوفات لكل طبيب",hDoctors,doctorRows);
-    organizePerformanceBoxes();
+    const specialties=specialtyReport(current,prior,includeComparison,term);
+    organizePerformanceBoxes(specialties);
     const names=new Map(data.events.filter(event=>event.action==="clinic_prepared" && auditPeriodKey(event) && event.details?.doctor && event.details.doctor!=="—").map(event=>[auditPeriodKey(event),doctorDisplayFromData(event.details)]));
     const updates=data.events.map(event=>[event, event.details?.doctor&&event.details.doctor!=="—"?doctorDisplayFromData(event.details):names.get(auditPeriodKey(event))]).filter(([,name])=>!term||reportSearchKey(name||"").includes(term));
     const percentage=value=>value==null?null:{t:"n",v:value/100,z:"0.0%"};
@@ -21950,6 +22122,7 @@ route();
       ["استلام التمريض",[["التاريخ","الطبيب","الحجرة","التمريض","وقت الاستلام"],...current.periods.flatMap(row=>row.staff.map(item=>[row.date,row.doctor,item.room,item.name,dateCell(item.at)]))]],
       ["توزيع الوقت",[["الفئة","بدء الأطباء","التجهيز"],...distribution]],
       ...(shape?[["شكل التوزيع",[shapeHeaders,...shape]]]:[]),
+      ...specialties.sheets(percentage),
       ["تحديثات النظام",[["الوقت","الحجرة","الطبيب","المنفّذ","العملية","من حجرة","إلى حجرة"],...updates.map(([item,name])=>[dateCell(item.createdAt),item.roomId,name,item.actorName,item.summary,item.details?.fromRoom,item.details?.toRoom])]]
     ];
   }
