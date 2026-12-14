@@ -9502,26 +9502,17 @@ html.floor-qr-transition::view-transition{pointer-events:none}
       <div class="rq-controls"><div class="rq-pills" data-days="audit"><button type="button" data-span="1">اليوم</button><button type="button" data-span="0">أمس</button></div>
 <select id="adminAuditDay" hidden aria-label="يوم التشغيل"></select>
 <label class="rq-date"><input aria-label="يوم التشغيل" id="auditDateSearch" type="date" dir="ltr" required></label>
-<label class="ra-select"><select aria-label="الحجرة" id="raRoom"><option value="">كل الحجرات</option></select></label>
-<input id="adminAuditSearch" type="search" aria-label="بحث في السجل" placeholder="الطبيب أو التمريض">
-<div id="traceTools">
-<input id="traceNumber" type="search" inputmode="numeric" placeholder="رقم الدور" aria-label="رقم الدور في العملية">
-<button type="button" id="traceOrder" aria-label="عكس ترتيب العمليات">الأحدث أولًا ↕</button>
-<div id="traceQuick" role="group" aria-label="تصفية سريعة للعمليات"></div>
-</div>
-<details class="rq-extra" id="rqOptions"><summary>فلاتر إضافية وفحص السجل</summary>
-<div class="admin-audit-toolbar" id="adminAuditToolbar">
-        <button type="button" class="admin-audit-filter active" data-audit-filter="all">الكل</button>
-        <button type="button" class="admin-audit-filter" data-audit-filter="nurse">التمريض</button>
-        <button type="button" class="admin-audit-filter" data-audit-filter="reception">الاستعلامات</button>
-        <button type="button" class="admin-audit-filter" data-audit-filter="clinics_manager">مسؤول العيادات</button>
-        <button type="button" class="admin-audit-filter" data-audit-filter="nursing_manager">مسؤول التمريض</button>
-        <button type="button" class="admin-audit-filter" data-audit-filter="admin">الأدمن</button>
-        
-</div>
-<div class="admin-audit-toolbar admin-audit-search">
-<label>نوع العملية<select id="adminAuditType"><option value="">كل العمليات</option></select></label>
+<label class="audit-choice"><select id="auditRole" aria-label="منفّذ العملية">
+<option value="all">كل المسؤولين</option><option value="nurse">التمريض</option><option value="reception">الاستعلامات</option>
+<option value="clinics_manager">مسؤول العيادات</option><option value="nursing_manager">مسؤول التمريض</option><option value="admin">الأدمن</option>
+</select><span aria-hidden="true">كل المسؤولين</span></label>
+<label class="audit-choice"><select id="adminAuditType" aria-label="نوع العملية"><option value="">كل العمليات</option></select><span aria-hidden="true">كل العمليات</span></label>
+<input id="adminAuditSearch" type="search" aria-label="بحث بالاسم أو رقم الدور" placeholder="اسم الطبيب أو التمريض أو رقم الدور">
+<details class="rq-extra" id="rqOptions"><summary>خيارات إضافية<span id="auditExtraHint"></span></summary>
+<div class="audit-times">
+<label class="audit-choice"><select aria-label="الحجرة" id="raRoom"><option value="">كل الحجرات</option></select><span aria-hidden="true">كل الحجرات</span></label>
 <label>من<input id="adminAuditFrom" type="time"></label><label>إلى<input id="adminAuditTo" type="time"></label>
+<button type="button" id="traceOrder" aria-label="عكس ترتيب العمليات">الأحدث أولًا ⇅</button>
 </div><div class="rq-check"><button type="button" class="rq-probe">فحص السجل المتاح</button><span role="status"></span></div></details>
 <div class="rq-count"><span id="adminAuditCount" class="num"></span><button type="button" id="rqReset">مسح الفلاتر</button></div></div>
 <details id="raOverview"><summary>ملخص اليوم والحجرات <span id="raCount"></span></summary><div id="raStats" hidden aria-label="ملخص النتائج"></div><div id="auditRoomOverview"></div><p class="ra-note">الكشوف تقديرية ليوم التشغيل كاملًا. علامة «—» تعني تعذّر تحديد العدد للحجرة. باقي الأرقام حسب النتائج المطابقة والأسماء المسجّلة.</p></details>
@@ -12990,7 +12981,6 @@ const AUDIT_ACTION_GROUPS = [
 const AUDIT_PAGE_SIZE = 40;
 const adminAuditItems = new Map();
 let auditArchive = null;
-let adminAuditFilter = "all";
 let adminAuditQuery = null;
 let adminAuditTimer;
 let adminAuditFrame;
@@ -13193,7 +13183,7 @@ function renderRoomCards(box,items,wanted,counts){
   box.replaceChildren(fragment);
 }
 
-let traceMode="all",traceOldest=false,traceSignature="";
+let traceOldest=false,traceSignature="";
 const traceTypes=[
   ["all","الكل","#697582"],["turn","الأدوار","#176d64"],["back","رجوع","#af5313"],
   ["miss","الفائت","#943455"],["follow","استكمال","#3165a1"],["shift","تجهيز ونقل واستلام","#704599"]
@@ -13209,15 +13199,15 @@ function traceKind(item){
   if(["nurse_control_enter","clinic_transfer","clinic_prepared"].includes(a))return traceTypes[5];
   return traceTypes[0];
 }
-function traceMatch(item,n){
-  if(!n&&traceMode==="all")return true;
+function traceMatch(item,numbers,mode){
+  if(!numbers.length&&!mode)return true;
   const kind=traceKind(item)[0];
-  if(traceMode!=="all"&&traceMode!==kind&&!(traceMode==="turn"&&kind==="back"))return false;
-  if(!n)return true;
-  if(!/^\d+$/.test(n))return false;
-  if(/^urgent_/.test(item.action))return String(item.details?.number??"")===n;
+  if(mode&&mode!==kind&&mode!==item.action)return false;
+  if(!numbers.length)return true;
+  if(/^urgent_/.test(item.action))return numbers.every(n=>String(item.details?.number??"")===n);
   if(!["turn","back","miss","follow"].includes(kind)&&item.action!=="no_waiting")return false;
-  return (auditText(item.summary).match(/\d+/g)||[]).includes(n);
+  const turns=auditText(item.summary).match(/\d+/g)||[];
+  return numbers.every(n=>turns.includes(n));
 }
 function traceContext(history,page){
   const selected=new Set(page),previous=new Map(),context=new Map();
@@ -13231,31 +13221,25 @@ function traceContext(history,page){
   }
   return context;
 }
-function traceButtons(){
-  for(const btn of $("#traceQuick").children)btn.setAttribute("aria-pressed",String(btn.dataset.mode===traceMode));
+function syncAuditChoices(){
+  for(const field of document.querySelectorAll("#rqAudit .audit-choice select")){
+    const text=field.selectedOptions[0]?.textContent||"";
+    if(field.nextElementSibling.textContent!==text)field.nextElementSibling.textContent=text;
+    field.parentNode.classList.toggle("has-value",field.selectedIndex>0);
+  }
+  $("#traceOrder").textContent=(traceOldest?"الأقدم أولًا":"الأحدث أولًا")+" ⇅";
+  const start=$("#adminAuditFrom").value,end=$("#adminAuditTo").value;
+  const room=$("#raRoom");
+  $("#auditExtraHint").textContent=[room.value&&room.selectedOptions[0]?.textContent,start&&"من "+start,end&&"إلى "+end,traceOldest&&"الأقدم أولًا"].filter(Boolean).join(" · ");
 }
 function traceRefresh(){
   adminAuditLimit=AUDIT_PAGE_SIZE;
   renderAdminAuditLog();
 }
-for(const [id,label] of traceTypes){
-  const btn=raNode("button",label);
-  btn.type="button";btn.dataset.mode=id;
-  btn.onclick=()=>{
-    traceMode=traceMode===id?"all":id;
-    $("#adminAuditType").value="";
-    traceButtons();traceRefresh();
-  };
-  $("#traceQuick").append(btn);
-}
-traceButtons();
 $("#traceOrder").onclick=()=>{
   traceOldest=!traceOldest;
-  $("#traceOrder").textContent=(traceOldest?"الأقدم أولًا":"الأحدث أولًا")+" ↕";
   traceRefresh();
 };
-$("#traceNumber").addEventListener("input",traceRefresh);
-$("#adminAuditType").addEventListener("input",()=>{traceMode="all";traceButtons();});
 $("#adminAuditList").addEventListener("toggle",e=>{
   if(!e.target.open||!e.target.matches(".trace-entry"))return;
   for(const other of $("#adminAuditList").querySelectorAll(".trace-entry[open]"))if(other!==e.target)other.open=false;
@@ -13268,10 +13252,13 @@ function renderAdminAuditLog(){
   if(!list || !count || !more) return;
 
   const open = new Set(Array.from(list.querySelectorAll(".trace-entry[open]"),node=>node.dataset.auditId));
+  syncAuditChoices();
+  const tokens=auditText($("#adminAuditSearch").value).trim().split(/\s+/).filter(Boolean);
+  const operation=$("#adminAuditType").value;
   const desired = {
-    role:adminAuditFilter,
-    type:$("#adminAuditType").value,
-    terms:auditText($("#adminAuditSearch").value).trim().split(/\s+/).filter(Boolean),
+    role:$("#auditRole").value,
+    type:/^\d+$/.test(operation)?operation:"",
+    terms:tokens.filter(word=>!/^\d+$/.test(word)),
     from:$("#adminAuditFrom").value,
     to:$("#adminAuditTo").value
   };
@@ -13279,9 +13266,10 @@ function renderAdminAuditLog(){
   const source=Array.from(auditArchive ? auditArchive.items : adminAuditItems.values());
   const wanted=$("#raRoom").value;
   const history=roomAuditHistory(source);
-  const number=auditText($("#traceNumber").value).trim();
-  const matched=history.filter(item=>auditMatches(item,desired)&&traceMatch(item,number)).reverse();
-  const signature=JSON.stringify([desired,wanted,number,traceMode,traceOldest,$("#adminAuditDay").value]);
+  const numbers=tokens.filter(word=>/^\d+$/.test(word));
+  const mode=desired.type?"":operation;
+  const matched=history.filter(item=>auditMatches(item,desired)&&traceMatch(item,numbers,mode)).reverse();
+  const signature=JSON.stringify([desired,wanted,numbers,mode,traceOldest,$("#adminAuditDay").value]);
   const keep=signature===traceSignature&&status==="ready";
   traceSignature=signature;
   const offset=keep?list.scrollTop:0;
@@ -14369,19 +14357,13 @@ function renderAdminDashboard(){
   });
 }
 
-document.getElementById("adminAuditToolbar")?.addEventListener("click", event=>{
-  const button = event.target.closest("[data-audit-filter]");
-  if(!button) return;
-  adminAuditFilter = button.dataset.auditFilter || "all";
-  adminAuditLimit = AUDIT_PAGE_SIZE;
-  document.querySelectorAll("#adminAuditToolbar [data-audit-filter]").forEach(item=>{
-    item.classList.toggle("active", item === button);
-  });
-  renderAdminAuditLog();
-});
-
-AUDIT_ACTION_GROUPS.forEach(([label], index)=>{
-  $("#adminAuditType").add(new Option(label,String(index)));
+$("#auditRole").addEventListener("change",traceRefresh);
+const auditTypeMenu=$("#adminAuditType");
+for(const [value,label] of [["0","تغيير الدور"],["back","رجوع"],["miss","كل عمليات الفائت"],["1","لم يحضر أو إلغاء"],["2","استدعاء الفائت ومتابعته"],["3","الاستكمال"],["shift","تجهيز ونقل واستلام"],["clinic_prepared","تجهيز العيادة"],["clinic_transfer","نقل العيادة"],["4","استلام التحكم"]]){
+  auditTypeMenu.add(new Option(label,value));
+}
+AUDIT_ACTION_GROUPS.forEach(([label],index)=>{
+  if(index>=5&&index<AUDIT_ACTION_GROUPS.length-1)auditTypeMenu.add(new Option(label,String(index)));
 });
 ["adminAuditSearch","adminAuditType","adminAuditFrom","adminAuditTo"].forEach(id=>{
   $("#"+id).addEventListener("input",()=>{
@@ -21454,9 +21436,6 @@ route();
 #view-admin .rq-check span:not(:empty){flex-basis:100%;white-space:pre-line;padding:10px;border-radius:10px;background:#e7f5f2;color:#164e47;line-height:1.8}
 #view-admin .rq-check button,#view-admin #rqReset{color:#14665e;font-weight:bold;padding:8px 0;text-decoration:underline;text-underline-offset:4px}
 #view-admin .rq-count{display:flex;justify-content:space-between;align-items:center;color:#5e5161;margin-top:8px;font-size:14px}
-#view-admin #adminAuditToolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
-#view-admin #adminAuditToolbar button{font-size:13px;border-radius:9px;min-height:38px}
-#view-admin #adminAuditToolbar button.active{color:#fff;background:#732948}
 #view-admin #rqAudit .admin-audit-empty,#view-admin #performanceStatus:not(:empty){font-size:14px;border-radius:10px;background:#f5eef2;color:#64314a;line-height:1.75;padding:10px 12px}
 #view-admin #performanceResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 #view-admin #performanceResults .np-panel{grid-column:1/-1;flex:1 0 100%;min-width:0;border:1px solid #e8dce2;border-radius:14px;background:white;overflow:hidden;color:#432739}
@@ -21636,11 +21615,6 @@ route();
 #view-admin #rqAudit .ra-metrics b{display:block;font-size:18px;color:#562038}
 #view-admin #rqAudit .ra-metrics small{color:#65565f;font-size:12px}
 #view-admin #rqAudit .ra-card button{width:100%;min-height:44px;color:#14655a;font-weight:bold;background:#f7fbfa}
-#view-admin #rqAudit #traceTools{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:7px}
-#view-admin #rqAudit #traceQuick{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#view-admin #rqAudit #traceTools button{border:1px solid #e6d8df;background:white;color:#673149;border-radius:10px;padding:5px 3px;font-size:13px;font-weight:bold;min-height:44px;line-height:1.35}
-#view-admin #rqAudit #traceQuick [aria-pressed=true]{color:white;background:#702843;border-color:#702843}
-#view-admin #rqAudit #traceNumber{width:100%;min-width:0;border-radius:10px;border:1px solid #dccdd6;background:white;color:#392334;padding:6px 10px}
 #view-admin #rqAudit #adminAuditList{gap:7px;max-height:75vh;padding:9px;scroll-padding-top:12px}
 #view-admin #rqAudit #adminAuditList .admin-audit-item{flex:none;overflow-wrap:anywhere;border-radius:11px;box-shadow:none}
 #view-admin #rqAudit #adminAuditList .trace-entry{margin:0;font-size:13px;line-height:1.55;color:#475766}
@@ -21660,7 +21634,7 @@ route();
 #view-admin #rqAudit .trace-step{display:grid;padding:6px 10px;border-inline-start:2px solid #e4d9de;gap:1px;margin-block:4px}
 #view-admin #rqAudit .trace-here{background:#eaf7f4;color:#10554b;border-color:#177366}
 #view-admin #rqAudit .trace-step small{font-size:12px}
-@media(min-width:670px){#view-admin #rqAudit #traceQuick{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
 
 #view-admin #rqAudit #adminAuditList .ra-head{background:#f8f4f6;color:#52263b}
 #view-admin #rqAudit .ra-head time{font-size:12px;white-space:nowrap}
@@ -21684,7 +21658,22 @@ route();
 #view-admin #rqAudit .rq-controls :is(input,select){height:46px;max-width:100%;padding:6px;font-size:16px}
 #view-admin #rqAudit .rq-date{overflow:hidden}
 #view-admin #rqAudit #auditDateSearch{-webkit-appearance:none;appearance:none;text-align:center}
-#view-admin #rqAudit #adminAuditSearch::placeholder{font-size:12px}
+#view-admin #rqAudit .rq-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.14fr);align-items:stretch}
+#view-admin #rqAudit .audit-choice{position:relative;display:flex;align-items:center;justify-content:space-between;gap:4px;border:1px solid #ddcfd6;border-radius:11px;background:white;min-height:46px;min-width:0;padding:5px 10px;line-height:1.45;color:#402c3c;font-weight:700;font-size:14px;overflow-wrap:anywhere}
+#view-admin #rqAudit .audit-choice::after{content:"";width:7px;height:7px;flex:none;transform:rotate(45deg);border:solid #856679;border-width:0 2px 2px 0;margin:0 3px 3px}
+#view-admin #rqAudit .audit-choice.has-value{background:#fbf2f6;border-color:#b48298;color:#712848}
+#view-admin #rqAudit .audit-choice:focus-within{outline:2px solid #12665d;outline-offset:2px}
+#view-admin #rqAudit .audit-choice select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;z-index:1}
+#view-admin #rqAudit #adminAuditSearch{grid-column:1/-1;align-self:stretch;height:auto;min-height:46px;padding-inline:8px}
+#view-admin #rqAudit #adminAuditSearch::placeholder{font-size:13px}
+#view-admin #rqAudit .audit-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 10px 6px}
+#view-admin #rqAudit .audit-times .audit-choice{display:flex;grid-column:1/-1}
+#view-admin #rqAudit .audit-times label{min-width:0;display:grid;gap:4px}
+#view-admin #rqAudit .audit-times input{min-width:0;max-width:100%;appearance:none;-webkit-appearance:none}
+#view-admin #rqAudit #traceOrder{grid-column:1/-1;background:#f7eff3;color:#702843;border-radius:10px;font-weight:bold;min-height:44px}
+#view-admin #rqAudit #auditExtraHint:not(:empty){display:block;font-size:12px;color:#12665d}
+@media(max-width:370px){#view-admin #rqAudit .audit-choice{font-size:13px;padding-inline:6px}#view-admin #rqAudit #adminAuditSearch::placeholder{font-size:12px}}
+
 #view-admin #rqAudit :is(#rqOptions,.rq-count){grid-column:1/-1}
 #view-admin #rqAudit #rqOptions>summary{padding:10px 12px}
 #view-admin #rqAudit .rq-check{margin:0 12px 8px}
@@ -21790,7 +21779,7 @@ route();
     if(el.open && $("#rqAudit").open && isAdminUser())renderAdminAuditLog();
   });
   const choice=$("#raRoom");
-  for(const room of ROOM_OPTIONS)choice.add(new Option(room.id+" · "+room.floorName,room.id));
+  for(const room of ROOM_OPTIONS)choice.add(new Option(ar(Number(room.id))+" — "+room.place,room.id));
   choice.onchange=()=>{adminAuditLimit=AUDIT_PAGE_SIZE;renderAdminAuditLog();};
   $("#auditRoomOverview").onclick=e=>{
     const btn=e.target.closest("[data-ra-room]");
@@ -21802,11 +21791,11 @@ route();
     $("#raOverview").scrollIntoView({block:"start"});
   };
   $("#rqReset").onclick=()=>{
-    $("#traceNumber").value="";traceMode="all";traceButtons();
+    $("#auditRole").value="all";traceOldest=false;
     choice.value="";
     for(const id of ["adminAuditSearch","adminAuditFrom","adminAuditTo","adminAuditType"])$("#"+id).value="";
     $("#rqOptions").open=false;
-    $('#adminAuditToolbar [data-audit-filter="all"]').click();
+    traceRefresh();
   };
   let probeId=0;
   const probes=Array.from(document.querySelectorAll("#view-admin .rq-probe"));
