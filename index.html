@@ -9322,6 +9322,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         #periodReport .prep-state{display:inline-flex;gap:6px;align-items:center;border-radius:8px;padding:4px 10px;font-size:13px;background:#eff3f6;color:#455564}
         #periodReport .prep-state::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
         #periodReport .prep-ok{background:#e5f7ee;color:#10683f}
+        #periodReport .prep-estimate{font-size:13px;color:#536775;line-height:1.6;padding-inline:3px}
         #periodReport .prep-warn{background:#fff1dc;color:#9c4800}
         #periodReport .prep-late{background:#ffebec;color:#b02030}
         #periodReport .period-entry .period-activity summary{color:#506574;padding-block:5px}
@@ -13420,6 +13421,7 @@ function buildPeriodReport(events){
       // Only the immediately preceding period's end (or a room-release marker) is usable.
       const availableBeforePreparation = prior?.event ? prior.end || 0 : prior?.available || prior?.end || 0;
       const row = {event,session,opened,previous:prior?.end || 0,availableBeforePreparation,uncertain:!!prior && !availableBeforePreparation,
+        missingPreviousEnd:!!prior?.event && !availableBeforePreparation,
         previousReason:prior?.end ? (prior.availabilityReason || "") : !prior ? "أول فترة مسجّلة" : prior.resetReason || "لم يُسجّل انتهاء السابقة",
         room:event.roomId,route:[event.roomId],periodId:event.details?.periodId||"",
         activity:[{kind:"تجهيز الفترة",at:opened,actor:periodReportActor(event),room:event.roomId}]};
@@ -13466,16 +13468,19 @@ function buildPeriodReport(events){
     const hours = validClinicHours(storedHours) ? storedHours : samePeriod ? live.clinicHours : null;
     const storedDoctor = String(event.details?.doctor || "").trim();
     const doctor = storedDoctor && storedDoctor !== "—" ? doctorDisplayFromData({doctor:storedDoctor,doctorDisplayName:event.details?.doctorDisplayName}) : samePeriod && live.doctor && live.doctor !== "—" ? doctorDisplayFromData(live) : "—";
-    let delay = null, schedule = "غير متاح", targetText = "";
+    let delay = null, estimatedDelay = null, schedule = "غير متاح", targetText = "";
     if(validClinicHours(hours)){
       schedule = clinicHourText(hours.from)+" – "+clinicHourText(hours.to);
-      if(!row.uncertain){
-        // Compare civil minutes within the same Cairo operational day, starting at 03:00.
-        const minute = stamp=>{
-          const t=auditCairoParts(stamp);
-          return (t.hour*60+t.minute+1260)%1440;
-        };
-        const target = (hours.from+1260)%1440-30;
+      // Compare civil minutes within the same Cairo operational day, starting at 03:00.
+      const minute = stamp=>{
+        const t=auditCairoParts(stamp);
+        return (t.hour*60+t.minute+1260)%1440;
+      };
+      const target = (hours.from+1260)%1440-30;
+      // Keep the schedule-only estimate separate from measured delays and exports.
+      if(row.missingPreviousEnd && !row.transferUncertain){
+        estimatedDelay = Math.max(0,minute(row.opened)-target);
+      }else if(!row.uncertain){
         const available = row.availableBeforePreparation ? minute(row.availableBeforePreparation) : -Infinity;
         const deadline = Math.max(target,available); row.prepDifference=minute(row.opened)-deadline;
         targetText = clinicHourText((deadline+180+1440)%1440);
@@ -13489,7 +13494,7 @@ function buildPeriodReport(events){
     // Delay is a room/period indicator only: no pre-preparation assignment history is available.
     const sameLivePeriod = !row.transferUncertain && !row.resetAt && samePeriod && (!row.periodId || live.periodId===row.periodId);
     const firstReason = row.first ? "" : sameLivePeriod && !row.end && live.status==="idle" && live.prepared===true ? "لم يبدأ الكشف" : sameLivePeriod && !row.end && ["active","break"].includes(live.status) && live.maxReached===0 && live.current===0 ? "لم يُسجّل أول دور بعد" : "لا يوجد توقيت مسجّل";
-    return {nurse,preparer,prepRole:event.actorRole,prepUid:typeof event.actorUid==='string'?event.actorUid.trim():'',assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,prepDifference:row.prepDifference,targetText,firstReason,resetAt:row.resetAt,
+    return {nurse,preparer,prepRole:event.actorRole,prepUid:typeof event.actorUid==='string'?event.actorUid.trim():'',assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,prepDifference:row.prepDifference,estimatedDelay,targetText,firstReason,resetAt:row.resetAt,
       first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,end:row.end,ongoing:sameLivePeriod && (["active","break"].includes(live.status) || (live.status==="idle" && live.prepared===true)),
       key:reportSearchKey([nurse,preparer,assignedNurse,clinic,doctor,samePeriod ? live.doctor : "",...row.route,...row.activity.map(a=>a.actor)].join(" "))};
   }).sort((a,b)=>a.opened-b.opened);
@@ -13499,8 +13504,10 @@ function reportMetric(label,value,tone=""){
   return '<div><dt>'+label+'</dt><dd class="'+style+'">'+escapeHtml(value)+'</dd></div>';
 }
 function renderReportPeriod(row){
-  const tone = row.delay===null ? "" : row.delay===0 ? "prep-ok" : row.delay>30 ? "prep-late" : "prep-warn";
-  const delayText = row.delay===null ? (row.schedule==="غير متاح" ? "موعد غير مسجّل" : "غير قابل للحساب") : row.delay ? "تأخير "+ar(row.delay)+" د" : "في الموعد";
+  const estimated = row.delay===null && Number.isFinite(row.estimatedDelay);
+  const shown = estimated ? row.estimatedDelay : row.delay;
+  const tone = shown===null ? "" : shown===0 ? "prep-ok" : shown>30 ? "prep-late" : "prep-warn";
+  const delayText = shown===null ? (row.schedule==="غير متاح" ? "موعد غير مسجّل" : "غير قابل للحساب") : shown ? "تأخير "+ar(shown)+" د" : "في الموعد";
   const previousText = row.previous ? (row.previousReason ? row.previousReason+" · " : "")+reportClock(row.previous) : row.previousReason+(row.available ? " · "+reportClock(row.available) : "");
   const roomLabel = (row.route?.length ? row.route : [row.room]).map(id=>{
     const room = ROOM_OPTIONS.find(item=>item.id===String(id));
@@ -13509,7 +13516,8 @@ function renderReportPeriod(row){
   return '<article class="period-entry"><div class="clinic-line"><h4>'+escapeHtml(row.clinic)+'</h4>'+
     '<span class="room">'+escapeHtml(roomLabel)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
     '<div class="period-times"><div class="clinic-time"><span>موعد العيادة</span><strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></div>'+
-    '<div class="prep-line"><span>التجهيز الفعلي <time>'+escapeHtml(reportClock(row.opened))+'</time></span><strong class="prep-state '+tone+'">'+escapeHtml(delayText)+'</strong></div></div></div>'+
+    '<div class="prep-line"><span>التجهيز الفعلي <time>'+escapeHtml(reportClock(row.opened))+'</time></span><strong class="prep-state '+tone+'">'+escapeHtml(delayText)+(estimated?' · تقديري':'')+'</strong></div>'+
+    (estimated?'<small class="prep-estimate">انتهاء الفترة السابقة غير مسجّل. التقدير حسب الموعد فقط ولا يدخل في نسبة الالتزام.</small>':'')+'</div></div>'+
     '<details class="period-activity"><summary>تفاصيل الفترة والاستلام والنقل</summary><dl>'+
     reportMetric("انتهاء السابقة",previousText,row.previous ? "" : "muted")+
     reportMetric("أول دور مسجّل",row.first ? reportClock(row.first) : row.firstReason,row.first ? "" : "muted")+
