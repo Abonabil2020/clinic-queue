@@ -13252,6 +13252,9 @@ function renderAdminAuditLog(){
   if(!list || !count || !more) return;
 
   const open = new Set(Array.from(list.querySelectorAll(".trace-entry[open]"),node=>node.dataset.auditId));
+  const status = auditArchive ? auditArchive.status : adminAuditStatus;
+  const source=Array.from(auditArchive ? auditArchive.items : adminAuditItems.values());
+  refreshAuditOperations(source,status,$("#auditRole").value);
   syncAuditChoices();
   const tokens=auditText($("#adminAuditSearch").value).trim().split(/\s+/).filter(Boolean);
   const operation=$("#adminAuditType").value;
@@ -13262,8 +13265,6 @@ function renderAdminAuditLog(){
     from:$("#adminAuditFrom").value,
     to:$("#adminAuditTo").value
   };
-  const status = auditArchive ? auditArchive.status : adminAuditStatus;
-  const source=Array.from(auditArchive ? auditArchive.items : adminAuditItems.values());
   const wanted=$("#raRoom").value;
   const history=roomAuditHistory(source);
   const numbers=tokens.filter(word=>/^\d+$/.test(word));
@@ -14357,14 +14358,47 @@ function renderAdminDashboard(){
   });
 }
 
-$("#auditRole").addEventListener("change",traceRefresh);
-const auditTypeMenu=$("#adminAuditType");
-for(const [value,label] of [["0","تغيير الدور"],["back","رجوع"],["miss","كل عمليات الفائت"],["1","لم يحضر أو إلغاء"],["2","استدعاء الفائت ومتابعته"],["3","الاستكمال"],["shift","تجهيز ونقل واستلام"],["clinic_prepared","تجهيز العيادة"],["clinic_transfer","نقل العيادة"],["4","استلام التحكم"]]){
-  auditTypeMenu.add(new Option(label,value));
-}
-AUDIT_ACTION_GROUPS.forEach(([label],index)=>{
-  if(index>=5&&index<AUDIT_ACTION_GROUPS.length-1)auditTypeMenu.add(new Option(label,String(index)));
+$("#auditRole").addEventListener("change",()=>{
+  $("#adminAuditType").value="";
+  traceRefresh();
 });
+
+// Use the full selected operational day, independent of pagination and other search filters.
+function refreshAuditOperations(source,status,role){
+  const menu=$("#adminAuditType");
+  const seen=new Set();
+  if(status==="ready"){
+    for(const item of source){
+      if(role!=="all"&&item.actorRole!==role)continue;
+      const action=item.action;
+      if(action==="clinic_status"&&item.details?.initialPreparedActivation===true)continue;
+      if(action==="clinic_prepared"||action==="clinic_transfer"){
+        seen.add(action);
+        continue;
+      }
+      const group=auditActionGroup(action);
+      if(group>=0)seen.add(String(group));
+      if(action==="queue_number"&&!seen.has("back")&&traceKind(item)[0]==="back")seen.add("back");
+    }
+  }
+  if(seen.has("1")&&seen.has("2"))seen.add("miss");
+  const shifts=[["clinic_prepared","تجهيز"],["clinic_transfer","نقل"],["4","استلام"]].filter(([key])=>seen.has(key));
+  if(shifts.length>1)seen.add("shift");
+  const options=[
+    ["0","تغيير الدور"],["back","رجوع"],["miss","كل عمليات الفائت"],
+    ["1","لم يحضر أو إلغاء"],["2","استدعاء الفائت ومتابعته"],["3","الاستكمال"],
+    ["shift",shifts.map(([,label])=>label).join(" و")],["clinic_prepared","تجهيز العيادة"],
+    ["clinic_transfer","نقل العيادة"],["4","استلام التحكم"],
+    ...AUDIT_ACTION_GROUPS.map(([label],index)=>[String(index),label]).slice(5,-1)
+  ].filter(([key])=>seen.has(key));
+  const signature=JSON.stringify(options);
+  if(menu.dataset.available===signature)return;
+  const previous=menu.value;
+  menu.replaceChildren(new Option("كل العمليات",""),...options.map(([key,label])=>new Option(label,key)));
+  menu.value=seen.has(previous)?previous:"";
+  menu.disabled=!options.length;
+  menu.dataset.available=signature;
+}
 ["adminAuditSearch","adminAuditType","adminAuditFrom","adminAuditTo"].forEach(id=>{
   $("#"+id).addEventListener("input",()=>{
     adminAuditLimit = AUDIT_PAGE_SIZE;
