@@ -22081,6 +22081,156 @@ route();
       ["أطباء التخصصات",[["التخصص","الطبيب","الكشوفات","نسبة الطبيب داخل التخصص"],...rows.flatMap(g=>g.ranking.map(([doc,n])=>[g.name,doc,n,pct(rate(n,g.total))]))]]
     ]};
   }
+  // Read only the selected range already loaded for the performance report.
+  function nursingNotes(events,term){
+    const limits={repeat:3,back:5,recall:10,cancel:10};
+    const labels={repeat:"تغيير متكرر",back:"رجوع سريع",recall:"استدعاء سريع",cancel:"إلغاء سريع"};
+    const panel=piece("section","np-panel"),menu=fold("ملاحظات التشغيل");
+    panel.id="nursingNotes";panel.append(menu);results.append(panel);
+    const body=menu.lastChild;
+    function collect(){
+      const people=new Map(),rooms=new Map();
+      let day="",boundary=0,unknown=0;
+      const data=events.slice().sort((a,b)=>a.createdAt-b.createdAt||a.id.localeCompare(b.id));
+      for(const e of data){
+        const {action,createdAt:at,roomId:room,details:d}=e;
+        if(!Number.isFinite(at)||!at)continue;
+        if(at>=boundary){
+          day=operationDate(at);boundary=auditDayBoundary(at,1);rooms.clear();
+        }
+        if(action==="clinic_status"&&d?.initialPreparedActivation===true)continue;
+        const key=auditPeriodKey(e);
+        if(action==="clinic_transfer")for(const id of roomAuditIds(e))rooms.delete(id);
+        const uid=e.actorRole==="nurse"&&typeof e.actorUid==="string"?e.actorUid.trim():"";
+        let state=rooms.get(room);
+        if(!state||action==="clinic_prepared"||action==="clinic_reset"||
+          (key&&state.key&&key!==state.key)||(!key&&e.clinicName&&state.clinic&&state.clinic!==e.clinicName)){
+          state={missed:new Map()};if(room)rooms.set(room,state);
+        }
+        if(key)state.key=key;
+        if(e.clinicName)state.clinic=e.clinicName;
+        if(d?.doctor&&d.doctor!=="—")state.doctor=doctorDisplayFromData(d);
+        if(!uid||uid!==state.uid||action==="nurse_control_enter"||action==="clinic_finished"){
+          state.missed.clear();state.last=null;
+        }
+        state.uid=uid;
+        if(["clinic_finished","clinic_reset","clinic_transfer"].includes(action))rooms.delete(room);
+        if(e.actorRole!=="nurse")continue;
+        if(term&&!reportSearchKey(state.doctor||"").includes(term)){
+          state.missed.clear();state.last=null;continue;
+        }
+        if(!uid)unknown++;
+        const id=uid||"";
+        if(!people.has(id))people.set(id,{name:"غير منسوب لحساب",rows:[],missed:0,counts:{repeat:0,back:0,recall:0,cancel:0},notes:0});
+        const g=people.get(id);
+        if(uid)g.name=e.actorName&&e.actorName!=="—"?e.actorName:"اسم غير مسجّل";
+        const row={at,day,room,doctor:state.doctor,clinic:state.clinic,
+          text:e.summary||AUDIT_ACTION_GROUPS[auditActionGroup(action)]?.[0]||"عملية مسجّلة"};
+        g.rows.push(row);
+        if(action==="mark_missed")g.missed++;
+        if(!uid||!room)continue;
+        const nums=(auditText(e.summary).match(/\d+/g)||[]).map(Number);
+        function flag(kind,prev){
+          if(!prev||at<=prev.at||at-prev.at>limits[kind]*1000)return;
+          row.kind=kind;row.before=prev;g.counts[kind]++;g.notes++;
+        }
+        const prev=state.last;
+        state.last=null;
+        if(action==="queue_number"&&nums.length===2&&nums[0]!==nums[1]){
+          const [a,b]=nums;
+          if(prev&&prev.to===a){
+            if(b<a&&prev.from===b)flag("back",prev);
+            else if(Math.sign(b-a)===Math.sign(prev.to-prev.from))flag("repeat",prev);
+          }
+          state.last={from:a,to:b,at,text:row.text};
+        }else if(nums[0]>0){
+          const n=nums[0],mark=state.missed.get(n);
+          if(action==="mark_missed")state.missed.set(n,{at,text:row.text});
+          else if(action==="recall_missed"&&mark&&!mark.call){
+            flag("recall",mark);mark.call={at,text:row.text};
+          }else if(action==="cancel_missed"){
+            flag("cancel",mark?.call||mark);
+            if(row.kind&&mark?.call)row.origin=mark;
+            state.missed.delete(n);
+          }else if(action==="recall_missed_again"||action.startsWith("recall_done"))state.missed.delete(n);
+        }
+      }
+      return {groups:[...people.values()].sort((a,b)=>b.notes-a.notes||b.rows.length-a.rows.length),unknown};
+    }
+    function counters(groups){
+      return facts(Object.entries(labels).map(([key,label])=>{
+        const n=sum(groups.map(g=>g.counts[key]));
+        return [label,number(n),n?"np-warn":"np-neutral"];
+      }),true);
+    }
+    function timeline(g,content){
+      content.append(counters([g]));
+      const select=element("select"),filter=piece("div","np-filter"),log=element("div");
+      select.setAttribute("aria-label","عرض عمليات "+g.name);select.style.gridColumn="1/-1";
+      select.add(new Option("الملاحظات فقط","notes"));
+      select.add(new Option("كل العمليات","all"));
+      for(const [key,label] of Object.entries(labels))if(g.counts[key])select.add(new Option(label,key));
+      select.value=g.notes?"notes":"all";
+      filter.append(select);content.append(filter,log);
+      function refresh(){
+        const rows=g.rows.filter(r=>select.value==="all"||(select.value==="notes"?r.kind:r.kind===select.value));
+        log.replaceChildren();
+        if(!rows.length)log.append(element("small","لم تُرصد ملاحظات ضمن الحدود المحددة."));
+        let cursor=0,date="";
+        const more=element("button","عرض المزيد");more.type="button";
+        function next(){
+          more.remove();
+          for(const r of rows.slice(cursor,cursor+20)){
+            if(r.day!==date){date=r.day;log.append(piece("div","np-day",prettyDay(date)));}
+            const box=piece("div","np-record");
+            if(r.kind){
+              const seconds=(r.at-r.before.at)/1000;
+              box.append(pair(labels[r.kind],piece("span","np-pill np-warn",seconds<1?"أقل من ثانية":number(seconds)+" ث")));
+            }
+            box.append(element("small",[r.room?"حجرة "+digits(r.room):"",r.clinic,r.doctor].filter(Boolean).join(" · ")));
+            for(const step of [r.origin,r.before,r].filter(Boolean)){
+              box.append(pair(step.text,auditDisplayTime.format(step.at)));
+            }
+            log.append(box);cursor++;
+          }
+          if(cursor<rows.length)log.append(more);
+        }
+        more.onclick=next;next();
+      }
+      select.onchange=refresh;refresh();
+    }
+    menu.addEventListener("toggle",()=>{
+      if(!menu.open||body.childElementCount)return;
+      const {groups,unknown}=collect();
+      body.append(element("h3","إجمالي الفريق"+(term?" · حسب بحث الطبيب":"")),element("small",prettyDay(from.value)+(from.value===to.value?"":" — "+prettyDay(to.value))));
+      if(!groups.length){body.append(element("p","لا توجد عمليات تمريض مسجّلة لهذا الاختيار."));return;}
+      body.append(facts([["عمليات مسجّلة",number(sum(groups.map(g=>g.rows.length)))],["تسجيل فائت",number(sum(groups.map(g=>g.missed)))],["للمراجعة",number(sum(groups.map(g=>g.notes)))]]),counters(groups));
+      body.append(element("small","مؤشرات للمراجعة فقط، لا تؤثر على تقييم التجهيز. الفائت هو عدد مرات التسجيل حتى لو أُلغي لاحقًا."));
+      if(unknown)body.append(element("small",number(unknown)+" عملية بلا معرّف حساب، تدخل في الإجمالي فقط دون ربطها بملاحظات."));
+      const guide=fold("كيف تُحسب الملاحظات؟");
+      guide.lastChild.append(element("p","نعدّ العمليات المحفوظة باسم التمريض، ولا يمكن قياس اللمسات غير المسجّلة. نراجع تتابع الحساب نفسه في الحجرة ويوم التشغيل نفسيهما حتى انتقال التحكم أو بدء فترة جديدة."),
+        element("p","تغييران متتاليان في الاتجاه نفسه خلال "+number(limits.repeat)+" ثوانٍ، أو الرجوع للرقم السابق خلال "+number(limits.back)+" ثوانٍ. كل تغيير لاحق يُحسب مرة واحدة."),
+        element("p","استدعاء نفس الرقم خلال "+number(limits.recall)+" ثوانٍ من تسجيل الفائت، أو إلغاء تسجيله خلال "+number(limits.cancel)+" ثوانٍ من التسجيل أو الاستدعاء. التوقيت حسب السجل وقد يتأثر بالاتصال. لا يشترط مرور عدد معين من الأدوار."));
+      body.append(guide);
+      const search=element("input"),filter=piece("div","np-filter"),list=piece("div","np-list");
+      search.type="search";search.placeholder="بحث باسم التمريض";search.setAttribute("aria-label","بحث في ملاحظات التمريض");
+      filter.append(search);body.append(filter,list);
+      function refresh(){
+        list.replaceChildren();
+        const q=reportSearchKey(search.value).trim();
+        for(const g of groups){
+          if(q&&!reportSearchKey(g.name).includes(q))continue;
+          const item=piece("details","np-person"),summary=element("summary");
+          summary.append(pair(g.name,piece("span","np-pill "+(g.notes?"np-warn":"np-neutral"),"للمراجعة "+number(g.notes))),
+            element("small","العمليات "+number(g.rows.length)+" · تسجيل فائت "+number(g.missed)));
+          item.append(summary);expandCard(item,d=>timeline(g,d),"التسلسل");list.append(item);
+        }
+        if(!list.childElementCount)list.append(element("small","لا توجد أسماء مطابقة."));
+      }
+      search.oninput=refresh;refresh();
+    });
+  }
+
   function nursePrepDashboard(current,prior,goal,includeComparison){
     const groups=nurseGroups(current.preparations),old=new Map(nurseGroups(prior.preparations).map(g=>[g.id,g]));
     const section=element("section");section.className="np-panel";
@@ -22212,6 +22362,7 @@ route();
     card("تأخير بدء الكشف",number(mean(doctorLate))+" د","الوسيط "+number(quantile(doctorLate,.5))+" · P90 "+number(quantile(doctorLate,.9))+" · "+doctorLate.length+" فترة متأخرة");
     card("كشوفات المجمع · جميع الأطباء",number(current.total),"متوسط اليوم المرصود "+number(current.dailyAverage)+" · "+data.daily.length+" يوم"+(includeComparison?" · التغيّر "+percent(percentageChange(current.total,prior.total)):""));
     card("الكشوفات لكل فترة مكتملة",number(current.caseAverage),current.completed.length+" فترة · متوسط مدة الفترة "+number(current.duration)+" د"+(includeComparison?" · التغيّر "+percent(percentageChange(current.caseAverage,prior.caseAverage)):""));
+    nursingNotes(data.events,term);
     const staffGroups=nursePrepDashboard(current,prior,goal,includeComparison);
     const doctors=new Map();
     for(const row of current.periods){
