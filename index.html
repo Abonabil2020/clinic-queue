@@ -13526,11 +13526,15 @@ function clinicReportMetadataEvents(events){
     const current=live&&(!revision||Number(live.updatedAt)>=revision.createdAt)?live:null;
     const data=current|| (known?revision.details:null);
     const clinic=current?(current.clinicName||current.specialty):known?revision.clinicName:event.clinicName;
-    const changed=data&&(clinic!==event.clinicName||data.doctor!==event.details?.doctor||data.doctorDisplayName!==event.details?.doctorDisplayName||JSON.stringify(data.clinicHours)!==JSON.stringify(event.details?.clinicHours));
+    const routingFields=["physicianKey","waitForPeriodId","previousPhysicianEnd"];
+    const routingChanged=Boolean(data&&(data.physicianKey||event.details?.physicianKey)&&routingFields.some(k=>(data[k]??null)!==(event.details?.[k]??null)));
+    const changed=data&&(clinic!==event.clinicName||data.doctor!==event.details?.doctor||data.doctorDisplayName!==event.details?.doctorDisplayName||JSON.stringify(data.clinicHours)!==JSON.stringify(event.details?.clinicHours)||routingChanged);
     // A legacy edit lacking final metadata must not borrow a later period's values.
     const metadataIncomplete=Boolean(revision&&!known&&!current);
     if(!changed&&!metadataIncomplete)return event;
-    return {...event,clinicName:clinic,metadataIncomplete,details:changed?{...event.details,doctor:data.doctor,doctorDisplayName:data.doctorDisplayName||data.doctor,clinicHours:{from:data.clinicHours.from,to:data.clinicHours.to}}:event.details};
+    const detail=changed?{...event.details,doctor:data.doctor,doctorDisplayName:data.doctorDisplayName||data.doctor,clinicHours:{from:data.clinicHours.from,to:data.clinicHours.to}}:event.details;
+    if(routingChanged){for(const k of routingFields){if(data[k]!=null)detail[k]=data[k];else delete detail[k];}}
+    return {...event,clinicName:clinic,metadataIncomplete,details:detail};
   });
 }
 function buildPeriodReport(events){
@@ -16972,6 +16976,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     if(e.message==="day-boundary")msg.textContent="تغير اليوم التشغيلي أو اقترب موعد التصفير. أعد فتح الحجرة ومراجعة البيانات.";
     if(e.message==="legacy-or-inactive-period")msg.textContent="بيانات الفترة قديمة أو غير متوافقة. راجع الأدمن قبل بدء فترة جديدة أو التصفير؛ لم يتم الحفظ.";
     if(e.message==="doctor-specialty-occupied")msg.textContent="الطبيب مسجل بالفعل بنفس التخصص في حجرة أخرى تعمل أو تنتظر بدء الكشف. لم يتم الحفظ. استخدم نقل العيادة أو أنهِ الفترة الأخرى عند انتهاء العمل فعليًا.";
+    if(e.message==="routing-edit-review-required")msg.textContent="لا يمكن تغيير هوية طبيب مرتبط بفترة سابقة أو لاحقة أو فترة منتهية؛ راجعي المسؤول. تعديل الموعد أو بيانات نفس الطبيب متاح.";
     if(e.message==="routing-client-update-required")msg.textContent="حدّث الصفحة أولًا لتفعيل النسخة الجديدة من نظام الأدوار. لم يتم تجهيز الفترة أو تغيير بيانات الحجرة.";
     if(e.message==="doctor-still-working")msg.textContent="الطبيب يعمل في حجرة أخرى. راجعي الفترة السابقة.";
     if(e.message==="physician-identity-unverified")msg.textContent="يجب مراجعة هوية الطبيب في قائمة الأطباء قبل تجهيز فترة متتابعة.";
