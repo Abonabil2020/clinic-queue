@@ -9237,7 +9237,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <details class="rq-full rq-extra"><summary>المقارنة وهدف التجهيز</summary>
 <label><input type="checkbox" id="performanceCompare"> مقارنة بالفترة السابقة بنفس المدة</label>
 <label>هدف التجهيز ٪ <input id="performanceTarget" type="number" min="0" max="100" step="0.1" placeholder="مثال ٩٠"></label></details>
-<div class="performance-actions"><button>عرض المؤشرات</button><button type="button" id="performanceExcusesOnly">الأعذار فقط</button><button type="button" id="performanceExport" disabled>تصدير Excel</button></div>
+<div class="performance-actions"><button>عرض المؤشرات</button><button type="button" id="performanceExport" disabled>تصدير Excel</button></div>
 </form>
 <p id="performanceStatus" role="status"></p><div class="rq-check"><button type="button" class="rq-probe">فحص السجل المتاح</button><span role="status"></span></div>
 <details class="rq-extra"><summary>كيف تُحسب المؤشرات؟</summary><p>يبدأ يوم التشغيل ٣ فجرًا بتوقيت القاهرة. تبدأ الفترة بأول نداء عادي أو دخول طارئ غير ملغى وتنتهي بالإنهاء المسجل وتشمل الاستراحات. إجمالي المجمع يشمل كل الأطباء. الحد ١٥ ألف عملية لكل فترة. الأيام غير المسجلة لا تدخل في المتوسط.</p></details>
@@ -21580,8 +21580,13 @@ route();
 #view-admin:not([data-admin-page="performance"]) #performanceReport{display:none!important}
 #view-admin[data-admin-page="performance"] .admin-shell>:not(.admin-head):not(#performanceReport){display:none!important}
 #view-admin[data-admin-page="performance"] #performanceReport{margin-top:12px}
-#view-admin #performanceForm #performanceExcusesOnly{background:#e9f0ff;color:#28539a;font-weight:700}
-#view-admin #performanceForm .performance-actions{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#view-admin #performanceResults .perf-nursing-action{grid-column:1/-1;display:flex;justify-content:flex-start;min-width:0}
+#view-admin #performanceResults #performanceExcusesOnly{border:1px solid #d0def5;border-radius:10px;background:#e9f0ff;color:#28539a;font-size:14px;font-weight:700;padding:9px 18px;min-height:44px;cursor:pointer}
+#view-admin #performanceResults #performanceExcusesOnly:disabled{opacity:.55;cursor:default}
+#view-admin #performanceResults .perf-box-nav.perf-nursing-shortcut{grid-template-columns:minmax(0,1fr)}
+#view-admin #performanceResults .perf-nursing-shortcut .perf-box-tab{min-height:46px;justify-content:center;font-size:15px;font-weight:800}
+@media(max-width:480px){#view-admin #performanceResults .perf-nursing-action{display:grid;grid-template-columns:minmax(0,1fr)}#view-admin #performanceResults #performanceExcusesOnly{width:100%}}
+#view-admin #performanceForm .performance-actions{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 #view-admin #performanceForm .performance-actions button{min-width:0;overflow-wrap:anywhere}
 
 #view-admin[data-admin-page="performance"] .admin-head h1{overflow-wrap:anywhere}
@@ -21889,7 +21894,9 @@ route();
     location.hash=location.hash==="#/performance"?"#/admin":"#/performance";
     window.scrollTo(0,0);
   });
-  const results=$("#performanceResults"), exportButton=$("#performanceExport"), excusesOnly=$("#performanceExcusesOnly");
+  const results=$("#performanceResults"), exportButton=$("#performanceExport");
+  const excusesOnly=document.createElement("button");
+  excusesOnly.id="performanceExcusesOnly";excusesOnly.type="button";excusesOnly.textContent="الأعذار فقط";
   const from=$("#performanceFrom"), to=$("#performanceTo"), doctor=$("#performanceDoctor"), target=$("#performanceTarget");
   const dayMs=86400000, readCap=15000;
   function dateOf(at){
@@ -22566,6 +22573,23 @@ route();
     info.append(element("summary","ⓘ طريقة احتساب الالتزام"),note);if(!current.exceptions?.available)body.append(piece("p","np-exception-unavailable","لم تتوفر قراءة الأعذار المعتمدة. النتائج المعروضة دون الاستثناءات، والاعتماد متوقف حتى تتاح الخدمة."));body.append(metrics,renderExcuseStats(excuseStats),info,controls,list);section.append(head,body);results.append(section);refresh();return groups;
   }
 
+  // The same read-only shortcut lives exclusively inside the nursing section.
+  function nursingActions(){
+    const actions=piece("div","perf-nursing-action");actions.append(excusesOnly);return actions;
+  }
+  function nursingOnlyPane(content=null,open=false){
+    const nav=piece("div","perf-box-nav perf-nursing-shortcut"),tab=piece("button","perf-box-tab","التمريض");
+    const pane=piece("section","perf-box-pane");
+    nav.setAttribute("role","group");nav.setAttribute("aria-label","أقسام مؤشرات الأداء");
+    pane.id="performance-box-pane-0";tab.type="button";tab.setAttribute("aria-controls",pane.id);
+    pane.append(element("h2","مؤشرات التمريض"),nursingActions());
+    if(content)pane.append(content);
+    function select(active){
+      pane.hidden=!active;tab.setAttribute("aria-expanded",String(active));tab.setAttribute("aria-pressed",String(active));
+    }
+    tab.addEventListener("click",()=>select(pane.hidden));
+    nav.append(tab);results.replaceChildren(nav,pane);select(open);
+  }
   // Keep navigation local to the current report.
   function organizePerformanceBoxes(specialties){
     const children=Array.from(results.children);
@@ -22579,7 +22603,7 @@ route();
     for(const [index,def] of definitions.entries()){
       const cards=children.filter(node=>node.tagName==="ARTICLE"&&def.cards.includes(node.querySelector("h3")?.textContent));
       const tables=children.filter(node=>node.tagName==="DETAILS"&&def.tables.some(label=>node.querySelector("summary")?.textContent.startsWith(label+" · ")));
-      if(cards.length!==2||tables.length!==1)return;
+      if(cards.length!==2||tables.length!==1){children.find(node=>node.classList.contains("np-panel"))?.prepend(nursingActions());return;}
       const pane=element("section");pane.className="perf-box-pane";pane.id="performance-box-pane-"+index;
       pane.append(element("h2",def.heading));pane.hidden=index!==0;
       const tab=element("button");tab.type="button";tab.className="perf-box-tab";tab.setAttribute("aria-controls",pane.id);
@@ -22607,6 +22631,7 @@ route();
       });
     }
     tabs.forEach((tab,i)=>tab.addEventListener("click",()=>select(panes[i].pane.hidden?i:-1)));
+    panes[0].pane.append(nursingActions());
     for(const {pane,nodes} of panes)pane.append(...nodes);
     results.replaceChildren(navigation,...panes.map(item=>item.pane));select(0);
   }
@@ -22693,6 +22718,7 @@ route();
       from.value=to.value.slice(0,8)+"01";
       markDates();
     }
+    if(panel.open && isAdminUser() && location.hash==="#/performance" && !results.children.length)nursingOnlyPane();
   }
   panel.addEventListener("leave-performance",resetPerformanceReport);
   panel.addEventListener("enter-performance",initializePerformanceDates);
@@ -22710,7 +22736,9 @@ route();
     generation++;
     result=null;
     exportButton.disabled=true;
-    results.replaceChildren();
+    const nursingOpen=!!results.querySelector("#performance-box-pane-0:not([hidden])");
+    if(panel.open && isAdminUser() && location.hash==="#/performance")nursingOnlyPane(null,nursingOpen);
+    else results.replaceChildren();
     status.textContent="اضغط عرض المؤشرات لتحديث النتائج.";
   });
   form.addEventListener("submit",async event=>{
@@ -22723,7 +22751,7 @@ route();
     const uid=auth.currentUser?.uid;
     const active=()=>request===generation && location.hash==="#/performance" && isAdminUser() && uid===auth.currentUser?.uid;
     const first=Date.parse(from.value+"T12:00:00Z"), last=Date.parse(to.value+"T12:00:00Z");
-    result=null; exportButton.disabled=true; results.replaceChildren();
+    result=null; exportButton.disabled=true; nursingOnlyPane(null,!!results.querySelector("#performance-box-pane-0:not([hidden])"));
     if(!Number.isFinite(first) || !Number.isFinite(last) || first>last || to.value>doctorPeriodToday() || last-first>=366*dayMs){
       status.textContent="اختر مدة صحيحة حتى ٣٦٦ يومًا، دون تواريخ مستقبلية."; return;
     }
@@ -22737,7 +22765,7 @@ route();
         status.textContent="تجاوز سجل التشغيل ١٥ ألف عملية. جارٍ قراءة الأعذار المسجلة فقط…";
         const ledger=await readExceptions(auditDayBoundary(first),auditDayBoundary(last,1));
         if(!active())return;
-        const stats=excuseReasonStats(ledger);results.replaceChildren(renderExcuseStats(stats));
+        const stats=excuseReasonStats(ledger);nursingOnlyPane(renderExcuseStats(stats),true);
         if(stats.available){result={uid,sheets:[excuseStatsSheet(stats)]};exportButton.disabled=false;}
         status.textContent="تجاوز سجل التشغيل ١٥ ألف عملية؛ ملخص الأعذار فقط. اختر مدة أقصر لبقية المؤشرات.";
         return;
@@ -22755,7 +22783,7 @@ route();
       }
       if(!active()) return;
       if(!current.events.length){
-        const stats=excuseReasonStats(current.exceptions);results.replaceChildren(renderExcuseStats(stats));
+        const stats=excuseReasonStats(current.exceptions);nursingOnlyPane(renderExcuseStats(stats),true);
         if(stats.available){result={uid,sheets:[excuseStatsSheet(stats)]};exportButton.disabled=false;}
         status.textContent="لا توجد عمليات تشغيل مرصودة في الفترة؛ ملخص الأعذار المسجلة فقط. افحص السجل المتاح.";return;
       }
@@ -22793,7 +22821,7 @@ route();
           draw();
           status.textContent=decision==="exclude"?"تم اعتماد الاستثناء وتحديث تقرير الالتزام.":"تم إلغاء الاستثناء وإعادة احتساب الالتزام.";
         }catch(error){
-          if(active()){result=null;exportButton.disabled=true;results.replaceChildren();status.textContent="لم يتأكد حفظ القرار أو تغيرت المراجعات. أعد عرض المؤشرات للتحقق من الحالة المسجلة قبل المحاولة مجددًا.";}
+          if(active()){result=null;exportButton.disabled=true;nursingOnlyPane(null,true);status.textContent="لم يتأكد حفظ القرار أو تغيرت المراجعات. أعد عرض المؤشرات للتحقق من الحالة المسجلة قبل المحاولة مجددًا.";}
         }finally{clearTimeout(waiting);exceptionWriteBusy=false;}
       }
       draw();
@@ -22812,7 +22840,7 @@ route();
     const request=++generation,uid=auth.currentUser?.uid;
     const active=()=>request===generation&&location.hash==="#/performance"&&isAdminUser()&&uid===auth.currentUser?.uid;
     const first=Date.parse(from.value+"T12:00:00Z"),last=Date.parse(to.value+"T12:00:00Z");
-    result=null;exportButton.disabled=true;results.replaceChildren();
+    result=null;exportButton.disabled=true;nursingOnlyPane(null,true);
     if(!Number.isFinite(first)||!Number.isFinite(last)||first>last||to.value>doctorPeriodToday()||last-first>=366*dayMs){
       status.textContent="اختر مدة صحيحة حتى ٣٦٦ يومًا، دون تواريخ مستقبلية.";return;
     }
@@ -22820,7 +22848,7 @@ route();
     try{
       const ledger=await readExceptions(auditDayBoundary(first),auditDayBoundary(last,1));
       if(!active())return;
-      const stats=excuseReasonStats(ledger);results.replaceChildren(renderExcuseStats(stats));
+      const stats=excuseReasonStats(ledger);nursingOnlyPane(renderExcuseStats(stats),true);
       if(stats.available){result={uid,sheets:[excuseStatsSheet(stats)]};exportButton.disabled=false;}
       status.textContent=stats.available?"ملخص الأعذار لجميع التمريض خلال الفترة المختارة.":"تعذّرت قراءة الأعذار؛ تحقق من الاتصال والصلاحيات.";
     }finally{button.disabled=false;excusesOnly.disabled=false;}
