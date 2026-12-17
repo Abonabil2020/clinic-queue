@@ -21690,6 +21690,30 @@ route();
 #view-admin #performanceResults .np-exception-form button[type=submit]{background:#14655a;color:white;font-weight:700}
 #view-admin #performanceResults .np-exception-unavailable{background:#fff3df;color:#874409;padding:9px;border-radius:9px}
 #view-admin #performanceResults .np-reasons{grid-column:1/-1;display:grid;gap:10px;padding:13px;border:1px solid #e4d9de;border-radius:12px;background:#faf8fa;min-width:0}
+#view-admin #performanceResults .np-subtabs-root{grid-column:1/-1;display:grid;gap:10px;min-width:0}
+#view-admin #performanceResults .np-subtabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:#f0e8ed;border:1px solid #e6d9e1;border-radius:12px}
+#view-admin #performanceResults .np-subtabs button{min-height:44px;border:1px solid transparent;border-radius:9px;color:#692744;background:transparent;font-weight:800;font-size:15px;padding:8px;cursor:pointer}
+#view-admin #performanceResults .np-subtabs #performanceExcusesOnly{color:#28539a;background:transparent;border-color:transparent;width:100%;min-height:44px}
+#view-admin #performanceResults .np-subtabs button[aria-pressed=true],#view-admin #performanceResults .np-subtabs #performanceExcusesOnly[aria-pressed=true]{background:#fff;border-color:#d8cad4;box-shadow:0 1px 3px #4c233914}
+#view-admin #performanceResults .np-subtabs button:focus-visible{outline:2px solid #692744;outline-offset:1px}
+#view-admin #performanceResults .np-subview{min-width:0}
+#view-admin #performanceResults .np-subview[hidden]{display:none!important}
+#view-admin #performanceResults .np-subhint{padding:10px;color:#655665;font-size:14px;background:#f8f4f6;border-radius:8px}
+#view-admin #performanceResults .np-commit-summary{display:grid;gap:8px;padding:12px;background:#faf8fa;border:1px solid #e7dce3;border-radius:11px}
+#view-admin #performanceResults .np-commit-hero{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#view-admin #performanceResults .np-commit-hero .np-commit-rate{color:#126254;font-size:30px;margin:0;line-height:1.35}
+#view-admin #performanceResults .np-commit-before{display:grid;gap:1px;text-align:end}
+#view-admin #performanceResults .np-commit-before b{color:#645363;font-size:17px}
+#view-admin #performanceResults .np-commit-gain{color:#14655a;font-weight:700}
+#view-admin #performanceResults .np-commit-track{height:7px;background:#eee5ea;border-radius:9px;overflow:hidden}
+#view-admin #performanceResults .np-commit-track span{display:block;height:100%;background:#25866b}
+#view-admin #performanceResults .np-commit-facts{grid-template-columns:repeat(4,minmax(0,1fr));margin:0}
+#view-admin #performanceResults .np-commit-facts .np-fact{padding:7px 3px;line-height:1.4}
+#view-admin #performanceResults .np-commit-facts .np-excused{background:#e9f0ff;color:#28539a}
+#view-admin #performanceResults .np-commit-meta,#view-admin #performanceResults .np-commit-explain{color:#615864;font-size:12px}
+#view-admin #performanceResults .np-general-prep{grid-column:1/-1}
+@container (max-width:360px){#view-admin #performanceResults .np-commit-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 #view-admin #performanceResults .np-reasons h3{font-size:16px;color:#692744;margin:0}
 #view-admin #performanceResults .np-reasons .np-reason-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #view-admin #performanceResults .np-reasons .np-reason-totals>div{background:white;border:1px solid #ece3e8;border-radius:8px;padding:8px;display:grid;gap:2px}
@@ -21896,7 +21920,8 @@ route();
   });
   const results=$("#performanceResults"), exportButton=$("#performanceExport");
   const excusesOnly=document.createElement("button");
-  excusesOnly.id="performanceExcusesOnly";excusesOnly.type="button";excusesOnly.textContent="الأعذار فقط";
+  excusesOnly.id="performanceExcusesOnly";excusesOnly.type="button";excusesOnly.textContent="الأعذار";
+  let nursingTabState=null;
   const from=$("#performanceFrom"), to=$("#performanceTo"), doctor=$("#performanceDoctor"), target=$("#performanceTarget");
   const dayMs=86400000, readCap=15000;
   function dateOf(at){
@@ -22462,7 +22487,7 @@ route();
   }
   function renderExcuseStats(stats){
     const box=piece("section","np-reasons");
-    box.append(element("h3","أعذار التمريض حسب السبب"),element("small","جميع التمريض والأطباء · من "+from.value+" إلى "+to.value+" · حسب يوم التجهيز. كل فترة معتمدة بعذر تُحسب مرة واحدة، بصرف النظر عن فلتر الطبيب."));
+    box.append(element("h3","أعذار التمريض حسب السبب"),element("small","كل التمريض · "+from.value+" — "+to.value+" · حسب يوم التجهيز، دون فلتر الطبيب."));
     if(!stats.available){box.append(element("p","تعذّر قراءة الأعذار المسجلة؛ لا يمكن إظهار إحصائية مؤكدة."));return box;}
     const tiles=piece("div","np-reason-totals");
     for(const [title,value] of [["فترات بعذر",stats.total],["أفراد التمريض",stats.nurses],["أيام بعذر لكل فرد",stats.days]]){const tile=element("div");tile.append(element("small",title),element("strong",number(value)));tiles.append(tile);}
@@ -22470,7 +22495,7 @@ route();
     if(!stats.total){box.append(element("p","لا توجد أعذار معتمدة مسجلة في الفترة المختارة."));return box;}
     const highest=stats.rows[0].count,leaders=stats.rows.filter(row=>row.count===highest);
     box.append(piece("div","np-reason-top","الأكثر تكرارًا"+(leaders.length>1?" (تعادل)":"")+": "+leaders.map(row=>row.label).join("، ")+" · "+number(highest)+" فترة"+(leaders.length>1?" لكل سبب":"")));
-    for(const row of stats.rows){
+    for(const row of stats.rows.filter(row=>row.count>0)){
       const item=piece("div","np-reason-row"),label=piece("div","np-reason-label"),track=piece("div","np-reason-track"),fill=element("span");
       label.append(element("span",row.label),element("span",number(row.count)+" · "+percent(row.share)));
       fill.style.width=row.share+"%";track.append(fill);track.setAttribute("aria-hidden","true");
@@ -22486,17 +22511,28 @@ route();
       ["الفترة من",from.value,"إلى",to.value],["يشمل كل الأطباء والتمريض حسب يوم التجهيز؛ بعد إلغاء العذر لا يدخل في الإحصائية."]
     ]];
   }
-  function nursePrepDashboard(current,prior,goal,includeComparison,saveException,excuseStats=excuseReasonStats(current.exceptions)){
+  function nursePrepDashboard(current,prior,goal,includeComparison,saveException){
     const groups=nurseGroups(current.preparations,current.exceptions),old=new Map(nurseGroups(prior.preparations,prior.exceptions).map(g=>[g.id,g]));
     const section=element("section");section.className="np-panel";
     const head=element("div");head.className="np-header";
     head.append(element("h2","التزام التمريض بتجهيز العيادات"),element("p","قبل ٣٠ دقيقة أو فور إتاحة الحجرة بعد الفترة السابقة · "+prettyDay(from.value)+(from.value===to.value?"":" — "+prettyDay(to.value))));
     const body=element("div");body.className="np-body";
-    const metrics=element("div");metrics.className="np-grid";
+    const metrics=piece("div","np-commit-summary");
     const ok=sum(groups.map(g=>g.ok)),late=sum(groups.map(g=>g.late)),excluded=sum(groups.map(g=>g.excluded)),excused=sum(groups.map(g=>g.excused)),other=current.preparations.length-ok-late-excluded-excused;
-    for(const [label,value] of [["نسبة الالتزام",percent(rate(ok,ok+late))],["الفترات المقاسة",ok+late],["في الموعد",ok],["متأخرة",late],["أفراد التمريض",groups.length],["بعذر",excused],["خارج القياس",excluded]]){
-      const cell=element("div");cell.className="np-kpi";cell.append(element("small",label),element("strong",typeof value==="number"?number(value):value));metrics.append(cell);
-    }
+    const reviewed=current.exceptions?.available===true,after=rate(ok,ok+late),before=rate(ok,ok+late+excused);
+    const hero=piece("div","np-commit-hero"),currentRate=element("div");
+    currentRate.append(element("small",reviewed?"الالتزام بعد الأعذار":"الالتزام قبل الأعذار"),piece("strong","np-commit-rate",percent(reviewed?after:before)));
+    hero.append(currentRate);
+    const comparison=piece("div","np-commit-before");
+    if(reviewed){comparison.append(element("small","قبل الأعذار"),element("b",percent(before)));if(after!=null&&before!=null&&excused>0)comparison.append(piece("small","np-commit-gain","+"+number(after-before)+" نقطة مئوية"));}
+    else comparison.append(element("small","بعد الأعذار"),element("b","غير متاح"));
+    hero.append(comparison);metrics.append(hero);
+    const score=reviewed?after:before;
+    if(Number.isFinite(score)){const track=piece("div","np-commit-track"),fill=element("span");fill.style.width=score+"%";track.append(fill);track.setAttribute("aria-hidden","true");metrics.append(track);}
+    const compact=facts([["الفترات المقاسة",number(ok+late)],["في الموعد",number(ok),"np-good"],["متأخرة",number(late),late?"np-warn":""],["بعذر",reviewed?number(excused):"غير متاح","np-excused"]]);
+    compact.classList.add("np-commit-facts");
+    metrics.append(compact,piece("small","np-commit-meta",number(groups.length)+" فرد تمريض · خارج القياس: "+number(excluded)));
+    if(reviewed&&excused>0)metrics.append(piece("small","np-commit-explain",ok+late?"النسبة بعد الأعذار = "+number(ok)+" في الموعد ÷ "+number(ok+late)+" فترة مقاسة؛ الأعذار لا تدخل في المقام.":"لا توجد فترات مقاسة بعد استبعاد الأعذار؛ النسبة غير متاحة."));
     const info=element("details"),note=element("p","التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+number(other)+". لا تدخل الفترات خارج القياس أو المعتمدة بعذر في النسبة.");note.className="np-note";
     const controls=element("div");controls.className="np-filter";
     const search=element("input");search.type="search";search.placeholder="بحث باسم التمريض";search.setAttribute("aria-label","بحث باسم التمريض");
@@ -22515,10 +22551,11 @@ route();
         const item=element("details");item.className="np-person np-nurse";
         const summary=element("summary"),line=element("div");line.className="np-line";
         const score=element("span",percent(g.score));score.className="np-score"+(g.score!=null&&g.score<(goal??100)?" np-late":"");
-        const scoreWrap=piece("span","np-score-wrap");scoreWrap.append(element("small","الالتزام"),score);line.append(piece("span","np-name",g.name),scoreWrap);summary.append(line);
+        const scoreWrap=piece("span","np-score-wrap");scoreWrap.append(element("small",reviewed?"بعد الأعذار":"قبل الأعذار"),score);line.append(piece("span","np-name",g.name),scoreWrap);summary.append(line);
         if(g.score!=null){const bar=element("div"),fill=element("span");bar.className="np-bar";fill.style.width=g.score+"%";bar.append(fill);summary.append(bar);}
         const prev=old.get(g.id);
         const nurseFacts=facts([["الفترات",number(g.rows.length)],["في الموعد",number(g.ok),"np-good"],["متأخرة",number(g.late),g.late?"np-warn":""],["بعذر",number(g.excused),"np-excused"],["خارج القياس",number(g.excluded),"np-neutral"]]);nurseFacts.classList.add("np-nurse-facts");summary.append(nurseFacts);
+        if(reviewed&&g.excused>0)summary.append(piece("small","np-commit-explain","قبل الأعذار: "+percent(rate(g.ok,g.ok+g.late+g.excused))));
         if(includeComparison&&current.exceptions?.available&&prior.exceptions?.available&&prev?.score!=null&&g.score!=null)summary.append(element("small","فرق الالتزام "+number(g.score-prev.score)+" نقطة مئوية"));
         item.append(summary);
         expandCard(item,d=>{
@@ -22533,7 +22570,8 @@ route();
               if(rows[count-1]?.date!==r.date){
                 const day=g.days.get(r.date);
                 const dayCard=piece("section","np-day-card"),dayHead=piece("div","np-day-head"),dayCounts=piece("div","np-day-counts");
-                dayHead.append(element("strong",prettyDay(r.date)),piece("span","np-pill np-neutral","الالتزام "+percent(rate(day.ok,day.ok+day.late))));
+                dayHead.append(element("strong",prettyDay(r.date)),piece("span","np-pill np-neutral",(reviewed?"بعد الأعذار ":"قبل الأعذار ")+percent(rate(day.ok,day.ok+day.late))));
+                if(reviewed&&day.excused>0)dayHead.append(piece("small","np-commit-explain","قبل الأعذار: "+percent(rate(day.ok,day.ok+day.late+day.excused))));
                 for(const [value,label,tone] of [[day.ok,"في الموعد","np-good"],[day.late,"متأخرة",day.late?"np-warn":"np-neutral"],[day.excused,"بعذر","np-excused"],[day.excluded,"خارج القياس","np-neutral"]])dayCounts.append(piece("span","np-pill "+tone,number(value)+" "+label));
                 dayCard.append(dayHead,dayCounts);
                 const dayRow=dayRows.get(r.date);
@@ -22570,20 +22608,32 @@ route();
       if(!shown.length)list.append(element("p","لا توجد نتائج مطابقة."));
     }
     search.addEventListener("input",refresh);sort.addEventListener("change",refresh);filter.addEventListener("change",refresh);
-    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),note);if(!current.exceptions?.available)body.append(piece("p","np-exception-unavailable","لم تتوفر قراءة الأعذار المعتمدة. النتائج المعروضة دون الاستثناءات، والاعتماد متوقف حتى تتاح الخدمة."));body.append(metrics,renderExcuseStats(excuseStats),info,controls,list);section.append(head,body);results.append(section);refresh();return groups;
+    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),note);if(!current.exceptions?.available)body.append(piece("p","np-exception-unavailable","لم تتوفر قراءة الأعذار المعتمدة. النتائج المعروضة دون الاستثناءات، والاعتماد متوقف حتى تتاح الخدمة."));body.append(metrics,info,controls,list);section.append(head,body);results.append(section);refresh();return groups;
   }
 
-  // The same read-only shortcut lives exclusively inside the nursing section.
-  function nursingActions(){
-    const actions=piece("div","perf-nursing-action");actions.append(excusesOnly);return actions;
+  // Keep full-report content mounted and switch only its nursing sub-panels.
+  function nursingSubtabs(commitmentNodes=[],excuseContent=null,mode="commitment"){
+    const root=piece("div","np-subtabs-root"),nav=piece("div","np-subtabs"),commit=piece("button","np-subtab","الالتزام");
+    const commitment=piece("div","perf-box-pane np-subview"),excuses=piece("div","np-subview");
+    commit.type="button";commit.id="performanceCommitmentTab";commitment.id="np-commitment-view";excuses.id="np-excuses-view";
+    nav.setAttribute("role","group");nav.setAttribute("aria-label","أقسام التمريض");
+    commit.setAttribute("aria-controls",commitment.id);excusesOnly.setAttribute("aria-controls",excuses.id);
+    if(commitmentNodes.length)commitment.append(...commitmentNodes);else commitment.append(piece("p","np-subhint","لعرض تفاصيل الالتزام اختر الفترة ثم اضغط عرض المؤشرات."));
+    if(excuseContent)excuses.append(excuseContent);else excuses.append(piece("p","np-subhint","ملخص الأعذار المسجلة للفترة المختارة."));
+    function select(next){
+      const isExcuses=next==="excuses";
+      commitment.hidden=isExcuses;excuses.hidden=!isExcuses;
+      commit.setAttribute("aria-pressed",String(!isExcuses));excusesOnly.setAttribute("aria-pressed",String(isExcuses));
+    }
+    commit.addEventListener("click",()=>select("commitment"));nav.append(commit,excusesOnly);root.append(nav,commitment,excuses);
+    nursingTabState={root,excuseContent,select};select(mode);return root;
   }
-  function nursingOnlyPane(content=null,open=false){
+  function nursingOnlyPane(content=null,open=false,mode=content?"excuses":"commitment"){
     const nav=piece("div","perf-box-nav perf-nursing-shortcut"),tab=piece("button","perf-box-tab","التمريض");
     const pane=piece("section","perf-box-pane");
     nav.setAttribute("role","group");nav.setAttribute("aria-label","أقسام مؤشرات الأداء");
     pane.id="performance-box-pane-0";tab.type="button";tab.setAttribute("aria-controls",pane.id);
-    pane.append(element("h2","مؤشرات التمريض"),nursingActions());
-    if(content)pane.append(content);
+    pane.append(element("h2","مؤشرات التمريض"),nursingSubtabs([],content,mode));
     function select(active){
       pane.hidden=!active;tab.setAttribute("aria-expanded",String(active));tab.setAttribute("aria-pressed",String(active));
     }
@@ -22603,16 +22653,23 @@ route();
     for(const [index,def] of definitions.entries()){
       const cards=children.filter(node=>node.tagName==="ARTICLE"&&def.cards.includes(node.querySelector("h3")?.textContent));
       const tables=children.filter(node=>node.tagName==="DETAILS"&&def.tables.some(label=>node.querySelector("summary")?.textContent.startsWith(label+" · ")));
-      if(cards.length!==2||tables.length!==1){children.find(node=>node.classList.contains("np-panel"))?.prepend(nursingActions());return;}
+      if(cards.length!==2||tables.length!==1){
+        const nursing=children.find(node=>node.classList.contains("np-panel")),stats=children.find(node=>node.classList.contains("np-reasons"));
+        if(nursing){results.prepend(nursingSubtabs([nursing],stats||null));}
+        return;
+      }
       const pane=element("section");pane.className="perf-box-pane";pane.id="performance-box-pane-"+index;
       pane.append(element("h2",def.heading));pane.hidden=index!==0;
       const tab=element("button");tab.type="button";tab.className="perf-box-tab";tab.setAttribute("aria-controls",pane.id);
       tab.append(element("span",def.title));
-      const value=element("span",cards[0].querySelector("strong")?.textContent||"غير متاح");value.className="perf-box-number";
-      tab.append(value,element("small",def.subtitle));
+      const nurseRate=index===0?children.find(node=>node.classList.contains("np-panel"))?.querySelector(".np-commit-rate"):null;
+      const value=element("span",nurseRate?.textContent||cards[0].querySelector("strong")?.textContent||"غير متاح");value.className="perf-box-number";
+      tab.append(value,element("small",nurseRate?nurseRate.previousElementSibling?.textContent||def.subtitle:def.subtitle));
       navigation.append(tab);tabs.push(tab);panes.push({pane,nodes:[...cards,...(index===0?children.filter(node=>node.classList.contains("np-panel")):[]),...tables]});
       for(const node of panes[index].nodes)assigned.add(node);
     }
+    const excuseContent=children.find(node=>node.classList.contains("np-reasons"));
+    if(excuseContent)assigned.add(excuseContent);
     // Shared distributions and any optional analysis remain accessible under doctors.
     const extra=children.filter(node=>!assigned.has(node));
     panes[1].nodes.push(...extra);
@@ -22631,8 +22688,12 @@ route();
       });
     }
     tabs.forEach((tab,i)=>tab.addEventListener("click",()=>select(panes[i].pane.hidden?i:-1)));
-    panes[0].pane.append(nursingActions());
-    for(const {pane,nodes} of panes)pane.append(...nodes);
+    const nursingNodes=panes[0].nodes,mainNursing=nursingNodes.filter(node=>node.classList.contains("np-panel"));
+    const general=fold("مؤشرات التجهيز العامة");general.classList.add("np-general-prep");
+    const generalContent=piece("div","perf-box-pane");generalContent.append(...nursingNodes.filter(node=>node.tagName==="ARTICLE"));general.lastChild.append(generalContent);
+    const remaining=nursingNodes.filter(node=>node.tagName!=="ARTICLE"&&!node.classList.contains("np-panel"));
+    panes[0].pane.append(nursingSubtabs([...mainNursing,general,...remaining],excuseContent||null));
+    for(const {pane,nodes} of panes.slice(1))pane.append(...nodes);
     results.replaceChildren(navigation,...panes.map(item=>item.pane));select(0);
   }
   function render(data,comparison,term,goal,includeComparison,saveException){
@@ -22650,7 +22711,8 @@ route();
     card("الكشوفات لكل فترة مكتملة",number(current.caseAverage),current.completed.length+" فترة · متوسط مدة الفترة "+number(current.duration)+" د"+(includeComparison?" · التغيّر "+percent(percentageChange(current.caseAverage,prior.caseAverage)):""));
     nursingNotes(data.events,term);
     const excuseStats=excuseReasonStats(data.exceptions);
-    const staffGroups=nursePrepDashboard(current,prior,goal,includeComparison,saveException,excuseStats);
+    const staffGroups=nursePrepDashboard(current,prior,goal,includeComparison,saveException);
+    results.append(renderExcuseStats(excuseStats));
     const doctors=new Map();
     for(const row of current.periods){
       if(!doctors.has(row.doctor)) doctors.set(row.doctor,{count:0,complete:0,closedCount:0,minutes:0,measured:0,onTime:0});
@@ -22709,7 +22771,7 @@ route();
     result=null;
     form.reset();
     exportButton.disabled=true;
-    results.replaceChildren();
+    nursingTabState=null;results.replaceChildren();
     status.textContent="";
   }
   function initializePerformanceDates(){
@@ -22834,6 +22896,7 @@ route();
   });
   excusesOnly.addEventListener("click",async ()=>{
     if(!isAdminUser()||location.hash!=="#/performance")return;
+    if(nursingTabState?.root.isConnected&&nursingTabState.excuseContent){nursingTabState.select("excuses");return;}
     const button=form.querySelector('button:not([type])');
     if(exceptionWriteBusy){status.textContent="جارٍ حفظ العذر؛ انتظر تأكيد النتيجة.";return;}
     if(button.disabled||excusesOnly.disabled)return;
@@ -22844,7 +22907,7 @@ route();
     if(!Number.isFinite(first)||!Number.isFinite(last)||first>last||to.value>doctorPeriodToday()||last-first>=366*dayMs){
       status.textContent="اختر مدة صحيحة حتى ٣٦٦ يومًا، دون تواريخ مستقبلية.";return;
     }
-    button.disabled=true;excusesOnly.disabled=true;status.textContent="جارٍ قراءة الأعذار المسجلة…";
+    nursingOnlyPane(null,true,"excuses");button.disabled=true;excusesOnly.disabled=true;status.textContent="جارٍ قراءة الأعذار المسجلة…";
     try{
       const ledger=await readExceptions(auditDayBoundary(first),auditDayBoundary(last,1));
       if(!active())return;
