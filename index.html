@@ -21886,6 +21886,57 @@ route();
  #view-admin #performanceResults .np-nurse .np-record-times{grid-template-columns:minmax(0,1fr)}
 }
 
+
+/* Distinct visual levels for nursing, day, period, and excuse form. */
+#view-admin #performanceResults .np-nurse .np-exception:empty{display:none}
+#view-admin #performanceResults .np-list:has(>.np-nurse){gap:16px}
+#view-admin #performanceResults .np-nurse{background:#fff;border:1px solid #d8c8d2;border-inline-start:4px solid #793b58;border-radius:13px;overflow:hidden}
+#view-admin #performanceResults .np-nurse>summary{background:#fff;padding:13px 14px}
+#view-admin #performanceResults .np-nurse[open]>summary{background:#faf3f7;border-bottom:1px solid #e3d3dc}
+#view-admin #performanceResults .np-nurse .np-detail{background:#f3f5f8;padding:12px;gap:14px}
+#view-admin #performanceResults .np-nurse .np-detail>.np-fold{background:#fff;border:1px solid #d8c8d2;border-radius:10px}
+#view-admin #performanceResults .np-nurse .np-day-card{background:#fff;border:1px solid #c6d8e7;border-radius:12px;gap:10px;padding:12px;min-width:0}
+#view-admin #performanceResults .np-nurse .np-day-head{background:#e9f1f8;border-radius:8px;padding:10px 12px;color:#244963}
+#view-admin #performanceResults .np-nurse .np-day-head strong{font-size:16px;color:#244963}
+#view-admin #performanceResults .np-nurse .np-day-counts{gap:6px;padding:0 2px}
+#view-admin #performanceResults .np-nurse .np-day-card>.np-exception-day{background:#f1f6fb;border:1px solid #d7e4ef;border-radius:9px;padding:8px 10px;display:grid;gap:8px}
+#view-admin #performanceResults .np-nurse .np-exception-day .np-exception-add{background:#fff;border:1px solid #7b9eb9;color:#254f70}
+#view-admin #performanceResults .np-nurse .np-day-periods{background:#eef2f4;border:1px solid #d8e1e6;border-radius:10px;overflow:hidden}
+#view-admin #performanceResults .np-nurse .np-day-periods>summary{background:#e7edf1;color:#2e4b5b;padding:10px 12px;font-weight:800}
+#view-admin #performanceResults .np-nurse .np-day-periods>.np-fold-content{padding:12px;gap:20px}
+#view-admin #performanceResults .np-nurse .np-record{background:#fff;border:1px solid #b5cfcb;border-inline-start:4px solid #3c887e;border-radius:11px;padding:12px;gap:10px;box-shadow:0 2px 5px #254c4b10}
+#view-admin #performanceResults .np-nurse .np-record+.np-record{position:relative}
+#view-admin #performanceResults .np-nurse .np-record+.np-record::before{content:"";position:absolute;inset-inline:0;top:-11px;border-top:1px solid #b6c8cc;pointer-events:none}
+#view-admin #performanceResults .np-nurse .np-record-head{background:#e5f1ef;border-bottom:1px solid #c6dfd9;border-radius:7px;padding:9px 10px;align-items:center;gap:8px}
+#view-admin #performanceResults .np-nurse .np-record-head strong{font-size:16px;color:#154c46}
+#view-admin #performanceResults .np-nurse .np-record-times{gap:7px}
+#view-admin #performanceResults .np-nurse .np-record-times>div{background:#f0f5f5;padding:8px 10px}
+#view-admin #performanceResults .np-nurse .np-exception-period{border-top:1px solid #dbe6e5;padding:10px 0 0;gap:8px;display:grid}
+#view-admin #performanceResults .np-nurse .np-exception-period .np-exception-btn{justify-self:start;min-width:min(100%,190px);max-width:100%;padding:8px 12px}
+#view-admin #performanceResults .np-nurse .np-exception-period .np-exception-add{color:#14655a;background:#eef7f5;border-color:#8bbdb3}
+#view-admin #performanceResults .np-nurse .np-review-history{background:#f4f5f6;border:1px solid #e0e3e5;border-radius:7px;color:#515762;padding:8px 10px;overflow-wrap:anywhere}
+#view-admin #performanceResults .np-nurse .np-review-history summary{font-weight:600;cursor:pointer;font-size:12px;line-height:1.6}
+#view-admin #performanceResults .np-nurse .np-review-history small{display:block;margin-top:5px;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#view-admin #performanceResults .np-nurse .np-exception-form{background:#edf7f4;border:1px solid #a8cbc2;border-radius:10px;padding:12px;gap:9px;box-shadow:none}
+#view-admin #performanceResults .np-nurse .np-exception-day .np-exception-form{background:#f0f5fb;border-color:#a1bdd4}
+#view-admin #performanceResults .np-nurse .np-exception-form .np-exception-title{font-size:15px;margin:0;padding-bottom:8px;border-bottom:1px solid #c6ded7;color:#155b4e}
+#view-admin #performanceResults .np-nurse .np-exception-day .np-exception-title{color:#244963;border-color:#c6d8e7}
+#view-admin #performanceResults .np-nurse .np-exception-form>label{font-weight:700;color:#284d49}
+#view-admin #performanceResults .np-nurse .np-exception-form>small{font-size:12px;color:#53665e;line-height:1.6}
+#view-admin #performanceResults .np-nurse .np-exception-form select,#view-admin #performanceResults .np-nurse .np-exception-form textarea{background:#fff;color:#253f3b;border-color:#b9d0cb;min-height:44px}
+#view-admin #performanceResults .np-nurse .np-exception-actions{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:7px}
+#view-admin #performanceResults .np-nurse .np-exception-actions button[type=submit]{background:#14655a;border-color:#14655a;color:#fff}
+#view-admin #performanceResults .np-nurse .np-exception-day .np-exception-actions button[type=submit]{background:#285777;border-color:#285777}
+#view-admin #performanceResults .np-nurse .np-exception-actions button[type=button]{background:#fff;color:#4b5359;border-color:#bacbc7}
+#view-admin #performanceResults .np-nurse .np-exception-btn:focus-visible,#view-admin #performanceResults .np-nurse .np-exception-actions button:focus-visible{outline:2px solid #3e657b;outline-offset:2px}
+@container(max-width:460px){
+ #view-admin #performanceResults .np-nurse .np-detail{padding:8px}
+ #view-admin #performanceResults .np-nurse .np-day-card{padding:8px}
+ #view-admin #performanceResults .np-nurse .np-day-periods>.np-fold-content{padding:7px}
+ #view-admin #performanceResults .np-nurse .np-record{padding:9px}
+ #view-admin #performanceResults .np-nurse .np-exception-form{padding:9px}
+}
+
 #view-admin #performanceResults .np-panel{container-type:inline-size}
 @container (max-width:355px){#view-admin #performanceResults .np-facts.np-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (max-width:300px){#view-admin #performanceResults .np-filter{grid-template-columns:minmax(0,1fr)}}
@@ -22574,10 +22625,15 @@ route();
   }
 
   function exceptionControl(rows,scope,ledger,saveException){
-    const box=piece("div","np-exception");
+    const box=piece("div","np-exception "+(scope==="day"?"np-exception-day":"np-exception-period"));
     if(!ledger?.available||!rows.length)return box;
     const r=rows[0],day=scope==="day",previous=!day?exceptionEntry(ledger,r):null;
-    if(previous)box.append(element("small",(previous.action==="approve"?(eligibleException(r)?"بعذر: ":"عذر مسجّل سابقًا (لا يؤثر على الالتزام): "):"آخر قرار: إلغاء العذر · ")+previous.reason+(previous.note?" · "+previous.note:"")+" · "+clock(previous.at)),element("small","معرّف حساب الاعتماد/الإلغاء: "+previous.actorUid));
+    if(previous){
+      const history=piece("details","np-review-history");
+      history.append(element("summary",(previous.action==="approve"?(eligibleException(r)?"بعذر: ":"عذر مسجّل سابقًا (لا يؤثر على الالتزام): "):"آخر قرار: إلغاء العذر · ")+previous.reason),
+        element("small",(previous.note?previous.note+" · ":"")+clock(previous.at)),element("small","معرّف حساب الاعتماد/الإلغاء: "+previous.actorUid));
+      box.append(history);
+    }
     for(const decision of ["exclude","count"]){
       const targets=exceptionTargets(rows,ledger,decision);
       if(!targets.length)continue;
@@ -22593,7 +22649,9 @@ route();
         note.placeholder=approving?"ملاحظات المسؤول (اختياري)":"ملاحظات الإلغاء (اختياري)";note.maxLength=500;note.rows=2;note.setAttribute("aria-label","ملاحظات المسؤول");
         const submit=element("button",approving?"تأكيد الاعتماد":"تأكيد الإلغاء"),cancel=element("button","رجوع");
         submit.type="submit";cancel.type="button";cancel.onclick=()=>form.remove();
-        form.append(label,select,note,element("small",day?"القرار يشمل "+number(targets.length)+" فترة محددة ومسجلة لهذا الحساب في يوم التشغيل المختار فقط. لا يشمل أي تجهيز يسجل لاحقًا.":"التوقيت الفعلي يبقى كما هو؛ الأعذار تؤثر فقط على الفترات المتأخرة ٦ دقائق كاملة فأكثر."),submit,cancel);
+        const formTitle=piece("h4","np-exception-title",(approving?"اعتماد عذر ":"إلغاء عذر ")+(day?"اليوم":"الفترة"));
+        const actions=piece("div","np-exception-actions");actions.append(submit,cancel);
+        form.append(formTitle,label,select,note,element("small",day?"القرار يشمل "+number(targets.length)+" فترة محددة ومسجلة لهذا الحساب في يوم التشغيل المختار فقط. لا يشمل أي تجهيز يسجل لاحقًا.":"التوقيت الفعلي يبقى كما هو؛ الأعذار تؤثر فقط على الفترات المتأخرة ٦ دقائق كاملة فأكثر."),actions);
         form.onsubmit=async event=>{
           event.preventDefault();if(exceptionWriteBusy)return;
           if(select.value==="other"&&!note.value.trim()){note.setCustomValidity("اكتب السبب");note.reportValidity();return;}
