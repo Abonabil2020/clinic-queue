@@ -9880,7 +9880,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 
         </div>
         <div id="nursingPeriodPreview" class="mb-4 p-3 rounded-xl bg-sky-50" hidden></div>
-        <div data-setup-step="4" hidden><p id="setupReviewTitle" class="mb-2" style="font-weight:700;color:#334155">البيانات الجديدة قبل الحفظ</p><p id="setupReviewHint" class="text-sm text-slate-600 mb-3">راجع البيانات التالية؛ لم يتم حفظها بعد.</p><div id="setupReview" class="setup-wizard-review"></div><div id="setupHoursWrap"><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div class="clinic-hours-row"><label for="setupHoursFrom">من</label><input id="setupHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="setupHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm">مساءً</option></select></div><div class="clinic-hours-row"><label for="setupHoursTo">إلى</label><input id="setupHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="setupHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm">مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div></div></div>
+        <div data-setup-step="4" hidden><p id="setupReviewTitle" class="mb-2" style="font-weight:700;color:#334155">البيانات الجديدة قبل الحفظ</p><p id="setupReviewHint" class="text-sm text-slate-600 mb-3">راجع البيانات التالية؛ لم يتم حفظها بعد.</p><div id="setupReview" class="setup-wizard-review"></div><div id="setupHoursWrap"><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div class="clinic-hours-row"><label for="setupHoursFrom">من</label><input id="setupHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="setupHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="setupHoursTo">إلى</label><input id="setupHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="setupHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div></div></div>
       </div>
       <p id="setupMsg" class="text-red-600 text-sm mb-3 min-h-[20px]"></p>
 
@@ -9904,7 +9904,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <!-- ============================================================
      3) واجهة التمريض
 ============================================================ -->
-<dialog id="clinicHoursDialog" class="rounded-2xl p-4" style="width:min(400px,90vw)"><h3 class="font-bold">تعديل موعد العيادة</h3><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div class="clinic-hours-row"><label for="editHoursFrom">من</label><input id="editHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="editHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm">مساءً</option></select></div><div class="clinic-hours-row"><label for="editHoursTo">إلى</label><input id="editHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="editHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm">مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><p id="clinicHoursMessage" role="status" class="text-sm text-red-600"></p><button id="saveClinicHours" type="button" class="px-4 py-2 bg-sky-600 text-white rounded-lg">حفظ</button> <button id="cancelClinicHours" type="button" class="px-4 py-2 bg-slate-100 rounded-lg">إلغاء</button></dialog>
+<dialog id="clinicHoursDialog" class="rounded-2xl p-4" style="width:min(400px,90vw)"><h3 class="font-bold">تعديل موعد العيادة</h3><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div class="clinic-hours-row"><label for="editHoursFrom">من</label><input id="editHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="editHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="editHoursTo">إلى</label><input id="editHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="editHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><p id="clinicHoursMessage" role="status" class="text-sm text-red-600"></p><button id="saveClinicHours" type="button" class="px-4 py-2 bg-sky-600 text-white rounded-lg">حفظ</button> <button id="cancelClinicHours" type="button" class="px-4 py-2 bg-slate-100 rounded-lg">إلغاء</button></dialog>
 <section id="view-nurse" class="hidden-view min-h-screen pb-10">
   <div id="nurseOfflineLock" class="nurse-offline-lock is-connecting" role="status" aria-live="polite" aria-hidden="true">
     <div class="nurse-offline-lock-card">
@@ -13399,7 +13399,19 @@ function queueAdminAuditRender(){
   });
 }
 
-let periodReportSnapshot = [];
+let periodReportSnapshot = [],periodReportRefreshFrame=null;
+function queuePeriodReportRefresh(){
+  if(periodReportRefreshFrame!==null||!isAdminUser()||$("#view-admin").classList.contains("hidden-view")||!$("#periodReport").open||$("#periodReportBody").hidden||adminAuditStatus!=="ready")return;
+  periodReportRefreshFrame=requestAnimationFrame(()=>{
+    periodReportRefreshFrame=null;
+    if(!isAdminUser()||$("#view-admin").classList.contains("hidden-view")||!$("#periodReport").open||$("#periodReportBody").hidden||adminAuditStatus!=="ready")return;
+    const start=auditDayBoundary(Date.now()+dailyVisitServerOffset),end=auditDayBoundary(Date.now()+dailyVisitServerOffset,1);
+    const events=Array.from(adminAuditItems.values()).filter(e=>e.createdAt>=start&&e.createdAt<end).sort((a,b)=>a.createdAt-b.createdAt||a.id.localeCompare(b.id));
+    const fresh=buildPeriodReport(events);
+    if(JSON.stringify(fresh)===JSON.stringify(periodReportSnapshot))return;
+    periodReportSnapshot=fresh;filterPeriodReport();
+  });
+}
 const reportDigits = value=>String(value).replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
 function reportSearchKey(value){
   return normalizeArabicSearch(reportDigits(value));
@@ -13478,8 +13490,39 @@ function preparationOffsetText(difference){
 function preparationStatusText(difference){
   return Number.isFinite(difference)?(preparationIsLate(difference)?"متأخرة":"في الموعد")+" · "+preparationOffsetText(difference):"خارج القياس";
 }
+// Resolve metadata for reports only. Keep the original audit event, actor and timestamps intact.
+function clinicReportMetadataEvents(events){
+  const identity=d=>typeof d?.periodId==="string"&&d.periodId&&Number.isSafeInteger(d.sessionStart)&&d.sessionStart>0?d.periodId+"|"+d.sessionStart:"";
+  const complete=d=>d&&typeof d.doctor==="string"&&d.doctor.trim()&&d.doctor!=="—"&&validClinicHours(d.clinicHours);
+  const revisions=new Map(),liveByPeriod=new Map();
+  for(const event of events){
+    if(event.action!=="clinic_setup"||!/^transition_[-A-Za-z0-9_]{16,150}$/.test(event.id||"")||event.summary!=="تعديل بيانات الفترة دون تصفير")continue;
+    const id=identity(event.details);if(!id||!Number.isFinite(event.createdAt)||event.createdAt<event.details.sessionStart)continue;
+    const old=revisions.get(id);
+    if(!old||event.createdAt>old.createdAt||(event.createdAt===old.createdAt&&event.id>old.id))revisions.set(id,event);
+  }
+  for(const room of ROOM_OPTIONS){
+    const live=adminRoomData(room),id=identity(live);
+    if(!id||!complete(live)||!String(live.clinicName||live.specialty||"").trim()||live.transferOut)continue;
+    liveByPeriod.set(id,liveByPeriod.has(id)?null:live);
+  }
+  return events.map(event=>{
+    if(event.action!=="clinic_prepared")return event;
+    const id=identity(event.details);if(!id)return event;
+    const revision=revisions.get(id),live=liveByPeriod.get(id);
+    const known=revision&&complete(revision.details)&&String(revision.clinicName||"").trim();
+    const current=live&&(!revision||Number(live.updatedAt)>=revision.createdAt)?live:null;
+    const data=current|| (known?revision.details:null);
+    const clinic=current?(current.clinicName||current.specialty):known?revision.clinicName:event.clinicName;
+    const changed=data&&(clinic!==event.clinicName||data.doctor!==event.details?.doctor||data.doctorDisplayName!==event.details?.doctorDisplayName||JSON.stringify(data.clinicHours)!==JSON.stringify(event.details?.clinicHours));
+    // A legacy edit lacking final metadata must not borrow a later period's values.
+    const metadataIncomplete=Boolean(revision&&!known&&!current);
+    if(!changed&&!metadataIncomplete)return event;
+    return {...event,clinicName:clinic,metadataIncomplete,details:changed?{...event.details,doctor:data.doctor,doctorDisplayName:data.doctorDisplayName||data.doctor,clinicHours:{from:data.clinicHours.from,to:data.clinicHours.to}}:event.details};
+  });
+}
 function buildPeriodReport(events){
-  events=urgentReportEvents(events);
+  events=urgentReportEvents(clinicReportMetadataEvents(events));
   const rows = [], rooms = new Map(), processedTransfers = new Set(), processedHandovers = new Set();
   for(const event of events){
     if(!event.roomId) continue;
@@ -13549,7 +13592,7 @@ function buildPeriodReport(events){
     const event = row.event;
     const room = ROOM_OPTIONS.find(item=>item.id===row.room);
     const live = room && adminRoomData(room);
-    const samePeriod = row.session > 0 && Number(live?.sessionStart) === row.session;
+    const samePeriod = row.session > 0 && Number(live?.sessionStart) === row.session && (!row.periodId||live?.periodId===row.periodId);
     const storedHours = event.details?.clinicHours;
     const hours = validClinicHours(storedHours) ? storedHours : samePeriod ? live.clinicHours : null;
     const storedDoctor = String(event.details?.doctor || "").trim();
@@ -13580,7 +13623,7 @@ function buildPeriodReport(events){
     // Delay is a room/period indicator only: no pre-preparation assignment history is available.
     const sameLivePeriod = !row.transferUncertain && !row.resetAt && samePeriod && (!row.periodId || live.periodId===row.periodId);
     const firstReason = row.first ? "" : sameLivePeriod && !row.end && live.status==="idle" && live.prepared===true ? "لم يبدأ الكشف" : sameLivePeriod && !row.end && ["active","break"].includes(live.status) && live.maxReached===0 && live.current===0 ? "لم يُسجّل أول دور بعد" : "لا يوجد توقيت مسجّل";
-    return {nurse,preparer,prepRole:event.actorRole,prepEventId:event.id||'',prepEventCreatedAt:event.createdAt,prepUid:typeof event.actorUid==='string'?event.actorUid.trim():'',assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,prepDifference:row.prepDifference,estimatedDelay,targetText,firstReason,resetAt:row.resetAt,
+    return {nurse,preparer,prepRole:event.actorRole,prepEventId:event.id||'',prepEventCreatedAt:event.createdAt,metadataIncomplete:!!event.metadataIncomplete,prepUid:typeof event.actorUid==='string'?event.actorUid.trim():'',assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,prepDifference:row.prepDifference,estimatedDelay,targetText,firstReason,resetAt:row.resetAt,
       first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,end:row.end,ongoing:sameLivePeriod && (["active","break"].includes(live.status) || (live.status==="idle" && live.prepared===true)),
       key:reportSearchKey([nurse,preparer,assignedNurse,clinic,doctor,samePeriod ? live.doctor : "",...row.route,...row.activity.map(a=>a.actor)].join(" "))};
   }).sort((a,b)=>a.opened-b.opened);
@@ -13599,7 +13642,7 @@ function renderReportPeriod(row){
     const room = ROOM_OPTIONS.find(item=>item.id===String(id));
     return room?.place ? room.place+" · "+id : "حجرة "+id;
   }).join(" ← ");
-  return '<article class="period-entry"><div class="clinic-line"><h4>'+escapeHtml(row.clinic)+'</h4>'+
+  return '<article class="period-entry" data-prep-id="'+escapeHtml(row.prepEventId||"")+'"><div class="clinic-line"><h4>'+escapeHtml(row.clinic)+'</h4>'+
     '<span class="room">'+escapeHtml(roomLabel)+'</span></div><div class="period-meta"><p class="doctor">الطبيب · '+escapeHtml(row.doctor)+'</p>'+
     '<div class="period-times"><div class="clinic-time"><span>موعد العيادة</span><strong>'+escapeHtml(row.schedule==="غير متاح" ? "—" : row.schedule)+'</strong></div>'+
     '<div class="prep-line"><span>التجهيز الفعلي <time>'+escapeHtml(reportClock(row.opened))+'</time></span><strong class="prep-state '+tone+'">'+escapeHtml(delayText)+(estimated?' · تقديري':'')+'</strong></div>'+
@@ -13612,7 +13655,7 @@ function renderReportPeriod(row){
     (row.assignedNurse?'<p>التمريض المكلّف (ليس منفّذ التجهيز): '+escapeHtml(row.assignedNurse)+'</p>':"")+
     '<ul>'+row.activity.map(a=>
       '<li>'+escapeHtml(reportClock(a.at)+' — '+a.kind+' — '+a.actor+' — حجرة '+a.room)+'</li>').join("")+'</ul></details>'+
-    (row.transferUncertain?'<p>سجل النقل غير مكتمل؛ يلزم مراجعة الفترة.</p>':'')+'</article>';
+    (row.transferUncertain?'<p>سجل النقل غير مكتمل؛ يلزم مراجعة الفترة.</p>':'')+(row.metadataIncomplete?'<p>يوجد تعديل قديم لم تُسجّل بياناته النهائية؛ المعروض هو آخر بيانات متاحة.</p>':'')+'</article>';
 }
 function filterPeriodReport(){
   const needle = reportSearchKey($("#periodReportSearch").value);
@@ -13624,14 +13667,18 @@ function filterPeriodReport(){
     groups.get(row.nurse).push(row);
     count++;
   }
+  const expanded=new Set(Array.from($("#periodReportRows").querySelectorAll(".period-entry .period-activity[open]"),n=>n.closest(".period-entry")?.dataset.prepId).filter(Boolean));
   $("#periodReportRows").innerHTML = Array.from(groups,([name,periods])=>
     '<section class="nurse-group"><header class="group-head"><h3>'+escapeHtml(name)+'</h3>'+
     '<span class="period-count">عدد الفترات: '+ar(periods.length)+'</span></header>'+
     periods.map(row=>renderReportPeriod(row)).join("")+'</section>').join("");
+  for(const node of $("#periodReportRows").querySelectorAll(".period-entry"))if(expanded.has(node.dataset.prepId))node.querySelector(".period-activity").open=true;
   $("#periodReportStatus").textContent=count ? "عدد الفترات المعروضة: "+ar(count) :
     needle ? "لا توجد نتائج مطابقة." : "لا توجد فترات تجهيز مسجّلة اليوم.";
 }
 function clearPeriodReport(){
+  if(periodReportRefreshFrame!==null)cancelAnimationFrame(periodReportRefreshFrame);
+  periodReportRefreshFrame=null;
   periodReportSnapshot=[];
   $("#periodReportBody").hidden=true;
   $("#periodReportSearch").value="";
@@ -13654,14 +13701,15 @@ $("#periodReportLoad").addEventListener("click",()=>{
   filterPeriodReport();
 });
 $("#periodReportSearch").addEventListener("input",filterPeriodReport);
+$("#periodReport").addEventListener("toggle",()=>{if($("#periodReport").open)queuePeriodReportRefresh();});
 // تقرير فترات الأطباء: تحليل سجل العمليات عند الطلب في شاشة الأدمن.
 function buildDoctorPeriods(events){
-  events=urgentReportEvents(events);
+  events=urgentReportEvents(clinicReportMetadataEvents(events));
   const rooms = new Map(), periods = [], vacated = new Set(), processedTransfers = new Set();
   function createPeriod(event, prepared){
     const row = {
       room:event.roomId, route:[event.roomId], session:Number(event.details?.sessionStart)||0, periodId:event.details?.periodId||"",
-      doctor:prepared ? doctorDisplayFromData(event.details) : "طبيب غير محدد",
+      doctor:prepared ? doctorDisplayFromData(event.details) : "طبيب غير محدد",metadataIncomplete:!!event.metadataIncomplete,
       specialty:String(event.clinicName || "").trim() || "تخصص غير مسجّل", hours:prepared ? event.details?.clinicHours : null, durations:new Map(),
       prepared, staff:[], start:null, end:null, endKind:"", cases:new Map(),
       urgent:null, urgentVisits:[], normal:null, recall:null, continuation:null, paused:false, last:event.createdAt
@@ -13883,7 +13931,7 @@ function buildDoctorPeriods(events){
     counts.urgentQuick=row.urgentVisits.filter(v=>v.elapsed<30000).length;
     for(const v of row.urgentVisits){measured++;elapsedTotal+=v.elapsed;}
     return {urgentVisits:row.urgentVisits,staff:row.staff,specialty:row.specialty,hours:row.hours,measured,shortNumbers,cases:row.cases,durations:row.durations,meanSeconds:measured ? Math.round(elapsedTotal/measured/1000) : null,
-      room:row.room,route:row.route,doctor:row.doctor,prepared:row.prepared,start:row.start,end:row.end,
+      room:row.room,route:row.route,doctor:row.doctor,metadataIncomplete:row.metadataIncomplete,prepared:row.prepared,start:row.start,end:row.end,
       endKind:row.endKind,transferUncertain:!!row.transferUncertain,counts,total:counts.estimated+counts.done+counts.quick+counts.urgent};
   });
 }
@@ -14005,6 +14053,7 @@ function renderDoctorPeriodView(){
         section.append(staff);
       }
       if(row.transferUncertain) section.append(element("p","سجل النقل غير مكتمل؛ يلزم مراجعة الفترة.","dp-note"));
+      if(row.metadataIncomplete) section.append(element("p","يوجد تعديل قديم بلا بيانات نهائية مسجّلة؛ المعروض آخر بيانات متاحة.","dp-note"));
       const average = element("div",undefined,"dp-average");
       const sec = row.meanSeconds;
       average.append(element("span","متوسط مدة الكشف المقدّرة"),element("strong",sec === null ? "غير متاح" :
@@ -14159,7 +14208,7 @@ function startAdminAuditListener(){
     const item = snapshot.val();
     if(!Number.isFinite(item?.createdAt) || item.createdAt < start || item.createdAt >= end) return;
     adminAuditItems.set(snapshot.key,{...item,id:snapshot.key});
-    if(adminAuditStatus === "ready") queueAdminAuditRender();
+    if(adminAuditStatus === "ready"){queueAdminAuditRender();if(["clinic_prepared","clinic_setup","clinic_transfer","clinic_finished","clinic_reset"].includes(item.action))queuePeriodReportRefresh();}
   };
   query.on("child_added",upsert,onError);
   query.on("child_changed",upsert,onError);
@@ -14701,7 +14750,12 @@ function handleAllClinicsSnapshot(snapshot){
     Object.entries(rawClinics).map(([key,value])=>[key, operationalDataForToday(value)])
   );
 
+  const changedMetadata=isAdminUser()&&!$("#view-admin").classList.contains("hidden-view")&&$("#periodReport").open&&!$("#periodReportBody").hidden&&Object.entries(clinics).some(([id,value])=>{
+    const old=receptionClinicsData[id];
+    return JSON.stringify([value?.periodId,value?.sessionStart,value?.clinicName,value?.doctor,value?.doctorDisplayName,value?.clinicHours])!==JSON.stringify([old?.periodId,old?.sessionStart,old?.clinicName,old?.doctor,old?.doctorDisplayName,old?.clinicHours]);
+  });
   receptionClinicsData = clinics;
+  if(changedMetadata)queuePeriodReportRefresh();
   scheduleTransfer25Expiry(clinics);
   trackReceptionQueueChanges(clinics);
 
@@ -16735,6 +16789,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
   if(!takeover && !staffDirectoryState.ready) return void (msg.textContent = "قائمة الأطباء المعتمدة غير جاهزة. راجع مسؤول العيادات دون تصفير الفترة.");
   if(!takeover && (!clinic || !selectableDoctorNames(clinic.id).includes(doctor))) return void (msg.textContent = "اختر العيادة والطبيب من قائمة أطباء التخصص المعتمدة؛ راجع مسؤول العيادات إذا كان الطبيب غير متاح.");
   if(!firebaseConnected) return void (msg.textContent = "لا يوجد اتصال بالخادم. انتظر عودة الاتصال ثم احفظ؛ اختياراتك محفوظة هنا.");
+  if(!takeover && !confirmClinicHoursIfUnusual(clinicHours,edit?nursingPeriod.clinicHours:null)) return;
   if(!takeover && !edit){
     const current = (await clinicRef.once("value")).val() || {};
     if(nursingSetupSaving||nursingReview!==reviewedAtClick||DISPLAY_SLOT_ID!==roomAtClick||auth.currentUser?.uid!==userAtClick||!nursingPeriodMatches(nursingPeriod,current)) return void (msg.textContent = "تغيرت بيانات الحجرة. ارجع لاختيارها وراجع الفترة الحالية قبل البدء.");
@@ -21077,11 +21132,40 @@ function validClinicHours(v){return v&&Number.isInteger(v.from)&&Number.isIntege
 function clinicHourText(minutes){return ar(Math.floor(minutes/60)%12||12)+':'+String(minutes%60).padStart(2,'0').replace(/[0-9]/g,c=>'٠١٢٣٤٥٦٧٨٩'[Number(c)])+' '+(minutes<720?'ص':'م');}
 function clinicHoursLabel(v){return validClinicHours(v)?'موعد العيادة: من '+clinicHourText(v.from)+' إلى '+clinicHourText(v.to):'موعد العيادة: لم يُحدد';}
 function fillClinicHours(prefix,v){
-  const defaultMeridiem=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Cairo',hour:'2-digit',hourCycle:'h23'}).format(new Date()))<12?'am':'pm';
+  const defaultMeridiem='pm';
   for(const [key,value] of [['From',v?.from],['To',v?.to]]){
     document.getElementById(prefix+key).value=Number.isInteger(value)?String(Math.floor(value/60)%12||12)+':'+String(value%60).padStart(2,'0'):'';
     document.getElementById(prefix+key+'Meridiem').value=Number.isInteger(value)?(value<720?'am':'pm'):defaultMeridiem;
   }
+}
+// Advisory only: align with the system's Cairo operational day (03:00 reset).
+// Check the scheduled start, never modify either saved or newly entered time.
+function clinicHoursWarning(hours,now=Date.now()+dailyVisitServerOffset){
+  if(!validClinicHours(hours))return null;
+  const t=auditCairoParts(now);
+  const current=(t.hour*60+t.minute+1260)%1440+(t.second||0)/60+((now%1000)+1000)%1000/60000;
+  const opMinute=value=>(value+1260)%1440;
+  const gap=Math.abs(opMinute(hours.from)-current);
+  if(gap<=120)return null;
+  const other=value=>(value+720)%1440;
+  const candidates=[
+    {from:other(hours.from),to:other(hours.to)},
+    {from:other(hours.from),to:hours.to}
+  ].filter(v=>validClinicHours(v)&&Math.abs(opMinute(v.from)-current)<=120)
+    .sort((a,b)=>Math.abs((a.to-a.from)-(hours.to-hours.from))-Math.abs((b.to-b.from)-(hours.to-hours.from)));
+  return {gap,suggestion:candidates[0]||null,current:t.hour*60+t.minute};
+}
+function confirmClinicHoursIfUnusual(hours,previous=null){
+  if(validClinicHours(previous)&&hours.from===previous.from&&hours.to===previous.to)return true;
+  const warning=clinicHoursWarning(hours);
+  if(!warning)return true;
+  const suggestion=warning.suggestion;
+  return confirm("مراجعة موعد العيادة قبل الحفظ\n\n"+
+    "الوقت الحالي: "+clinicHourText(warning.current)+"\n"+
+    "الموعد المختار: "+clinicHourText(hours.from)+" — "+clinicHourText(hours.to)+"\n"+
+    "بداية العيادة بعيدة عن الوقت الحالي بأكثر من ساعتين؛ راجعي اختيار صباحًا ومساءً."+
+    (suggestion?"\nهل تقصدين "+clinicHourText(suggestion.from)+" — "+clinicHourText(suggestion.to)+"؟":"")+
+    "\n\nموافق: حفظ الموعد المختار كما هو.\nإلغاء: الرجوع لتصحيح الموعد.");
 }
 function readClinicHours(prefix){
   const v={from:parseClinicHour(document.getElementById(prefix+'From').value,document.getElementById(prefix+'FromMeridiem').value),to:parseClinicHour(document.getElementById(prefix+'To').value,document.getElementById(prefix+'ToMeridiem').value)};
@@ -21098,7 +21182,7 @@ for(const prefix of ['setupHours','editHours'])for(const key of ['From','To']){
 let clinicHoursEditContext=null;
 document.getElementById('editClinicHours').onclick=()=>{
   if(!canControlCurrentRoom())return;
-  clinicHoursEditContext={room:DISPLAY_SLOT_ID,session:nursingLiveSessionStart,period:nursingPeriod?.periodId||'',ref:clinicRef,fence:liveFenceIdentity(),identity:currentNursingIdentity(),admin:isAdminUser(),version:JSON.stringify(state.clinicHours||null)};
+  clinicHoursEditContext={room:DISPLAY_SLOT_ID,session:nursingLiveSessionStart,period:transfer24PeriodId,handover:nursingLiveHandoverId,uid:auth.currentUser?.uid,ref:clinicRef,identity:currentNursingIdentity(),admin:isAdminUser(),version:JSON.stringify(state.clinicHours||null),doctor:state.doctor,clinic:state.clinicName};
   fillClinicHours('editHours',state.clinicHours);
   document.getElementById('clinicHoursMessage').textContent='';
   document.getElementById('clinicHoursDialog').showModal();
@@ -21108,17 +21192,27 @@ document.getElementById('saveClinicHours').onclick=async()=>{
   const hours=readClinicHours('editHours'),message=document.getElementById('clinicHoursMessage'),button=document.getElementById('saveClinicHours'),c=clinicHoursEditContext;
   if(!hours){message.textContent='أدخل الموعدين بشكل صحيح؛ النهاية يجب أن تكون بعد البداية مع مراجعة صباحًا ومساءً.';return;}
   if(!c||c.room!==DISPLAY_SLOT_ID||c.session!==nursingLiveSessionStart||!canControlCurrentRoom()||!firebaseConnected){message.textContent='راجع اتصالك والفترة الحالية ثم افتح التعديل من جديد.';return;}
-  button.disabled=true;document.getElementById('cancelClinicHours').disabled=true;
+  if(wheelWritePending){message.textContent="انتظري تأكيد حفظ الرقم أولًا ثم أعيدي المحاولة.";return;}
+  if(!confirmClinicHoursIfUnusual(hours,state.clinicHours))return;
+  if(JSON.stringify(hours)===c.version){document.getElementById('clinicHoursDialog').close();return;}
+  // Reuse the protected edit path; schedule + audit commit together. Never fall back to an unlogged write.
+  nursingSetupSaving=true;button.disabled=true;document.getElementById('cancelClinicHours').disabled=true;
   message.textContent='جارٍ الحفظ...';
+  let receipt=null;
+  const active=()=>auth.currentUser?.uid===c.uid&&DISPLAY_SLOT_ID===c.room&&location.hash==="#/nurse"&&clinicHoursEditContext===c;
   try{
-    const result=await BrowserFence.transaction(c.ref,c.fence,data=>{
-      if(!data||Number(data.sessionStart||0)!==c.session||!periodIsCurrent(data)||(!c.admin&&!nursingHandoverMatches(data,c.identity))||JSON.stringify(data.clinicHours||null)!==c.version)return;
-      return {...data,clinicHours:hours};
-    },undefined,false);
-    if(!result.committed)throw new Error('changed');
+    const reviewed=await captureTransitionReview(c.room,c.ref),data=reviewed.clinic;
+    if(!active()||!data||data.periodId!==c.period||data.handoverId!==c.handover||Number(data.sessionStart)!==c.session||!periodIsCurrent(data)||(!c.admin&&!nursingHandoverMatches(data,c.identity))||JSON.stringify(data.clinicHours||null)!==c.version||data.doctor!==c.doctor||(data.clinicName||data.specialty)!==c.clinic)throw Error('period-changed');
+    const individual=individualNurseIdentity();
+    receipt=await sendTransition("edit",reviewed,{hoursOnly:true,hours});
+    if(individual)rememberPersonalNursingReceipt(c.room,receipt,individual);
+    if(!active())throw Error('period-changed');
+    const saved=(await (individual?c.ref.get():c.ref.once("value"))).val();
+    if(!active()||!saved||saved.periodId!==c.period||saved.periodId!==receipt.periodId||saved.sessionStart!==receipt.sessionStart||saved.sessionStart!==c.session||saved.handoverId!==receipt.handoverId||saved.doctor!==c.doctor||(saved.clinicName||saved.specialty)!==c.clinic||saved.clinicHours?.from!==hours.from||saved.clinicHours?.to!==hours.to)throw Error('period-changed');
+    nursingPeriod=saved;rememberNursingRoom(saved,saved.nurse);applyClinicSnapshot(saved);
     document.getElementById('clinicHoursDialog').close();
-  }catch(e){message.textContent='تعذر الحفظ أو تغيّرت بيانات الفترة. أغلق التعديل وافتحه من جديد للمراجعة.';}
-  finally{button.disabled=false;document.getElementById('cancelClinicHours').disabled=false;}
+  }catch(e){message.textContent=receipt?'تم تسجيل التعديل لكن تعذر تأكيد التحكم؛ استلمي الفترة الحالية دون تصفير.':e.message==='uncertain-result'?'نتيجة الحفظ غير مؤكدة؛ راجعي الموعد وحالة الفترة دون تصفير.':'تعذر الحفظ أو تغيّرت بيانات الفترة. أغلقي التعديل وافتحيه من جديد للمراجعة.';}
+  finally{nursingSetupSaving=false;button.disabled=false;document.getElementById('cancelClinicHours').disabled=false;if(location.hash==="#/nurse"){renderAll(false);renderBookingStatus();saveNursingResume();}}
 };
 window.addEventListener('hashchange',()=>document.getElementById('clinicHoursDialog').close());
 
@@ -22611,6 +22705,7 @@ route();
               box.append(recordHead,recordTimes);
               if(eligibleException(r)||exceptionEntry(current.exceptions,r))box.append(exceptionControl([r],"period",current.exceptions,saveException));
               if(estimate)box.append(element("small","نهاية الفترة السابقة غير مسجّلة · خارج نسبة الالتزام"));
+              if(r.metadataIncomplete)box.append(element("small","تعديل قديم بلا بيانات نهائية مسجّلة؛ المعروض آخر بيانات متاحة."));
               if(r.available)box.append(element("small","إتاحة الحجرة "+clock(r.available)));
               dayBox.append(box);
             }
@@ -22724,7 +22819,7 @@ route();
     card("تأخير بدء الكشف",number(mean(doctorLate))+" د","الوسيط "+number(quantile(doctorLate,.5))+" · P90 "+number(quantile(doctorLate,.9))+" · "+doctorLate.length+" فترة متأخرة");
     card("كشوفات المجمع · جميع الأطباء",number(current.total),"متوسط اليوم المرصود "+number(current.dailyAverage)+" · "+data.daily.length+" يوم"+(includeComparison?" · التغيّر "+percent(percentageChange(current.total,prior.total)):""));
     card("الكشوفات لكل فترة مكتملة",number(current.caseAverage),current.completed.length+" فترة · متوسط مدة الفترة "+number(current.duration)+" د"+(includeComparison?" · التغيّر "+percent(percentageChange(current.caseAverage,prior.caseAverage)):""));
-    nursingNotes(data.events,term);
+    nursingNotes(clinicReportMetadataEvents(data.events),term);
     const excuseStats=excuseReasonStats(data.exceptions);
     const staffGroups=nursePrepDashboard(current,prior,goal,includeComparison,saveException);
     results.append(renderExcuseStats(excuseStats));
@@ -22737,10 +22832,10 @@ route();
       if(row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain){group.complete++;group.closedCount+=row.total;group.minutes+=(row.confirmedEnd-row.start)/60000;}
     }
     const durationMinutes=row=>row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain ? Math.round((row.confirmedEnd-row.start)/6000)/10 : null;
-    const hPeriods=["التاريخ","الطبيب","التخصص","الحجرة","الموعد المجدول","أول كشف","الإنهاء المسجّل","فرق البدء بالدقائق","الكشوفات","التمريض المستلم","مدة الفترة بالدقائق","حالة النهاية"];
-    const periodRows=current.periods.map(row=>[row.date,row.doctor,row.specialty,row.route.join(" ← "),validClinicHours(row.hours)?clinicHourText(row.hours.from):null,clock(row.start),clock(row.confirmedEnd),row.delay,row.total,row.staff.at(-1)?.name,durationMinutes(row),row.transferUncertain?"نقل يحتاج مراجعة":row.confirmedEnd?"إنهاء مسجل":"لا يوجد إنهاء مؤكد"]);
-    const hPrep=["التاريخ","المجهّز","الطبيب","الحجرة","الموعد المطلوب","التجهيز الفعلي","الفارق الفعلي (+ مبكر / − بعد الموعد)","حالة الالتزام","حالة الاستثناء","السبب","الملاحظات","اعتمد بواسطة (معرّف الحساب)","وقت الاعتماد"];
-    const preparationRows=current.preparations.map(row=>[row.date,row.preparer,row.doctor,row.route.join(" ← "),row.targetText || null,clock(row.opened),preparationIsMeasured(row)?preparationOffsetText(row.prepDifference):null,preparationIsMeasured(row)?approvedException(current.exceptions,row)?"بعذر":preparationIsLate(row.prepDifference)?"متأخرة":"في الموعد":"خارج القياس",...(()=>{const e=exceptionEntry(current.exceptions,row);return [!current.exceptions?.available?"غير متاح":e?.action==="approve"?(eligibleException(row)?"مستثناة":"عذر سابق — لا يؤثر على الالتزام"):e?.action==="revoke"?"أُلغي الاستثناء":"—",e?.reason,e?.note,e?.actorUid,clock(e?.at)];})()]);
+    const hPeriods=["التاريخ","الطبيب","التخصص","الحجرة","الموعد المجدول","أول كشف","الإنهاء المسجّل","فرق البدء بالدقائق","الكشوفات","التمريض المستلم","مدة الفترة بالدقائق","حالة النهاية","مراجعة البيانات"];
+    const periodRows=current.periods.map(row=>[row.date,row.doctor,row.specialty,row.route.join(" ← "),validClinicHours(row.hours)?clinicHourText(row.hours.from):null,clock(row.start),clock(row.confirmedEnd),row.delay,row.total,row.staff.at(-1)?.name,durationMinutes(row),row.transferUncertain?"نقل يحتاج مراجعة":row.confirmedEnd?"إنهاء مسجل":"لا يوجد إنهاء مؤكد",row.metadataIncomplete?"تعديل قديم بلا بيانات نهائية":null]);
+    const hPrep=["التاريخ","المجهّز","الطبيب","الحجرة","الموعد المطلوب","التجهيز الفعلي","الفارق الفعلي (+ مبكر / − بعد الموعد)","حالة الالتزام","حالة الاستثناء","السبب","الملاحظات","اعتمد بواسطة (معرّف الحساب)","وقت الاعتماد","مراجعة البيانات"];
+    const preparationRows=current.preparations.map(row=>[row.date,row.preparer,row.doctor,row.route.join(" ← "),row.targetText || null,clock(row.opened),preparationIsMeasured(row)?preparationOffsetText(row.prepDifference):null,preparationIsMeasured(row)?approvedException(current.exceptions,row)?"بعذر":preparationIsLate(row.prepDifference)?"متأخرة":"في الموعد":"خارج القياس",...(()=>{const e=exceptionEntry(current.exceptions,row);return [!current.exceptions?.available?"غير متاح":e?.action==="approve"?(eligibleException(row)?"مستثناة":"عذر سابق — لا يؤثر على الالتزام"):e?.action==="revoke"?"أُلغي الاستثناء":"—",e?.reason,e?.note,e?.actorUid,clock(e?.at)];})(),row.metadataIncomplete?"تعديل قديم بلا بيانات نهائية":null]);
     const doctorRows=Array.from(doctors,([name,value])=>[name,value.count,value.complete,value.complete?Math.round(value.closedCount/value.complete*10)/10:null,value.complete?Math.round(value.minutes/value.complete*10)/10:null,value.measured,value.measured?Math.round(value.onTime*1000/value.measured)/10:null]);
     const hDoctors=["الطبيب","الإجمالي","الفترات المكتملة","متوسط الكشوفات","متوسط المدة بالدقائق","فترات قياس البدء","الالتزام بالبدء ٪"];
     const buckets=[["قبل الموعد",value=>value<0],["في الدقيقة المحددة",value=>value===0],["بعد الموعد حتى ٥ دقائق",value=>value>0&&!preparationIsLate(value)],["أكثر من ٥ حتى ١٥ دقيقة",value=>preparationIsLate(value)&&value<=15],["أكثر من ١٥ دقيقة",value=>value>15]];
@@ -22754,7 +22849,7 @@ route();
     table("الكشوفات لكل طبيب",hDoctors,doctorRows);
     const specialties=specialtyReport(current,prior,includeComparison,term);
     organizePerformanceBoxes(specialties);
-    const names=new Map(data.events.filter(event=>event.action==="clinic_prepared" && auditPeriodKey(event) && event.details?.doctor && event.details.doctor!=="—").map(event=>[auditPeriodKey(event),doctorDisplayFromData(event.details)]));
+    const names=new Map(clinicReportMetadataEvents(data.events).filter(event=>event.action==="clinic_prepared" && auditPeriodKey(event) && event.details?.doctor && event.details.doctor!=="—").map(event=>[auditPeriodKey(event),doctorDisplayFromData(event.details)]));
     const updates=data.events.map(event=>[event, event.details?.doctor&&event.details.doctor!=="—"?doctorDisplayFromData(event.details):names.get(auditPeriodKey(event))]).filter(([,name])=>!term||reportSearchKey(name||"").includes(term));
     const percentage=value=>value==null?null:{t:"n",v:value/100,z:"0.0%"};
     return [
