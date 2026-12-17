@@ -13566,7 +13566,7 @@ function buildPeriodReport(events){
     // Delay is a room/period indicator only: no pre-preparation assignment history is available.
     const sameLivePeriod = !row.transferUncertain && !row.resetAt && samePeriod && (!row.periodId || live.periodId===row.periodId);
     const firstReason = row.first ? "" : sameLivePeriod && !row.end && live.status==="idle" && live.prepared===true ? "لم يبدأ الكشف" : sameLivePeriod && !row.end && ["active","break"].includes(live.status) && live.maxReached===0 && live.current===0 ? "لم يُسجّل أول دور بعد" : "لا يوجد توقيت مسجّل";
-    return {nurse,preparer,prepRole:event.actorRole,prepUid:typeof event.actorUid==='string'?event.actorUid.trim():'',assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,prepDifference:row.prepDifference,estimatedDelay,targetText,firstReason,resetAt:row.resetAt,
+    return {nurse,preparer,prepRole:event.actorRole,prepEventId:event.id||'',prepEventCreatedAt:event.createdAt,prepUid:typeof event.actorUid==='string'?event.actorUid.trim():'',assignedNurse,clinic,doctor,room:event.roomId,route:row.route,opened:row.opened,previous:row.previous,previousReason:row.previousReason,available:row.availableBeforePreparation,prepDifference:row.prepDifference,estimatedDelay,targetText,firstReason,resetAt:row.resetAt,
       first:row.first,firstActor:row.firstActor||"",activity:row.activity,schedule,delay,transferUncertain:!!row.transferUncertain,end:row.end,ongoing:sameLivePeriod && (["active","break"].includes(live.status) || (live.status==="idle" && live.prepared===true)),
       key:reportSearchKey([nurse,preparer,assignedNurse,clinic,doctor,samePeriod ? live.doctor : "",...row.route,...row.activity.map(a=>a.actor)].join(" "))};
   }).sort((a,b)=>a.opened-b.opened);
@@ -21652,6 +21652,13 @@ route();
 #view-admin #performanceResults .np-pair{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 #view-admin #performanceResults .np-pill{border-radius:8px;font-size:13px;font-weight:700;padding:4px 9px}
 #view-admin #performanceResults .np-detail button{min-height:44px}
+#view-admin #performanceResults .np-exception{display:grid;gap:6px;min-width:0}
+#view-admin #performanceResults .np-exception:empty{display:none}
+#view-admin #performanceResults .np-exception-btn{border:1px solid #d8c8d0;background:#f9f3f6;color:#64243b;font-weight:700;border-radius:9px;padding:7px 10px;text-align:center}
+#view-admin #performanceResults .np-exception-form{display:grid;gap:8px;background:#f7f4f6;padding:10px;border-radius:10px;min-width:0}
+#view-admin #performanceResults .np-exception-form :is(select,textarea,button){width:100%;min-width:0;padding:8px;border:1px solid #d8c8d0;border-radius:8px;font:inherit}
+#view-admin #performanceResults .np-exception-form button[type=submit]{background:#14655a;color:white;font-weight:700}
+#view-admin #performanceResults .np-exception-unavailable{background:#fff3df;color:#874409;padding:9px;border-radius:9px}
 #view-admin #performanceResults .np-panel{container-type:inline-size}
 @container (max-width:355px){#view-admin #performanceResults .np-facts.np-four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (max-width:300px){#view-admin #performanceResults .np-filter{grid-template-columns:minmax(0,1fr)}}
@@ -21903,6 +21910,7 @@ route();
   const format=new Intl.NumberFormat("ar-EG",{maximumFractionDigits:1});
   const dateFormatter=new Intl.DateTimeFormat("sv-SE",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit",day:"2-digit"});
   let result=null, generation=0;
+  let exceptionWriteBusy=false;
   const sum=values=>values.reduce((total,value)=>total+value,0);
   const mean=values=>values.length?sum(values)/values.length:null;
   const rate=(count,total)=>total?100*count/total:null;
@@ -21945,13 +21953,67 @@ route();
     snapshot.forEach(child=>{events.push({...child.val(),id:child.key});});
     return buildData(events,first,last);
   }
+  // Existing, admin-only performanceReviews path; original audit entries are immutable.
+  const exceptionPath="performanceReviews";
+  const reasonLabels={late_assignment:"تكليف متأخر",coverage:"تغطية عيادة أخرى",other_work:"ظروف تشغيلية أو مهام عمل أخرى",technical:"عطل تقني",other:"أسباب أخرى",no_excuse:"إلغاء العذر",unreviewed:"لم يُراجع"};
+  const exceptionReasons=["late_assignment","coverage","other_work","technical","other"];
+  const validExceptionId=v=>typeof v==="string"&&/^[-_a-zA-Z0-9]{1,128}$/.test(v);
+  const validExceptionDay=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+  const eligibleException=r=>r?.prepRole==="nurse"&&validExceptionId(r.prepUid)&&validExceptionId(r.prepEventId)&&validExceptionDay(r.date)&&Number.isSafeInteger(r.prepEventCreatedAt)&&r.prepEventCreatedAt>0&&Number.isFinite(r.prepDifference)&&r.prepDifference>0&&!r.transferUncertain&&r.preparer&&r.preparer!=="غير مسجّل";
+  function parseExceptionRecord(raw){
+    const map=new Map();let count=0;
+    for(const [id,v] of Object.entries(raw||{})){
+      if(++count>readCap||!/^[-_a-zA-Z0-9]{20}$/.test(id)||!v||!validExceptionId(v.sourceLogId)||!validExceptionId(v.nurseUid)||!validExceptionId(v.reviewerUid)||
+        !Number.isSafeInteger(v.sourceCreatedAt)||v.sourceCreatedAt<=0||!Number.isSafeInteger(v.reviewedAt)||v.reviewedAt<=0||
+        !Object.prototype.hasOwnProperty.call(reasonLabels,v.reason)||typeof v.note!=="string"||v.note.length>500||!["count","exclude"].includes(v.decision)||
+        (v.decision==="exclude"&&!exceptionReasons.includes(v.reason))||(v.reason==="other"&&!v.note.trim()))throw Error("exceptions-invalid");
+      const old=map.get(v.sourceLogId);
+      if(old&&(old.nurseUid!==v.nurseUid||old.sourceCreatedAt!==v.sourceCreatedAt))throw Error("exceptions-invalid");
+      if(!old||v.reviewedAt>old.at||(v.reviewedAt===old.at&&id>old.id))map.set(v.sourceLogId,{id,sourceLogId:v.sourceLogId,sourceCreatedAt:v.sourceCreatedAt,nurseUid:v.nurseUid,action:v.decision==="exclude"?"approve":"revoke",reason:reasonLabels[v.reason],reasonCode:v.reason,note:v.note,actorUid:v.reviewerUid,at:v.reviewedAt});
+    }
+    return map;
+  }
+  function exceptionEntry(ledger,r){
+    if(!ledger?.available||!eligibleException(r))return null;
+    const record=ledger.records.get(r.prepEventId);
+    return record&&record.nurseUid===r.prepUid&&record.sourceCreatedAt===r.prepEventCreatedAt?record:null;
+  }
+  function approvedException(ledger,r){
+    const entry=exceptionEntry(ledger,r);
+    return entry?.action==="approve"?entry:null;
+  }
+  async function readExceptions(first,last){
+    let timer;
+    try{
+      if(!firebaseConnected||!isAdminUser())throw Error("exceptions-offline");
+      const uid=auth.currentUser?.uid;
+      const read=queueApp.database().ref(exceptionPath).orderByChild("sourceCreatedAt").startAt(first).endAt(last-1).limitToFirst(readCap+1).once("value");
+      const snap=await Promise.race([read,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("exceptions-timeout")),7000);})]);
+      if(!firebaseConnected||!isAdminUser()||auth.currentUser?.uid!==uid||snap.numChildren()>readCap)throw Error("exceptions-unavailable");
+      return {available:true,records:parseExceptionRecord(snap.val())};
+    }catch(error){return {available:false,records:new Map()};}
+    finally{clearTimeout(timer);}
+  }
+  function makeExceptionRevision(r,decision,reason,note,uid,at){
+    if(!eligibleException(r)||!["count","exclude"].includes(decision)||!validExceptionId(uid)||!exceptionReasons.includes(reason)||typeof note!=="string"||note.length>500||(reason==="other"&&!note.trim()))throw Error("exceptions-invalid");
+    return {sourceLogId:r.prepEventId,sourceCreatedAt:r.prepEventCreatedAt,nurseUid:r.prepUid,reason,note:note.trim(),decision,reviewerUid:uid,reviewedAt:at};
+  }
+  function exceptionTargets(rows,ledger,decision){
+    const seen=new Set();
+    return rows.filter(r=>{
+      if(!eligibleException(r)||seen.has(r.prepEventId))return false;
+      seen.add(r.prepEventId);
+      return decision==="exclude"?!approvedException(ledger,r):!!approvedException(ledger,r);
+    });
+  }
   function summarize(data,term){
     const periods=data.periods.filter(row=>!term || reportSearchKey(row.doctor).includes(term));
     const preparations=data.preparations.filter(row=>!term || reportSearchKey(row.doctor).includes(term));
     const delays=periods.map(row=>row.delay).filter(Number.isFinite);
-    const prep=preparations.map(row=>row.prepDifference).filter(Number.isFinite);
+    const prep=preparations.filter(row=>!approvedException(data.exceptions,row)).map(row=>row.prepDifference).filter(Number.isFinite);
+    const excused=preparations.filter(row=>approvedException(data.exceptions,row)).length;
     const completed=periods.filter(row=>row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain);
-    return {periods,preparations,delays,prep,completed,
+    return {periods,preparations,delays,prep,completed,excused,exceptions:data.exceptions,
       doctorRate:rate(delays.filter(value=>value<=0).length,delays.length),
       prepRate:rate(prep.filter(value=>value<=0).length,prep.length),
       doctorCount:sum(periods.map(row=>row.total)),caseAverage:mean(completed.map(row=>row.total)),
@@ -21999,16 +22061,17 @@ route();
     return [[values.length,center,deviation,skew,inBand(1),inBand(2),inBand(3)]];
   }
   const clock=at=>at?reportClock(at):null;
-  function nurseGroups(rows){
+  function nurseGroups(rows,ledger){
  const map=new Map();
  for(const r of rows){
   if(r.prepRole!=="nurse"||!r.prepUid||!r.preparer||r.preparer==="غير مسجّل")continue;
-  if(!map.has(r.prepUid))map.set(r.prepUid,{id:r.prepUid,name:r.preparer,last:0,rows:[],days:new Map(),ok:0,late:0,excluded:0,delay:0,max:0});
+  if(!map.has(r.prepUid))map.set(r.prepUid,{id:r.prepUid,name:r.preparer,last:0,rows:[],days:new Map(),ok:0,late:0,excluded:0,excused:0,delay:0,max:0});
   const g=map.get(r.prepUid);g.rows.push(r);
   if(r.opened>=g.last){g.name=r.preparer;g.last=r.opened;}
-  if(!g.days.has(r.date))g.days.set(r.date,{ok:0,late:0,excluded:0});
+  if(!g.days.has(r.date))g.days.set(r.date,{ok:0,late:0,excluded:0,excused:0});
   const d=g.days.get(r.date);
   if(!Number.isFinite(r.prepDifference)||r.transferUncertain){g.excluded++;d.excluded++;}
+  else if(approvedException(ledger,r)){g.excused++;d.excused++;}
   else if(r.prepDifference<=0){g.ok++;d.ok++;}
   else{g.late++;d.late++;g.delay+=r.prepDifference;g.max=Math.max(g.max,r.prepDifference);}
  }
@@ -22262,18 +22325,53 @@ route();
     });
   }
 
-  function nursePrepDashboard(current,prior,goal,includeComparison){
-    const groups=nurseGroups(current.preparations),old=new Map(nurseGroups(prior.preparations).map(g=>[g.id,g]));
+  function exceptionControl(rows,scope,ledger,saveException){
+    const box=piece("div","np-exception");
+    if(!ledger?.available||!rows.length)return box;
+    const r=rows[0],day=scope==="day",previous=!day?exceptionEntry(ledger,r):null;
+    if(previous)box.append(element("small",(previous.action==="approve"?"عذر معتمد: ":"آخر قرار: إلغاء الاستثناء · ")+previous.reason+(previous.note?" · "+previous.note:"")+" · "+clock(previous.at)),element("small","معرّف حساب الاعتماد/الإلغاء: "+previous.actorUid));
+    for(const decision of ["exclude","count"]){
+      const targets=exceptionTargets(rows,ledger,decision);
+      if(!targets.length)continue;
+      const approving=decision==="exclude";
+      const button=element("button",(approving?"اعتماد استثناء ":"إلغاء استثناء ")+(day?"اليوم ("+number(targets.length)+" فترة)":"الفترة"));
+      button.type="button";button.className="np-exception-btn";
+      button.onclick=()=>{
+        if(exceptionWriteBusy||!isAdminUser()||box.querySelector("form"))return;
+        const form=piece("form","np-exception-form"),select=element("select"),note=element("textarea");
+        const label=element("label",approving?"سبب الاستثناء":"سبب إلغاء الاستثناء");
+        select.setAttribute("aria-label","سبب الاستثناء");for(const reason of exceptionReasons)select.add(new Option(reasonLabels[reason],reason));
+        if(previous&&exceptionReasons.includes(previous.reasonCode))select.value=previous.reasonCode;
+        note.placeholder=approving?"ملاحظات المسؤول (اختياري)":"ملاحظات الإلغاء (اختياري)";note.maxLength=500;note.rows=2;note.setAttribute("aria-label","ملاحظات المسؤول");
+        const submit=element("button",approving?"تأكيد الاعتماد":"تأكيد الإلغاء"),cancel=element("button","رجوع");
+        submit.type="submit";cancel.type="button";cancel.onclick=()=>form.remove();
+        form.append(label,select,note,element("small",day?"القرار يشمل "+number(targets.length)+" فترة متأخرة مقاسة ومسجلة لهذا الحساب في يوم التشغيل المختار فقط. لا يشمل أي تجهيز يسجل لاحقًا.":"التوقيت الفعلي يبقى كما هو؛ القرار يؤثر على نسبة الالتزام فقط."),submit,cancel);
+        form.onsubmit=async event=>{
+          event.preventDefault();if(exceptionWriteBusy)return;
+          if(select.value==="other"&&!note.value.trim()){note.setCustomValidity("اكتب السبب");note.reportValidity();return;}
+          submit.disabled=true;cancel.disabled=true;
+          try{await saveException(targets,decision,select.value,note.value);}
+          finally{submit.disabled=false;cancel.disabled=false;}
+        };
+        note.oninput=()=>note.setCustomValidity("");select.onchange=()=>note.setCustomValidity("");
+        box.append(form);
+      };
+      box.append(button);
+    }
+    return box;
+  }
+  function nursePrepDashboard(current,prior,goal,includeComparison,saveException){
+    const groups=nurseGroups(current.preparations,current.exceptions),old=new Map(nurseGroups(prior.preparations,prior.exceptions).map(g=>[g.id,g]));
     const section=element("section");section.className="np-panel";
     const head=element("div");head.className="np-header";
     head.append(element("h2","التزام التمريض بتجهيز العيادات"),element("p","قبل ٣٠ دقيقة أو فور إتاحة الحجرة بعد الفترة السابقة · "+prettyDay(from.value)+(from.value===to.value?"":" — "+prettyDay(to.value))));
     const body=element("div");body.className="np-body";
     const metrics=element("div");metrics.className="np-grid";
-    const ok=sum(groups.map(g=>g.ok)),late=sum(groups.map(g=>g.late)),excluded=sum(groups.map(g=>g.excluded)),other=current.preparations.length-ok-late-excluded;
-    for(const [label,value] of [["نسبة الالتزام",percent(rate(ok,ok+late))],["الفترات المقاسة",ok+late],["في الموعد",ok],["متأخرة",late],["أفراد التمريض",groups.length],["خارج القياس",excluded]]){
+    const ok=sum(groups.map(g=>g.ok)),late=sum(groups.map(g=>g.late)),excluded=sum(groups.map(g=>g.excluded)),excused=sum(groups.map(g=>g.excused)),other=current.preparations.length-ok-late-excluded-excused;
+    for(const [label,value] of [["نسبة الالتزام",percent(rate(ok,ok+late))],["الفترات المقاسة",ok+late],["في الموعد",ok],["متأخرة",late],["أفراد التمريض",groups.length],["بعذر معتمد",excused],["خارج القياس",excluded]]){
       const cell=element("div");cell.className="np-kpi";cell.append(element("small",label),element("strong",typeof value==="number"?number(value):value));metrics.append(cell);
     }
-    const info=element("details"),note=element("p","التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+number(other)+". لا تدخل الفترات خارج القياس في النسبة.");note.className="np-note";
+    const info=element("details"),note=element("p","التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+number(other)+". لا تدخل الفترات خارج القياس أو المعتمدة بعذر في النسبة.");note.className="np-note";
     const controls=element("div");controls.className="np-filter";
     const search=element("input");search.type="search";search.placeholder="بحث باسم التمريض";search.setAttribute("aria-label","بحث باسم التمريض");
     const sort=element("select");sort.setAttribute("aria-label","ترتيب التمريض");
@@ -22294,12 +22392,13 @@ route();
         line.append(element("span",g.name),score);summary.append(line);
         if(g.score!=null){const bar=element("div"),fill=element("span");bar.className="np-bar";fill.style.width=g.score+"%";bar.append(fill);summary.append(bar);}
         const prev=old.get(g.id);
-        summary.append(facts([["الفترات",number(g.rows.length)],["في الموعد",number(g.ok),"np-good"],["متأخرة",number(g.late),g.late?"np-warn":""],["خارج القياس",number(g.excluded),"np-neutral"]],true));
-        if(includeComparison&&prev?.score!=null&&g.score!=null)summary.append(element("small","فرق الالتزام "+number(g.score-prev.score)+" نقطة مئوية"));
+        summary.append(facts([["الفترات",number(g.rows.length)],["في الموعد",number(g.ok),"np-good"],["متأخرة",number(g.late),g.late?"np-warn":""],["بعذر معتمد",number(g.excused),"np-good"],["خارج القياس",number(g.excluded),"np-neutral"]],true));
+        if(includeComparison&&current.exceptions?.available&&prior.exceptions?.available&&prev?.score!=null&&g.score!=null)summary.append(element("small","فرق الالتزام "+number(g.score-prev.score)+" نقطة مئوية"));
         item.append(summary);
         expandCard(item,d=>{
           if(g.late){const delays=fold("تفاصيل التأخير");delays.lastChild.append(facts([["متوسط التأخير",number(g.delay/g.late)+" د"],["أقصى تأخير",number(g.max)+" د"],["إجمالي التأخير",number(g.delay)+" د"]]));d.append(delays);}
           const rows=[...g.rows].sort((a,b)=>b.opened-a.opened);
+          const dayRows=new Map();for(const row of rows)if(eligibleException(row)){if(!dayRows.has(row.date))dayRows.set(row.date,[]);dayRows.get(row.date).push(row);}
           let count=0,dayBox;
           const more=element("button","عرض المزيد");more.type="button";
           function next(){
@@ -22309,7 +22408,9 @@ route();
                 const day=g.days.get(r.date);
                 const group=fold(prettyDay(r.date)+" · "+percent(rate(day.ok,day.ok+day.late)));
                 dayBox=group.lastChild;
-                dayBox.append(element("small",number(day.ok)+" في الموعد · "+number(day.late)+" متأخرة · "+number(day.excluded)+" خارج القياس"));
+                dayBox.append(element("small",number(day.ok)+" في الموعد · "+number(day.late)+" متأخرة · "+number(day.excluded)+" خارج القياس · "+number(day.excused)+" بعذر معتمد"));
+                const dayRow=dayRows.get(r.date);
+                if(dayRow&&!reportSearchKey(doctor.value).trim())dayBox.append(exceptionControl(dayRow,"day",current.exceptions,saveException));else if(dayRow)dayBox.append(element("small","لإدارة اليوم بالكامل امسح فلتر الطبيب أولًا."));
                 d.append(group);
               }
               count++;
@@ -22320,6 +22421,9 @@ route();
               const label=r.transferUncertain?"نقل يحتاج مراجعة":!measured?"خارج القياس":(delay>0?"تأخير "+number(delay)+" د":"في الموعد")+(estimate?" · تقديري":"");
               const badge=piece("span","np-pill "+(!measured?"np-neutral":delay>30?"np-bad":delay>0?"np-warn":"np-good"),label);
               box.append(pair(r.doctor,"حجرة "+digits(r.room)),pair("موعد العيادة",digits(r.schedule)),pair("التجهيز الفعلي",clock(r.opened)),pair(r.clinic,badge));
+              const excuse=approvedException(current.exceptions,r);
+              if(excuse)box.append(piece("span","np-pill np-good","مستثناة بعذر · "+excuse.reason),element("small",excuse.note||"عذر معتمد"));
+              if(eligibleException(r))box.append(exceptionControl([r],"period",current.exceptions,saveException));
               if(estimate)box.append(element("small","نهاية الفترة السابقة غير مسجّلة · خارج نسبة الالتزام"));
               if(r.available)box.append(element("small","إتاحة الحجرة "+clock(r.available)));
               dayBox.append(box);
@@ -22333,7 +22437,7 @@ route();
       if(!shown.length)list.append(element("p","لا توجد نتائج مطابقة."));
     }
     search.addEventListener("input",refresh);sort.addEventListener("change",refresh);filter.addEventListener("change",refresh);
-    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),note);body.append(metrics,info,controls,list);section.append(head,body);results.append(section);refresh();return groups;
+    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),note);if(!current.exceptions?.available)body.append(piece("p","np-exception-unavailable","لم تتوفر قراءة الأعذار المعتمدة. النتائج المعروضة دون الاستثناءات، والاعتماد متوقف حتى تتاح الخدمة."));body.append(metrics,info,controls,list);section.append(head,body);results.append(section);refresh();return groups;
   }
 
   // Keep navigation local to the current report.
@@ -22380,21 +22484,21 @@ route();
     for(const {pane,nodes} of panes)pane.append(...nodes);
     results.replaceChildren(navigation,...panes.map(item=>item.pane));select(-1);
   }
-  function render(data,comparison,term,goal,includeComparison){
+  function render(data,comparison,term,goal,includeComparison,saveException){
     results.replaceChildren();
     const current=summarize(data,term), prior=summarize(comparison,term);
     const prepLate=current.prep.filter(value=>value>0), doctorLate=current.delays.filter(value=>value>0);
     const prepOn=current.prep.length-prepLate.length, doctorOn=current.delays.length-doctorLate.length;
     const caption=(ok,count,total)=>ok+" من "+count+" · خارج القياس "+(total-count);
     const compareRate=(value,baseline)=>includeComparison && value!=null && baseline!=null?" · الفرق "+number(value-baseline)+" نقطة مئوية":"";
-    card("التجهيز في الموعد",percent(current.prepRate),caption(prepOn,current.prep.length,current.preparations.length)+compareRate(current.prepRate,prior.prepRate)+(goal!=null && current.prepRate!=null?" · الفرق عن الهدف "+number(current.prepRate-goal)+" نقطة مئوية":""),current.prepRate);
+    card("التجهيز في الموعد",percent(current.prepRate),caption(prepOn,current.prep.length,current.preparations.length-current.excused)+" · بعذر "+number(current.excused)+(current.exceptions?.available?"":" · دون الاستثناءات")+compareRate(current.prepRate,current.exceptions?.available&&prior.exceptions?.available?prior.prepRate:null)+(goal!=null && current.prepRate!=null?" · الفرق عن الهدف "+number(current.prepRate-goal)+" نقطة مئوية":""),current.prepRate);
     card("بدء الكشف في الموعد",percent(current.doctorRate),caption(doctorOn,current.delays.length,current.periods.length)+compareRate(current.doctorRate,prior.doctorRate),current.doctorRate);
     card("تأخير التجهيز",number(mean(prepLate))+" د","الوسيط "+number(quantile(prepLate,.5))+" · P90 "+number(quantile(prepLate,.9))+" · "+prepLate.length+" فترة متأخرة");
     card("تأخير بدء الكشف",number(mean(doctorLate))+" د","الوسيط "+number(quantile(doctorLate,.5))+" · P90 "+number(quantile(doctorLate,.9))+" · "+doctorLate.length+" فترة متأخرة");
     card("كشوفات المجمع · جميع الأطباء",number(current.total),"متوسط اليوم المرصود "+number(current.dailyAverage)+" · "+data.daily.length+" يوم"+(includeComparison?" · التغيّر "+percent(percentageChange(current.total,prior.total)):""));
     card("الكشوفات لكل فترة مكتملة",number(current.caseAverage),current.completed.length+" فترة · متوسط مدة الفترة "+number(current.duration)+" د"+(includeComparison?" · التغيّر "+percent(percentageChange(current.caseAverage,prior.caseAverage)):""));
     nursingNotes(data.events,term);
-    const staffGroups=nursePrepDashboard(current,prior,goal,includeComparison);
+    const staffGroups=nursePrepDashboard(current,prior,goal,includeComparison,saveException);
     const doctors=new Map();
     for(const row of current.periods){
       if(!doctors.has(row.doctor)) doctors.set(row.doctor,{count:0,complete:0,closedCount:0,minutes:0,measured:0,onTime:0});
@@ -22406,8 +22510,8 @@ route();
     const durationMinutes=row=>row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain ? Math.round((row.confirmedEnd-row.start)/6000)/10 : null;
     const hPeriods=["التاريخ","الطبيب","التخصص","الحجرة","الموعد المجدول","أول كشف","الإنهاء المسجّل","فرق البدء بالدقائق","الكشوفات","التمريض المستلم","مدة الفترة بالدقائق","حالة النهاية"];
     const periodRows=current.periods.map(row=>[row.date,row.doctor,row.specialty,row.route.join(" ← "),validClinicHours(row.hours)?clinicHourText(row.hours.from):null,clock(row.start),clock(row.confirmedEnd),row.delay,row.total,row.staff.at(-1)?.name,durationMinutes(row),row.transferUncertain?"نقل يحتاج مراجعة":row.confirmedEnd?"إنهاء مسجل":"لا يوجد إنهاء مؤكد"]);
-    const hPrep=["التاريخ","المجهّز","الطبيب","الحجرة","الموعد المطلوب","التجهيز الفعلي","التأخير بالدقائق"];
-    const preparationRows=current.preparations.map(row=>[row.date,row.preparer,row.doctor,row.route.join(" ← "),row.targetText || null,clock(row.opened),row.delay]);
+    const hPrep=["التاريخ","المجهّز","الطبيب","الحجرة","الموعد المطلوب","التجهيز الفعلي","التأخير الفعلي بالدقائق","حالة الاستثناء","السبب","الملاحظات","اعتمد بواسطة (معرّف الحساب)","وقت الاعتماد"];
+    const preparationRows=current.preparations.map(row=>[row.date,row.preparer,row.doctor,row.route.join(" ← "),row.targetText || null,clock(row.opened),row.delay,...(()=>{const e=exceptionEntry(current.exceptions,row);return [!current.exceptions?.available?"غير متاح":e?.action==="approve"?"مستثناة":e?.action==="revoke"?"أُلغي الاستثناء":"—",e?.reason,e?.note,e?.actorUid,clock(e?.at)];})()]);
     const doctorRows=Array.from(doctors,([name,value])=>[name,value.count,value.complete,value.complete?Math.round(value.closedCount/value.complete*10)/10:null,value.complete?Math.round(value.minutes/value.complete*10)/10:null,value.measured,value.measured?Math.round(value.onTime*1000/value.measured)/10:null]);
     const hDoctors=["الطبيب","الإجمالي","الفترات المكتملة","متوسط الكشوفات","متوسط المدة بالدقائق","فترات قياس البدء","الالتزام بالبدء ٪"];
     const buckets=[["قبل الموعد",value=>value<0],["في الدقيقة المحددة",value=>value===0],["١ إلى ٥ دقائق",value=>value>0&&value<=5],["٦ إلى ١٥ دقيقة",value=>value>5&&value<=15],["أكثر من ١٥ دقيقة",value=>value>15]];
@@ -22425,7 +22529,7 @@ route();
     const updates=data.events.map(event=>[event, event.details?.doctor&&event.details.doctor!=="—"?doctorDisplayFromData(event.details):names.get(auditPeriodKey(event))]).filter(([,name])=>!term||reportSearchKey(name||"").includes(term));
     const percentage=value=>value==null?null:{t:"n",v:value/100,z:"0.0%"};
     return [
-      ["ملخص الأداء", [["من","إلى","بحث الطبيب"],[from.value,to.value,doctor.value],[],["المؤشر","النتيجة","عينة القياس","الفترة المقارنة"],["التجهيز في الموعد",percentage(current.prepRate),current.prep.length,percentage(prior.prepRate)],["بدء الكشف في الموعد",percentage(current.doctorRate),current.delays.length,percentage(prior.doctorRate)],["الكشوفات المحتسبة بالمجمع",current.total,data.daily.length,includeComparison?prior.total:null],["الكشوفات لكل فترة مكتملة",current.caseAverage,current.completed.length,prior.caseAverage],
+      ["ملخص الأداء", [["من","إلى","بحث الطبيب"],[from.value,to.value,doctor.value],[],["المؤشر","النتيجة","عينة القياس","الفترة المقارنة"],["التجهيز في الموعد",percentage(current.prepRate),current.prep.length,current.exceptions?.available&&prior.exceptions?.available?percentage(prior.prepRate):null],["الفترات المستثناة بعذر",current.exceptions?.available?current.excused:null,null,prior.exceptions?.available?prior.excused:null],["قراءة الاستثناءات",current.exceptions?.available?"متاحة":"غير متاحة — النتائج دون الاستثناءات"],["بدء الكشف في الموعد",percentage(current.doctorRate),current.delays.length,percentage(prior.doctorRate)],["الكشوفات المحتسبة بالمجمع",current.total,data.daily.length,includeComparison?prior.total:null],["الكشوفات لكل فترة مكتملة",current.caseAverage,current.completed.length,prior.caseAverage],
         ["متوسط مدة الفترة بالدقائق",current.duration,current.completed.length,prior.duration],
         ["متوسط اليوم المرصود للمجمع",current.dailyAverage,data.daily.length,prior.dailyAverage],
         ["هدف التجهيز",percentage(goal)],["الفارق عن الهدف بالنقاط المئوية",goal!=null && current.prepRate!=null?current.prepRate-goal:null],
@@ -22435,9 +22539,9 @@ route();
         [],["الفترة السابقة",includeComparison?operationDate(Date.parse(from.value+"T12:00:00Z")*2-Date.parse(to.value+"T12:00:00Z")-dayMs):null,includeComparison?operationDate(Date.parse(from.value+"T12:00:00Z")-dayMs):null],
         ["البداية حسب أول نداء عادي أو دخول طارئ غير ملغى والنهاية حسب تسجيل التمريض. المدة تشمل الاستراحات."]]],
       ["فترات الأطباء",[hPeriods,...periodRows.map((row,i)=>{const source=current.periods[i];return [...row.slice(0,5),dateCell(source.start),dateCell(source.confirmedEnd),...row.slice(7)];})]],
-      ["تجهيز التمريض",[hPrep,...preparationRows.map((row,i)=>[...row.slice(0,5),dateCell(current.preparations[i].opened),row[6]])]],
-      ["التزام أفراد التمريض",[["التمريض","في الموعد","متأخرة","خارج القياس","النسبة","متوسط التأخير","أقصى تأخير","إجمالي التأخير"],...staffGroups.map(g=>[g.name,g.ok,g.late,g.excluded,percentage(g.score),g.late?g.delay/g.late:null,g.late?g.max:null,g.delay])]],
-      ["التزام التمريض يوميا",[["التمريض","اليوم","في الموعد","متأخرة","خارج القياس","النسبة"],...staffGroups.flatMap(g=>[...g.days].map(([day,d])=>[g.name,day,d.ok,d.late,d.excluded,percentage(rate(d.ok,d.ok+d.late))]))]],
+      ["تجهيز التمريض",[hPrep,...preparationRows.map((row,i)=>[...row.slice(0,5),dateCell(current.preparations[i].opened),...row.slice(6)])]],
+      ["التزام أفراد التمريض",[["التمريض","في الموعد","متأخرة","خارج القياس","بعذر معتمد","النسبة","متوسط التأخير","أقصى تأخير","إجمالي التأخير"],...staffGroups.map(g=>[g.name,g.ok,g.late,g.excluded,g.excused,percentage(g.score),g.late?g.delay/g.late:null,g.late?g.max:null,g.delay])]],
+      ["التزام التمريض يوميا",[["التمريض","اليوم","في الموعد","متأخرة","خارج القياس","بعذر معتمد","النسبة"],...staffGroups.flatMap(g=>[...g.days].map(([day,d])=>[g.name,day,d.ok,d.late,d.excluded,d.excused,percentage(rate(d.ok,d.ok+d.late))]))]],
       ["حالات المجمع",[["التاريخ","الكشوفات المحتسبة"],...data.daily.map(row=>[row.date,row.count])]],
       ["كشوفات الأطباء",[hDoctors,...doctorRows]],
       ["استلام التمريض",[["التاريخ","الطبيب","الحجرة","التمريض","وقت الاستلام"],...current.periods.flatMap(row=>row.staff.map(item=>[row.date,row.doctor,item.room,item.name,dateCell(item.at)]))]],
@@ -22453,7 +22557,7 @@ route();
     form.reset();
     archiveDate.value="";
     resetProbe();
-    choice.value="";
+    auditSelectedRoom="";
     exportButton.disabled=true;
     results.replaceChildren();
     status.textContent="";
@@ -22476,6 +22580,7 @@ route();
     event.preventDefault();
     if(!isAdminUser()) return;
     const button=form.querySelector('button:not([type])');
+    if(exceptionWriteBusy){status.textContent="جارٍ حفظ الاستثناء؛ انتظر تأكيد النتيجة.";return;}
     if(button.disabled) return;
     const request=++generation;
     const uid=auth.currentUser?.uid;
@@ -22490,16 +22595,56 @@ route();
       const current=await readRange(auditDayBoundary(first),auditDayBoundary(last,1));
       if(!active()) return;
       const previous={periods:[],preparations:[],daily:[]};
+      current.exceptions=await readExceptions(auditDayBoundary(first),auditDayBoundary(last,1));
+      if(!active())return;
       let comparable=false;
       if(current.events.length && $("#performanceCompare").checked){
         try{
           const before=await readRange(auditDayBoundary(first-(last-first)-dayMs),auditDayBoundary(first));
-          if(before.events.length){Object.assign(previous,before);comparable=true;}
+          if(before.events.length){Object.assign(previous,before);previous.exceptions=await readExceptions(auditDayBoundary(first-(last-first)-dayMs),auditDayBoundary(first));comparable=true;}
         }catch(error){if(error.message!=="range-limit") console.warn("Performance comparison unavailable");}
       }
       if(!active()) return;
       if(!current.events.length){status.textContent="لم ترجع أي عمليات خلال هذه المدة، قبل تصفية الأطباء. افحص السجل المتاح.";return;}
-      result={uid,sheets:render(current,previous,reportSearchKey(doctor.value).trim(),target.value===""?null:Number(target.value),comparable)};
+      // Don't compare adjusted and unadjusted preparation numbers.
+      // Preparation comparison is suppressed separately if either ledger is unavailable.
+      const term=reportSearchKey(doctor.value).trim(),goal=target.value===""?null:Number(target.value);
+      const draw=()=>{result={uid,sheets:render(current,previous,term,goal,comparable,saveException)};exportButton.disabled=false;};
+      async function saveException(rows,decision,reason,note){
+        if(exceptionWriteBusy||!active()||!current.exceptions?.available||!firebaseConnected)return void alert("تحقق من الاتصال وصلاحية الأدمن ثم أعد عرض المؤشرات.");
+        if(!rows.length||rows.some(row=>!current.preparations.includes(row)||!eligibleException(row)))return;
+        if(rows.some(r=>r.prepUid!==rows[0].prepUid||r.date!==rows[0].date))return;
+        exceptionWriteBusy=true;exportButton.disabled=true;status.textContent="جارٍ التحقق من أحدث قرارات الاستثناء…";
+        const waiting=setTimeout(()=>{if(active())status.textContent="لم يصل تأكيد الحفظ بعد. لا تكرر العملية؛ انتظر الاتصال أو أعد فتح الصفحة للتحقق.";},15000);
+        try{
+          const ledger=await readExceptions(auditDayBoundary(first),auditDayBoundary(last,1));
+          if(!active())return;
+          if(!ledger.available)throw Error("exceptions-unavailable");
+          // Stop rather than overwrite any review changed by another admin since the report was displayed.
+          if(rows.some(r=>(exceptionEntry(ledger,r)?.id||"")!==(exceptionEntry(current.exceptions,r)?.id||""))||exceptionTargets(rows,ledger,decision).length!==rows.length)throw Error("exceptions-conflict");
+          const ref=queueApp.database().ref(exceptionPath),updates={},keys=[];
+          for(const r of rows){
+            const k=ref.push().key;
+            if(!/^[-_a-zA-Z0-9]{20}$/.test(k))throw Error("exceptions-key");
+            updates[k]=makeExceptionRevision(r,decision,reason,note,uid,firebase.database.ServerValue.TIMESTAMP);keys.push(k);
+          }
+          if(!active())return;
+          if(!firebaseConnected)throw Error("exceptions-offline");
+          status.textContent="جارٍ حفظ قرار الاستثناء…";
+          await ref.update(updates); // atomic append-only batch; existing rules validate every new review
+          if(!active())return;
+          const confirmed=await readExceptions(auditDayBoundary(first),auditDayBoundary(last,1));
+          if(!active())return;
+          if(!confirmed.available||rows.some((r,i)=>exceptionEntry(confirmed,r)?.id!==keys[i]))throw Error("exceptions-uncertain");
+          current.exceptions=confirmed;
+          draw();
+          results.querySelector(".perf-box-tab")?.click();
+          status.textContent=decision==="exclude"?"تم اعتماد الاستثناء وتحديث تقرير الالتزام.":"تم إلغاء الاستثناء وإعادة احتساب الالتزام.";
+        }catch(error){
+          if(active()){result=null;exportButton.disabled=true;results.replaceChildren();status.textContent="لم يتأكد حفظ القرار أو تغيرت المراجعات. أعد عرض المؤشرات للتحقق من الحالة المسجلة قبل المحاولة مجددًا.";}
+        }finally{clearTimeout(waiting);exceptionWriteBusy=false;}
+      }
+      draw();
       exportButton.disabled=false;
       const match=reportSearchKey(doctor.value).trim();
       status.textContent=(match && !current.periods.some(row=>reportSearchKey(row.doctor).includes(match))?"لا توجد فترات مطابقة للطبيب. إجمالي المجمع يشمل الجميع. ":"")+"أيام التشغيل المرصودة: "+current.daily.length+" من "+(1+(last-first)/dayMs)+". أيام بلا سجلات لا تدخل في المتوسط."+($("#performanceCompare").checked && !comparable?" المقارنة السابقة غير متاحة.":"");
