@@ -9037,6 +9037,13 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #directTurnDialog [hidden],#view-nurse #urgentPanel[hidden]{display:none!important}
 #view-nurse .urgent-blocked,#urgentPanel button:disabled,#urgentEntry button:disabled{opacity:.48}
 </style>
+<style id="nursingSaveIndicatorStyle">
+#nursingStatusSaveDialog[data-progress]::backdrop{background:transparent}
+#nursingStatusSaveDialog[data-progress="quiet"]{opacity:0}
+#nursingStatusSaveDialog[data-progress]{width:fit-content!important;max-width:90vw!important;padding:10px 16px!important;box-shadow:0 3px 16px #0002!important;color:#115e59!important}
+#nursingStatusSaveDialog[data-progress] h2{display:none}
+#nursingStatusSaveDialog[data-progress] p{margin:0;font-weight:700}
+</style>
 </head>
 <body>
 <div id="networkStatusIndicator" class="network-status-indicator" role="status" aria-live="polite">
@@ -20392,15 +20399,22 @@ document.querySelectorAll(".statusBtn").forEach(btn=>{
     };
     const feedback=$("#nursingStatusSaveFeedback"),message=$("#nursingStatusSaveMessage");
     const reload=$("#nursingStatusVerifyReload");
-    let waitTimer,auditTimer,committed=false;
+    let indicatorTimer,waitTimer,auditTimer,committed=false;
     try{
       feedback.hidden=true;
       message.textContent="جارٍ حفظ "+label+"؛ انتظري تأكيد النظام قبل الخروج.";
       reload.hidden=true;
+      // Keep the modal lock from the first click, delaying only the visual indicator.
+      nursingStatusDialog.dataset.progress="quiet";
       nursingStatusDialog.showModal();
+      indicatorTimer=setTimeout(()=>{
+        message.textContent=committed?"تم الحفظ، جارٍ تسجيل العملية…":"جارٍ الحفظ…";
+        nursingStatusDialog.dataset.progress="compact";
+      },1000);
       nursingStatusSavePending=true;
       window.addEventListener("beforeunload",nursingStatusBeforeUnload);
       waitTimer=setTimeout(()=>{
+        delete nursingStatusDialog.dataset.progress;
         message.textContent="حتى الآن لم يصل تأكيد الحفظ. انتظري عودة الاتصال أو أعيدي فتح الصفحة للتحقق من الحالة المسجلة؛ لا تكرري العملية قبل التحقق.";
         reload.hidden=false;
       },15000);
@@ -20418,7 +20432,8 @@ document.querySelectorAll(".statusBtn").forEach(btn=>{
       committed=true;
       clearTimeout(waitTimer);
       reload.hidden=true;
-      message.textContent="تم حفظ "+label+"؛ جارٍ تسجيل العملية في سجل التحديثات.";
+      if(!nursingStatusDialog.dataset.progress)nursingStatusDialog.dataset.progress="compact";
+      message.textContent="تم الحفظ، جارٍ تسجيل العملية…";
       const audit={action:s==="finished"?"clinic_finished":"clinic_status",roomId:auditRoom,clinicName:auditClinic,nurseName:auditNurse,
         summary:s==="finished"?"إنهاء العيادة وتصفير الأدوار الفائتة":s==="active"?"تغيير حالة العيادة إلى تعمل الآن":"تغيير حالة العيادة إلى استراحة",
         details:periodAuditDetails(result.snapshot.val(),initialPreparedActivation?{initialPreparedActivation:true}:{})
@@ -20431,10 +20446,11 @@ document.querySelectorAll(".statusBtn").forEach(btn=>{
     }catch(error){
       showNursingStatusFeedback(error.message==="doctor-still-working"||error.message==="previous-finish-not-confirmed"?"الطبيب لم يُنهِ الفترة السابقة بعد؛ التجهيز محفوظ ولن يُحسب التأخير قبل انتهاء الفترة السابقة المؤكد.":committed?"تم حفظ "+label+"؛ لم يتأكد تسجيل العملية في سجل التحديثات.":"لم يتأكد حفظ "+label+"؛ راجعي الحالة المسجلة والاتصال قبل إعادة المحاولة.",false);
     }finally{
-      clearTimeout(waitTimer);clearTimeout(auditTimer);
+      clearTimeout(indicatorTimer);clearTimeout(waitTimer);clearTimeout(auditTimer);
       nursingStatusSavePending=false;
       window.removeEventListener("beforeunload",nursingStatusBeforeUnload);
       if(nursingStatusDialog.open)nursingStatusDialog.close();
+      delete nursingStatusDialog.dataset.progress;
     }
   });
 });
