@@ -9518,16 +9518,21 @@ html.floor-qr-transition::view-transition{pointer-events:none}
       <div class="rq-controls"><div class="rq-pills" data-days="audit"><button type="button" data-span="1">اليوم</button><button type="button" data-span="0">أمس</button></div>
 <select id="adminAuditDay" hidden aria-label="يوم التشغيل"></select>
 <label class="rq-date"><input aria-label="يوم التشغيل" id="auditDateSearch" type="date" dir="ltr" required></label>
+<div class="audit-fields">
+<label class="audit-nurse"><span>اسم التمريض المنفّذ</span><input id="adminAuditSearch" type="search" placeholder="بحث باسم التمريض" autocomplete="off"></label>
+<button type="button" id="auditFold" aria-expanded="false" aria-controls="auditOptions">
+<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+الفلاتر <span id="auditActiveCount" hidden></span></button>
+<div id="auditOptions">
 <label class="audit-choice"><select id="auditRole" aria-label="منفّذ العملية">
 <option value="all">كل المسؤولين</option><option value="nurse">التمريض</option><option value="reception">الاستعلامات</option>
 <option value="clinics_manager">مسؤول العيادات</option><option value="nursing_manager">مسؤول التمريض</option><option value="admin">الأدمن</option>
 </select><span aria-hidden="true">كل المسؤولين</span></label>
 <label class="audit-choice"><select id="adminAuditType" aria-label="نوع العملية"><option value="">كل العمليات</option></select><span aria-hidden="true">كل العمليات</span></label>
-<div class="audit-fields">
-<label>اسم التمريض المنفّذ<input id="adminAuditSearch" type="search" placeholder="اسم الممرضة" autocomplete="off"></label>
 <label>اسم الطبيب<input id="auditDoctorName" type="search" placeholder="اسم الطبيب" autocomplete="off"></label>
 <label>رقم الحجرة<input id="auditRoomNumber" type="search" inputmode="numeric" placeholder="مثال 307" autocomplete="off"></label>
 <label>رقم الدور<input id="auditTurnNumber" type="search" inputmode="numeric" placeholder="مثال 5" autocomplete="off"></label>
+</div>
 </div>
 <div class="rq-count"><span id="adminAuditCount" class="num"></span><button type="button" id="rqReset">مسح الفلاتر</button></div></div>
 <details id="raOverview"><summary>ملخص اليوم والحجرات <span id="raCount"></span></summary><div id="raStats" hidden aria-label="ملخص النتائج"></div><div id="auditRoomOverview"></div><p class="ra-note">الكشوف تقديرية ليوم التشغيل كاملًا. علامة «—» تعني تعذّر تحديد العدد للحجرة. باقي الأرقام حسب النتائج المطابقة والأسماء المسجّلة.</p></details>
@@ -13280,7 +13285,16 @@ function traceContext(history,page){
   }
   return context;
 }
+$("#auditFold").addEventListener("click",event=>{
+  const button=event.currentTarget;
+  button.setAttribute("aria-expanded",String(button.getAttribute("aria-expanded")!=="true"));
+});
 function syncAuditChoices(){
+  const count=Array.from(document.querySelectorAll("#auditOptions input, #auditOptions select"))
+    .filter(field=>field.id==="auditRole"?field.value!=="all":field.value.trim()!=="").length;
+  const badge=$("#auditActiveCount");
+  badge.hidden=!count;
+  badge.textContent=count?String(count):"";
   for(const field of document.querySelectorAll("#rqAudit .audit-choice select")){
     const text=field.selectedOptions[0]?.textContent||"";
     if(field.nextElementSibling.textContent!==text)field.nextElementSibling.textContent=text;
@@ -22375,6 +22389,43 @@ route();
 @media(min-width:700px){
  #view-admin #rqAudit #raStats:not([hidden]){grid-template-columns:repeat(4,minmax(0,1fr))}
  #view-admin #rqAudit #auditRoomOverview[data-selected=""]{grid-template-columns:repeat(auto-fit,minmax(285px,1fr))}
+}
+
+/* Only the audit controls collapse. The same form elements keep their values. */
+#view-admin #rqAudit .rq-controls :is(button,label){box-sizing:border-box}
+#view-admin #rqAudit .rq-controls button{border:0;cursor:pointer}
+#view-admin #rqAudit .rq-controls .rq-pills button:not([aria-pressed=true]),#view-admin #rqAudit #rqReset{background:transparent}
+#view-admin #rqAudit #auditFold{display:none}
+#view-admin #rqAudit #auditOptions{display:contents}
+#view-admin #rqAudit .audit-fields .audit-choice{display:flex;font-size:14px;color:#402c3c}
+@media(min-width:700px){
+  #view-admin #rqAudit .rq-controls{grid-template-columns:repeat(4,minmax(0,1fr));align-items:end}
+  #view-admin #rqAudit .audit-fields{display:contents}
+  #view-admin #rqAudit .audit-fields label:not(.audit-choice){order:1}
+  #view-admin #rqAudit .rq-count{order:2}
+}
+@media(max-width:699px){
+  #view-admin #rqAudit .rq-controls{padding:8px clamp(6px,2.4vw,12px) 0;gap:6px}
+  #view-admin #rqAudit .audit-fields{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+  #view-admin #rqAudit .audit-nurse span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #view-admin #rqAudit #auditFold{display:inline-flex;justify-content:center;align-items:center;gap:5px;padding:0 11px;min-height:44px;border-radius:10px;background:#702b48;color:white;font-size:14px;font-weight:700}
+  #view-admin #rqAudit #auditFold[aria-expanded=true]{background:#14655a}
+  #view-admin #rqAudit #auditActiveCount{background:white;color:#702b48;min-width:19px;line-height:19px;border-radius:12px;font-size:12px}
+  #view-admin #rqAudit #auditOptions{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+  #view-admin #rqAudit #auditFold[aria-expanded=false]+#auditOptions{display:none}
+  #view-admin #rqAudit #auditOptions .audit-choice + label:not(.audit-choice){grid-column:1/-1}
+  #view-admin #rqAudit .rq-controls input{height:44px}
+  #view-admin #rqAudit .rq-pills{padding:2px}
+  #view-admin #rqAudit .rq-count{line-height:1.3}
+  #view-admin #rqAudit #rqReset{min-height:40px;padding:4px 0}
+  #view-admin #rqAudit #adminAuditList .trace-entry>summary{padding:4px 8px;gap:0}
+  #view-admin #rqAudit #adminAuditList{padding:4px;gap:3px}
+}
+@media(max-width:365px){
+  #view-admin #rqAudit #auditFold{padding-inline:8px}
+  #view-admin #rqAudit #auditFold svg{display:none}
+  #view-admin #rqAudit #auditDateSearch{padding-inline:2px;font-size:14px}
+  #view-admin #rqAudit .audit-fields .audit-choice{font-size:13px}
 }
 
 </style>
