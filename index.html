@@ -9523,7 +9523,12 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <option value="clinics_manager">مسؤول العيادات</option><option value="nursing_manager">مسؤول التمريض</option><option value="admin">الأدمن</option>
 </select><span aria-hidden="true">كل المسؤولين</span></label>
 <label class="audit-choice"><select id="adminAuditType" aria-label="نوع العملية"><option value="">كل العمليات</option></select><span aria-hidden="true">كل العمليات</span></label>
-<input id="adminAuditSearch" type="search" aria-label="بحث بالاسم أو رقم الدور" placeholder="اسم الطبيب أو التمريض أو رقم الدور">
+<div class="audit-fields">
+<label>اسم التمريض المنفّذ<input id="adminAuditSearch" type="search" placeholder="اسم الممرضة" autocomplete="off"></label>
+<label>اسم الطبيب<input id="auditDoctorName" type="search" placeholder="اسم الطبيب" autocomplete="off"></label>
+<label>رقم الحجرة<input id="auditRoomNumber" type="search" inputmode="numeric" placeholder="مثال 307" autocomplete="off"></label>
+<label>رقم الدور<input id="auditTurnNumber" type="search" inputmode="numeric" placeholder="مثال 5" autocomplete="off"></label>
+</div>
 <div class="rq-count"><span id="adminAuditCount" class="num"></span><button type="button" id="rqReset">مسح الفلاتر</button></div></div>
 <details id="raOverview"><summary>ملخص اليوم والحجرات <span id="raCount"></span></summary><div id="raStats" hidden aria-label="ملخص النتائج"></div><div id="auditRoomOverview"></div><p class="ra-note">الكشوف تقديرية ليوم التشغيل كاملًا. علامة «—» تعني تعذّر تحديد العدد للحجرة. باقي الأرقام حسب النتائج المطابقة والأسماء المسجّلة.</p></details>
 <div class="ra-title" id="raTimeline">تسلسل العمليات · الأحدث أولًا</div><div id="adminAuditList" class="admin-audit-list">
@@ -12975,7 +12980,9 @@ function auditActorInfo(context = {}){
 // Existing rules require previousNurse and sessionStart whenever a nurse supplies details.
 function periodAuditDetails(committed,extra={}){
   if(!committed || typeof committed.periodId!=="string" || !committed.periodId || !Number.isSafeInteger(committed.sessionStart) || committed.sessionStart<=0) return null;
-  return {...extra,previousNurse:String(committed.nurse||""),periodId:committed.periodId,sessionStart:committed.sessionStart};
+  const doctor=typeof committed.doctor==="string"?committed.doctor.trim():"";
+  const display=typeof committed.doctorDisplayName==="string"?committed.doctorDisplayName.trim():"";
+  return {...extra,...(doctor&&doctor!=="—"?{doctor,doctorDisplayName:display||doctor}:{}),previousNurse:String(committed.nurse||""),periodId:committed.periodId,sessionStart:committed.sessionStart};
 }
 async function writeAuditLog({action,summary,roomId="",clinicName="",nurseName="",details=null} = {}){
   try{
@@ -13062,16 +13069,13 @@ const auditDisplayTime = new Intl.DateTimeFormat("ar-EG", {
 
 function auditMatches(item, desired){
   if(item.action === "clinic_status" && item.details?.initialPreparedActivation === true) return false;
-  const {role, type, terms, from, to} = desired;
+  const {role, type, nurseTerms,doctorTerms, from, to} = desired;
   if(role !== "all" && item.actorRole !== role) return false;
   if(type && auditActionGroup(item.action) !== Number(type)) return false;
-  if(terms.length){
-    const values = [item.actorName,item.clinicName,item.roomId,item.summary,item.details?.previousNurse,item.historicalDoctor,item.historicalNurse,item.historicalClinic,item.details?.doctor,item.details?.fromRoom,item.details?.toRoom];
-    const searchText = auditText(values.join(" "));
-    if(!terms.every(term=>/^\d+$/.test(term)
-      ? searchText.split(/\D+/).includes(term)
-      : searchText.includes(term))) return false;
-  }
+  if(nurseTerms.length && (item.actorRole!=="nurse" ||
+     !nurseTerms.every(term=>auditText(item.actorName).includes(term))))return false;
+  if(doctorTerms.length && ![item.historicalDoctor,item.historicalFullDoctor].some(name=>
+     name && doctorTerms.every(term=>auditText(name).includes(term))))return false;
   if(from || to){
     const {hour, minute} = auditCairoParts(item.createdAt);
     const minutes = (hour*60+minute+1260)%1440;
@@ -13114,11 +13118,11 @@ function roomAuditHistory(items){
     const prepared=item.action==="clinic_prepared";
     const nurse=item.actorRole==="nurse"?clean(item.actorName):"";
     const assigned=prepared?clean(d.assignedNurse):"";
-    const staff=prepared?nurse||assigned:item.action==="nurse_control_enter"?nurse:(past?.staff || nurse || "");
-    const period={doctor:doctor?doctors.get(nameKey):(!prepared&&past?.doctor)||"",staff,
+    const staff=prepared?nurse||assigned:item.action==="nurse_control_enter"?nurse:(nurse || past?.staff || "");
+    const period={fullDoctor:doctor||(!prepared&&past?.fullDoctor)||"",doctor:doctor?doctors.get(nameKey):(!prepared&&past?.doctor)||"",staff,
       clinic:clean(item.clinicName)||(!prepared && past?.clinic)||""};
     if(key && (prepared || item.action==="nurse_control_enter" || item.action==="clinic_transfer" || nurse))history.set(key,period);
-    return {...item,historicalDoctor:period.doctor,historicalClinic:period.clinic,historicalNurse:staff};
+    return {...item,historicalFullDoctor:period.fullDoctor,historicalDoctor:period.doctor,historicalClinic:period.clinic,historicalNurse:staff};
   });
 }
 function raPeople(item){
@@ -13180,7 +13184,7 @@ function renderRoomCards(box,items,wanted,counts){
   if(wanted){
     const back=raNode("button","كل الحجرات");
     back.type="button";
-    back.onclick=()=>{auditSelectedRoom="";traceRefresh();};
+    back.onclick=()=>{$("#auditRoomNumber").value="";traceRefresh();};
     title.append(back);
   }else title.append(raNode("small","الأحدث أولًا"));
   const fragment=document.createDocumentFragment();
@@ -13223,7 +13227,7 @@ function renderRoomCards(box,items,wanted,counts){
         const move=e.action==="clinic_transfer",d=e.details||{};
         const label=String(e.action).startsWith("urgent_")?e.summary:move?"نقل من "+(d.fromRoom||"؟")+" إلى "+(d.toRoom||"؟"):e.action==="clinic_prepared"?"تجهيز":e.action==="clinic_finished"?"إنهاء":"استلام";
         const line=raNode("div");
-        line.append(raNode("time",reportClock(e.createdAt)),raNode("b",label),raNode("span",[e.historicalDoctor||"طبيب غير مسجّل",e.historicalNurse?"تمريض "+e.historicalNurse:"تمريض غير مسجّل"].join(" · ")));
+        line.append(raNode("time",reportClock(e.createdAt)),raNode("b",label),raNode("span",[e.historicalDoctor||"اسم الطبيب غير متاح للعملية",e.historicalNurse?"تمريض "+e.historicalNurse:"تمريض غير مسجّل"].join(" · ")));
         flow.append(line);
       }
       card.append(flow);
@@ -13238,7 +13242,7 @@ function renderRoomCards(box,items,wanted,counts){
   box.replaceChildren(fragment);
 }
 
-let auditSelectedRoom="",traceSignature="";
+let traceSignature="";
 const traceTypes=[
   ["all","الكل","#697582"],["turn","الأدوار","#176d64"],["back","رجوع","#af5313"],
   ["miss","الفائت","#943455"],["follow","استكمال","#3165a1"],["shift","تجهيز ونقل واستلام","#704599"]
@@ -13304,18 +13308,19 @@ function renderAdminAuditLog(){
   const source=Array.from(auditArchive ? auditArchive.items : adminAuditItems.values());
   refreshAuditOperations(source,status,$("#auditRole").value);
   syncAuditChoices();
-  const tokens=auditText($("#adminAuditSearch").value).trim().split(/\s+/).filter(Boolean);
+  const terms=id=>auditText($("#"+id).value).trim().split(/\s+/).filter(Boolean);
+  const tokens=terms("auditTurnNumber");
   const operation=$("#adminAuditType").value;
   const desired = {
     role:$("#auditRole").value,
     type:/^\d+$/.test(operation)?operation:"",
-    terms:tokens.filter(word=>!/^\d+$/.test(word)),
+    nurseTerms:terms("adminAuditSearch"),doctorTerms:terms("auditDoctorName"),
     from:"",
     to:""
   };
-  const wanted=auditSelectedRoom;
+  const wanted=auditText($("#auditRoomNumber").value).trim();
   const history=roomAuditHistory(source);
-  const numbers=tokens.filter(word=>/^\d+$/.test(word));
+  const numbers=tokens;
   const mode=desired.type?"":operation;
   const matched=history.filter(item=>auditMatches(item,desired)&&traceMatch(item,numbers,mode)).reverse();
   const signature=JSON.stringify([desired,wanted,numbers,mode,$("#adminAuditDay").value]);
@@ -13344,8 +13349,8 @@ function renderAdminAuditLog(){
     fragment.append(empty);
   }else{
     const page=filtered.slice(0,adminAuditLimit);
-    const context=traceContext(history,page);
-    page.forEach(item=>fragment.append(renderAdminAuditItem(item,open,context.get(item))));
+    const context=traceContext(desired.nurseTerms.length?filtered.slice().reverse():history,page);
+    page.forEach(item=>fragment.append(renderAdminAuditItem(item,open,context.get(item),desired.nurseTerms.length>0)));
   }
   const roomOverview=$("#auditRoomOverview");
   const visible=status==="ready"?filtered:[];
@@ -13366,7 +13371,7 @@ function renderAdminAuditLog(){
   }
 }
 
-function renderAdminAuditItem(item,open,context){
+function renderAdminAuditItem(item,open,context,nurseFiltered){
   const row = document.createElement("article");
   row.className = "admin-audit-item";
   const roleLabel=AUDIT_ROLE_LABELS[item.actorRole]||"مستخدم";
@@ -13382,7 +13387,7 @@ function renderAdminAuditItem(item,open,context){
   head.append(raNode("span",[item.roomId?"حجرة "+item.roomId:"عملية عامة",item.historicalClinic].filter(Boolean).join(" · ")),time);
   action.append(raNode("strong",description),raNode("span","","trace-arrow"));
   const staff=item.actorRole==="nurse"?item.actorName:item.historicalNurse;
-  const people=[item.historicalDoctor||(item.roomId?"طبيب غير مسجّل":""),staff?"تمريض · "+staff:"",item.actorRole!=="nurse"?actorName.textContent:""].filter(Boolean);
+  const people=[item.historicalDoctor||(item.roomId?"اسم الطبيب غير متاح للعملية":""),staff?"تمريض · "+staff:"",item.actorRole!=="nurse"?actorName.textContent:""].filter(Boolean);
   toggle.append(head,action);
   if(people.length)toggle.append(raNode("div",people.join("   |   "),"trace-people"));
   details.append(toggle);
@@ -13390,7 +13395,7 @@ function renderAdminAuditItem(item,open,context){
     if(!details.open||details.children.length>1)return;
     if(context){
       const flow=raNode("div","","trace-context");
-      flow.append(raNode("b","تسلسل الحجرة · من سجل اليوم قبل التصفية"));
+      flow.append(raNode("b",nurseFiltered?"عمليات التمريض المطابقة في الحجرة":"تسلسل الحجرة · من سجل اليوم قبل التصفية"));
       for(const [label,event] of [["قبلها",context.before],["المحددة",item],["بعدها",context.after]]){
         if(!event)continue;
         const entry=raNode("div","","trace-step");
@@ -14556,7 +14561,7 @@ function refreshAuditOperations(source,status,role){
   menu.disabled=!options.length;
   menu.dataset.available=signature;
 }
-["adminAuditSearch","adminAuditType"].forEach(id=>{
+["adminAuditSearch","auditRoomNumber","auditDoctorName","auditTurnNumber","adminAuditType"].forEach(id=>{
   $("#"+id).addEventListener("input",()=>{
     adminAuditLimit = AUDIT_PAGE_SIZE;
     if(auditArchive) renderAdminAuditLog(); else queueAdminAuditRender();
@@ -19760,7 +19765,7 @@ async function cancelMissedTurn(number){
       return data;
     }, undefined, false);
     if(!result.committed) return void flashSync("تغيرت حالة الدور؛ راجع القائمة وحاول مرة أخرى", false);
-    writeAuditLog({action:"cancel_missed", roomId, clinicName, nurseName,
+    writeAuditLog({action:"cancel_missed", roomId, clinicName, nurseName,details:periodAuditDetails(result.snapshot.val()),
       summary:"إلغاء تسجيل الدور " + ar(number) + " من الأدوار الفائتة لتسجيله بالغلط"});
     flashSync("تم إلغاء تسجيل " + ar(number) + " من الفائتة", true);
   }catch(e){
@@ -19815,12 +19820,12 @@ async function recallMissedTurn(number){
   };
   updates["missedTurns/" + number + "/status"] = "recalling";
   updates["missedTurns/" + number + "/recalledAt"] = firebase.database.ServerValue.TIMESTAMP;
+  const auditRoom=DISPLAY_SLOT_ID;
   await updateCurrentPeriod(updates)
-    .then(()=>writeAuditLog({
+    .then(result=>writeAuditLog({
       action:"recall_missed",
-      roomId:DISPLAY_SLOT_ID,
-      clinicName:state.clinicName,
-      nurseName:state.nurse,
+      roomId:auditRoom,clinicName:result.snapshot.val().clinicName,nurseName:result.snapshot.val().nurse,
+      details:periodAuditDetails(result.snapshot.val()),
       summary:"إعادة نداء الدور الفائت " + ar(number)
     }))
     .catch(()=>flashSync("تعذّر إعادة الاستدعاء", false));
@@ -19859,7 +19864,7 @@ async function leaveRecall(mode){
         return data;
       },undefined,false);
       if(!result.committed) return void flashSync("تغيرت حالة الدور أو الاستكمال؛ راجع القائمة وحاول مرة أخرى",false);
-      writeAuditLog({action:"recall_done_with_continuation",roomId,clinicName,nurseName,
+      writeAuditLog({action:"recall_done_with_continuation",roomId,clinicName,nurseName,details:periodAuditDetails(result.snapshot.val()),
         summary:"إنهاء الكشف للدور الفائت " + ar(number) + " وإضافته للاستكمال والعودة إلى الدور " + ar(backTo)});
       flashSync("تم الكشف وإضافة " + ar(number) + " للاستكمال",true);
     }catch(e){flashSync("تعذّر حفظ الفائت والاستكمال",false)}
@@ -19879,12 +19884,12 @@ async function leaveRecall(mode){
   } else {
     updates["missedTurns/" + number + "/status"] = "missed";
   }
+  const auditRoom=DISPLAY_SLOT_ID;
   await updateCurrentPeriod(updates)
-    .then(()=>writeAuditLog({
+    .then(result=>writeAuditLog({
       action:mode === "done" ? "recall_done" : "recall_missed_again",
-      roomId:DISPLAY_SLOT_ID,
-      clinicName:state.clinicName,
-      nurseName:state.nurse,
+      roomId:auditRoom,clinicName:result.snapshot.val().clinicName,nurseName:result.snapshot.val().nurse,
+      details:periodAuditDetails(result.snapshot.val()),
       summary:mode === "done"
         ? "إنهاء الكشف للدور الفائت " + ar(number) + " والعودة إلى الدور " + ar(backTo)
         : "إرجاع الدور " + ar(number) + " إلى قائمة الأدوار الفائتة"
@@ -20034,12 +20039,12 @@ async function markSelectedTurnAsMissed(){
   };
 
   try{
-    await updateCurrentPeriod(updates);
+    const auditRoom=DISPLAY_SLOT_ID;
+    const result=await updateCurrentPeriod(updates);
     writeAuditLog({
       action:"mark_missed",
-      roomId:DISPLAY_SLOT_ID,
-      clinicName:state.clinicName,
-      nurseName:state.nurse,
+      roomId:auditRoom,clinicName:result.snapshot.val().clinicName,nurseName:result.snapshot.val().nurse,
+      details:periodAuditDetails(result.snapshot.val()),
       summary:"تسجيل الدور " + ar(number) + " كـ لم يحضر"
     });
     flashSync("تم تسجيل " + ar(number) + " لم يحضر", true);
@@ -20065,7 +20070,7 @@ function renderContinuationTurns(){
 }
 async function continuationChange(operation, number){
   if(!canControlCurrentRoom() || isNurseQueueLocked() || !nursingServerAvailable()) return void flashSync("تعذر التنفيذ، تحقق من الاتصال وحالة العيادة",false);
-  const ref=clinicRef, session=nursingLiveSessionStart, identity=currentNursingIdentity(), admin=isAdminUser();
+  const auditRoom=DISPLAY_SLOT_ID,ref=clinicRef, session=nursingLiveSessionStart, identity=currentNursingIdentity(), admin=isAdminUser();
   try{
     const result=await BrowserFence.transaction(ref,liveFenceIdentity(),data=>{
       if(!data || Number(data.sessionStart||0)!==session || data.status!=="active" || data.prepared || (!admin && !nursingHandoverMatches(data,identity))) return;
@@ -20090,7 +20095,7 @@ async function continuationChange(operation, number){
     },undefined,false);
     if(!result.committed) return void flashSync("تغيرت حالة العيادة أو الرقم، راجع وحاول مرة أخرى",false);
     flashSync("تم الحفظ",true);
-    writeAuditLog({action:"continuation_"+operation,roomId:DISPLAY_SLOT_ID,clinicName:state.clinicName,nurseName:state.nurse,summary:"استكمال كشف رقم " + ar(number) + " — " + ({add:"إضافة",call:"نداء",delete:"حذف",done:"تم الاستكمال",back:"رجوع"}[operation]||operation)});
+    writeAuditLog({action:"continuation_"+operation,roomId:auditRoom,clinicName:result.snapshot.val().clinicName,nurseName:result.snapshot.val().nurse,details:periodAuditDetails(result.snapshot.val()),summary:"استكمال كشف رقم " + ar(number) + " — " + ({add:"إضافة",call:"نداء",delete:"حذف",done:"تم الاستكمال",back:"رجوع"}[operation]||operation)});
   }catch(e){flashSync("تعذر الحفظ، تحقق من الاتصال",false)}
 }
 $("#addContinuation").addEventListener("click",()=>{
@@ -21256,14 +21261,15 @@ $("#nurseBookingClose").addEventListener("click", async ()=>{
   renderBookingStatus();
 
   try{
+    const auditClinic={...fence,clinicName:state.clinicName,nurse:state.nurse,doctor:state.doctor,doctorDisplayName:state.doctorDisplayName};
     await BrowserFence.sideWrite(bookingRef.child(roomId),fence,bookingBefore,{closed:true,updatedAt:firebase.database.ServerValue.TIMESTAMP});
 
     writeAuditLog({
       action:"booking_closed",
       roomId,
-      clinicName:String(state.clinicName || "").trim(),
-      nurseName:String(state.nurse || "").trim(),
-      summary:"تم إغلاق الحجز من لوحة التمريض لاكتمال العدد"
+      clinicName:String(auditClinic.clinicName || "").trim(),
+      nurseName:String(auditClinic.nurse || "").trim(),
+      details:periodAuditDetails(auditClinic),summary:"تم إغلاق الحجز من لوحة التمريض لاكتمال العدد"
     });
 
     message.textContent = "تم قفل الحجز. إعادة فتحه متاحة من الاستعلامات فقط.";
@@ -22310,7 +22316,12 @@ route();
 #view-admin #rqAudit .audit-choice.has-value{background:#fbf2f6;border-color:#b48298;color:#712848}
 #view-admin #rqAudit .audit-choice:focus-within{outline:2px solid #12665d;outline-offset:2px}
 #view-admin #rqAudit .audit-choice select{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;z-index:1}
-#view-admin #rqAudit #adminAuditSearch{grid-column:1/-1;align-self:stretch;height:auto;min-height:46px;padding-inline:8px}
+#view-admin #rqAudit .audit-fields{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#view-admin #rqAudit .audit-fields label{display:grid;min-width:0;gap:4px;font-size:13px;color:#612d44;font-weight:700}
+#view-admin #rqAudit .audit-fields input[type=search]{min-width:0;width:100%;margin:0;border:1px solid #ddcfd6;border-radius:10px;padding-inline:10px;background:white;color:#203943}
+#view-admin #rqAudit .audit-fields input:focus{outline:2px solid #12665d}
+#view-admin #rqAudit .audit-fields input::placeholder{font-size:13px;font-weight:400}
+@media(min-width:820px){#view-admin #rqAudit .audit-fields{grid-template-columns:1.5fr 1.5fr 1fr 1fr}}
 #view-admin #rqAudit #adminAuditSearch::placeholder{font-size:13px}
 #view-admin #rqAudit .audit-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 10px 6px}
 #view-admin #rqAudit .audit-times .audit-choice{display:flex;grid-column:1/-1}
@@ -22438,15 +22449,15 @@ route();
   $("#auditRoomOverview").onclick=e=>{
     const btn=e.target.closest("[data-ra-room]");
     if(!btn)return;
-    auditSelectedRoom=btn.dataset.raRoom;
+    $("#auditRoomNumber").value=btn.dataset.raRoom;
     traceRefresh();
     $("#adminAuditList").scrollTop=0;
     $("#raOverview").open=true;
     $("#raOverview").scrollIntoView({block:"start"});
   };
   $("#rqReset").onclick=()=>{
-    $("#auditRole").value="all";auditSelectedRoom="";
-    for(const id of ["adminAuditSearch","adminAuditType"])$("#"+id).value="";
+    $("#auditRole").value="all";$("#auditRoomNumber").value="";
+    for(const id of ["adminAuditSearch","auditRoomNumber","auditDoctorName","auditTurnNumber","adminAuditType"])$("#"+id).value="";
     traceRefresh();
   };
   let probeId=0;
@@ -23268,7 +23279,7 @@ route();
     resetPerformanceReport();
     archiveDate.value="";
     resetProbe();
-    auditSelectedRoom="";
+    $("#auditRoomNumber").value="";
     panel.open=location.hash==="#/performance"&&isAdminUser();
     initializePerformanceDates();
   });
