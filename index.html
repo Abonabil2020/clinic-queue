@@ -17053,6 +17053,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     console.warn("Nursing entry did not complete",e?.code || e?.message || "entry-error");
     msg.textContent = e.message === "period-changed" ? "تغيرت الفترة في هذه الحجرة. أعد مراجعة البيانات وتأكيدها." : "تعذر الحفظ. تحقق من الاتصال وصلاحيات Firebase.";
     if(e.message === "period-changed") msg.textContent = "تغيرت بيانات الحجرة. أعد اختيار الحجرة وراجع الفترة الحالية؛ لا تبدأ فترة جديدة إذا كانت العيادة تعمل.";
+    if(e.message==="duplicate-period")msg.textContent="العيادة مجهزة بالفعل. ارجعي لاختيار الحجرة واختاري استلام واستكمال الفترة الحالية دون بدء فترة جديدة أو تصفير الأدوار.";
     if(e.message==="rollover-side-data-uncertain")msg.textContent="توجد بيانات حجز أو عدد حالات غير مؤكدة. راجع الأدمن؛ لم يتم الحفظ.";
     if(e.message==="day-boundary")msg.textContent="تغير اليوم التشغيلي أو اقترب موعد التصفير. أعد فتح الحجرة ومراجعة البيانات.";
     if(e.message==="legacy-or-inactive-period")msg.textContent="بيانات الفترة قديمة أو غير متوافقة. راجع الأدمن قبل بدء فترة جديدة أو التصفير؛ لم يتم الحفظ.";
