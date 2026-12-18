@@ -21400,118 +21400,187 @@ route();
 </script>
 
 <script id="islah-nurse-code-update-check">
-/* GitHub Pages code updates for personal nursing entry only; no Firebase reads or writes. */
+/* Personal nursing code refresh: only idle entry screens, no Firebase operations. */
 (() => {
   if (typeof AUTH_SCOPE === "undefined" || AUTH_SCOPE !== "nurse-individual") return;
+  const CHECK_MS = 5 * 60 * 1000;
+  const MIN_CHECK_MS = 10000;
+  const KEY = "islahNurseSmartCode:v1:" + location.pathname;
+  const loadedAt = Date.parse(document.lastModified) || 0;
+  let checking = false, lastCheck = 0, lastInteraction = Date.now();
+  let available = "", seenTag = "", attempted = "", deferUntil = 0;
+  let notice = null, message = null, updateButton = null, retryTimer = 0;
+  let loginEdited = false, refreshing = false;
+  let storageOK = false;
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEY) || "{}");
+    attempted = typeof saved.attempted === "string" ? saved.attempted : "";
+    // Do not inherit another document's baseline ETag.
+    sessionStorage.setItem(KEY, JSON.stringify({attempted}));
+    storageOK = true;
+  } catch (_) {}
 
-  const CHECK_EVERY_MS = 5 * 60 * 1000;
-  const ETAG_KEY = "islahNurseCodeETag:" + location.pathname;
-  const loadedModifiedAt = Date.parse(document.lastModified) || 0;
-  let knownETag = "";
-  let checking = false;
-  let lastCheckedAt = 0;
-  let updateAvailable = false;
-  let availableETag = "";
-  let notice = null;
-  let hiddenUntil = 0;
-
-  try { knownETag = localStorage.getItem(ETAG_KEY) || ""; } catch (_) {}
-
-  function showUpdateNotice() {
-    if (notice || Date.now() < hiddenUntil) return;
-    const bar = document.createElement("div");
-    bar.id = "islahNurseCodeUpdateNotice";
-    bar.setAttribute("role", "status");
-    bar.style.cssText = "position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 24px);max-width:460px;z-index:2000;box-sizing:border-box;padding:12px;border:1px solid #e2e8f0;border-right:4px solid #8d2345;border-radius:14px;background:#fff;color:#334155;box-shadow:0 9px 28px rgba(15,23,42,.16);direction:rtl;font-family:inherit";
-
-    const message = document.createElement("div");
-    message.textContent = "يتوفر تحديث جديد للنظام. حدّثي بعد الانتهاء من أي عملية حفظ أو استدعاء.";
-    message.style.cssText = "font-size:13px;font-weight:700;line-height:1.6";
-
-    const actions = document.createElement("div");
-    actions.style.cssText = "display:flex;gap:8px;margin-top:9px";
-    const updateButton = document.createElement("button");
-    updateButton.type = "button";
-    updateButton.textContent = "تحديث الآن";
-    updateButton.style.cssText = "flex:1;min-height:38px;padding:7px 12px;border:0;border-radius:9px;background:#8d2345;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer";
-    updateButton.addEventListener("click", () => {
-      if (typeof wheelWritePending !== "undefined" && wheelWritePending) {
-        alert("جارٍ حفظ رقم الكشف. انتظري تأكيد الحفظ قبل تحديث الصفحة.");
-        return;
-      }
-      if (!confirm("تأكدي من انتهاء أي عملية حفظ أو استدعاء قبل التحديث. هل تريدين تحديث النظام الآن؟")) return;
-      if (availableETag) {
-        try { localStorage.setItem(ETAG_KEY, availableETag); } catch (_) {}
-      }
-      location.reload();
-    });
-
-    const laterButton = document.createElement("button");
-    laterButton.type = "button";
-    laterButton.textContent = "لاحقًا";
-    laterButton.style.cssText = "min-height:38px;padding:7px 12px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;color:#475569;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer";
-    laterButton.addEventListener("click", () => {
-      hiddenUntil = Date.now() + 10 * 60 * 1000;
-      bar.remove();
-      notice = null;
-    });
-
-    actions.append(updateButton, laterButton);
-    bar.append(message, actions);
-    document.body.appendChild(bar);
-    notice = bar;
+  const loginForm = document.getElementById("individualNurseLogin");
+  loginForm?.addEventListener("input", () => { loginEdited = true; });
+  for (const event of ["pointerdown", "touchstart", "keydown", "input", "change"]) {
+    document.addEventListener(event, () => { lastInteraction = Date.now(); }, {capture:true, passive:true});
   }
-
-  async function checkCodeVersion() {
-    if (checking || updateAvailable || document.hidden || navigator.onLine === false) return;
-    checking = true;
-    lastCheckedAt = Date.now();
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+  function visible(id) {
+    const el = document.getElementById(id);
+    return !!el && !el.classList.contains("hidden-view") && !el.hidden;
+  }
+  function safeToRefresh(manual = false) {
     try {
+      if (refreshing || document.hidden || navigator.onLine === false ||
+          authScopeReloading || !nursingAuthReady || nursingAuthPending || individualNurseAuthRetryPending ||
+          individualNurseAuthVerifyingUser || nursingSetupSaving || nursingSetupDraft ||
+          nursingLoadInFlight || nursingRoomOpening || pendingSetupRoom ||
+          nursingResumePending || personalNursingCheck || personalNursingNeedsCheck || wheelWritePending ||
+          transfer24Busy || transfer24Pending || bookingBusy || nursingStatusSavePending ||
+          pendingTransitionRequests.size || pendingReceiveRequests.size || acknowledgedNursingTakeover ||
+          document.querySelector("dialog[open]")) return false;
+      if (!manual && Date.now() - lastInteraction < 1500) return false;
+      if (location.hash === "#/nurse-individual" && visible("view-nurse-individual")) {
+        const password = document.getElementById("individualNursePassword");
+        const submit = loginForm?.querySelector('button[type="submit"]');
+        const names = document.getElementById("individualNurseNameResults");
+        return !auth.currentUser && !!password && !password.value && !loginEdited &&
+          !!submit && !submit.disabled && !!names && names.hidden &&
+          !loginForm.contains(document.activeElement);
+      }
+      if (location.hash === "#/setup" && visible("view-setup")) {
+        const select = document.getElementById("setupRoomSelect");
+        return !!auth.currentUser && !!individualNurseIdentity() && firebaseConnected &&
+          !individualRoomNavigation && !individualEntryResume && !individualAutoResumeRoom &&
+          !individualSelectedRoom && setupWizardStep === 0 && !!select && !select.value &&
+          !document.activeElement?.matches("input,select,textarea,[contenteditable=true]");
+      }
+    } catch (_) { /* Unknown application state must fail closed. */ }
+    return false;
+  }
+  function refresh(manual = false) {
+    if (!available || !safeToRefresh(manual) || (!manual && (!storageOK || attempted === available))) return;
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify({attempted: available}));
+      storageOK = true;
+    } catch (_) {
+      storageOK = false;
+      if (!manual) return;
+    }
+    attempted = available;
+    refreshing = true;
+    const url = new URL(location.href);
+    // An idle picker must return to the picker, not auto-resume an old room.
+    if (url.hash === "#/setup") url.searchParams.delete("room");
+    url.searchParams.set("_islah_code_refresh", String(Date.now()));
+    // Same tab, same route, no auth/cache clearing.
+    try { location.replace(url.href); } catch (_) { refreshing = false; }
+  }
+  function showNotice() {
+    if (!notice) {
+      const bar = document.createElement("div");
+      bar.id = "islahNurseCodeUpdateNotice";
+      bar.setAttribute("role", "status");
+      bar.style.cssText = "position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:calc(100% - 24px);max-width:460px;z-index:2000;box-sizing:border-box;padding:12px;border:1px solid #e2e8f0;border-right:4px solid #8d2345;border-radius:14px;background:#fff;color:#334155;box-shadow:0 9px 28px rgba(15,23,42,.16);direction:rtl;font-family:inherit";
+      message = document.createElement("div");
+      message.style.cssText = "font-size:13px;font-weight:700;line-height:1.6";
+      const actions = document.createElement("div");
+      actions.style.cssText = "display:flex;gap:8px;margin-top:9px";
+      updateButton = document.createElement("button");
+      updateButton.type = "button";
+      updateButton.textContent = "تحديث الآن";
+      updateButton.style.cssText = "flex:1;min-height:38px;padding:7px 12px;border:0;border-radius:9px;background:#8d2345;color:#fff;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer";
+      updateButton.addEventListener("click", () => refresh(true));
+      const later = document.createElement("button");
+      later.type = "button";
+      later.textContent = "لاحقًا";
+      later.style.cssText = "min-height:38px;padding:7px 12px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;color:#475569;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer";
+      later.addEventListener("click", () => {
+        deferUntil = Date.now() + 10 * 60 * 1000;
+        hideNotice();
+      });
+      actions.append(updateButton, later);
+      bar.append(message, actions);
+      document.body.appendChild(bar);
+      notice = bar;
+    }
+    const safe = safeToRefresh(true);
+    message.textContent = safe ? "يتوفر تحديث جديد للنظام." :
+      "يتوفر تحديث جديد. سيتم التحديث عند العودة إلى شاشة الدخول أو اختيار الحجرة دون عملية جارية.";
+    updateButton.disabled = !safe;
+    updateButton.style.opacity = safe ? "1" : ".5";
+  }
+  function hideNotice() {
+    if (notice) notice.remove();
+    notice = message = updateButton = null;
+  }
+  function reconcile() {
+    retryTimer = 0;
+    if (refreshing || !available || document.hidden) return;
+    if (Date.now() >= deferUntil) {
+      if (safeToRefresh() && storageOK && attempted !== available) refresh();
+      if (!refreshing) showNotice();
+    }
+    // No network or database activity: re-evaluate safety only while an update is pending.
+    if (!refreshing) retryTimer = setTimeout(reconcile, 2000);
+  }
+  function wake() {
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = 0;
+    if (!document.hidden && available) reconcile();
+  }
+  async function check() {
+    if (checking || refreshing || document.hidden || navigator.onLine === false ||
+        (lastCheck && Date.now() - lastCheck < MIN_CHECK_MS)) return;
+    checking = true;
+    lastCheck = Date.now();
+    let timeout;
+    try {
+      const controller = new AbortController();
+      timeout = setTimeout(() => controller.abort(), 8000);
       const url = new URL("./index.html", location.href);
       url.search = "";
       url.hash = "";
       url.searchParams.set("_islah_update_check", String(Date.now()));
       const response = await fetch(url, {
-        method: "HEAD", cache: "no-store", credentials: "same-origin", signal: controller.signal
+        method:"HEAD", cache:"no-store", credentials:"same-origin", signal:controller.signal
       });
-      if (!response.ok) return;
-
-      const remoteModifiedAt = Date.parse(response.headers.get("Last-Modified") || "") || 0;
-      const remoteETag = response.headers.get("ETag") || "";
-      const sameModificationTime = remoteModifiedAt && loadedModifiedAt &&
-        Math.abs(remoteModifiedAt - loadedModifiedAt) < 1500;
-      const newerModificationTime = remoteModifiedAt && loadedModifiedAt &&
-        remoteModifiedAt > loadedModifiedAt + 1500;
-      const changedETag = knownETag && remoteETag && remoteETag !== knownETag;
-
-      if (newerModificationTime || (changedETag && !sameModificationTime)) {
-        updateAvailable = true;
-        availableETag = remoteETag;
-        showUpdateNotice();
-      } else if (remoteETag) {
-        knownETag = remoteETag;
-        try { localStorage.setItem(ETAG_KEY, remoteETag); } catch (_) {}
+      if (!response.ok || new URL(response.url || url.href).origin !== location.origin) return;
+      const remoteAt = Date.parse(response.headers.get("Last-Modified") || "") || 0;
+      const tag = response.headers.get("ETag") || "";
+      // A later Last-Modified is direct evidence; an ETag change is evidence only
+      // after this very document observed a baseline (not a shared cross-tab value).
+      const newer = remoteAt && loadedAt && remoteAt > loadedAt + 1500;
+      const changed = tag && seenTag && tag !== seenTag;
+      if (newer || changed) {
+        const version = JSON.stringify([remoteAt,tag]);
+        if (version !== available) {
+          available = version;
+          wake();
+        }
       }
+      if (tag) seenTag = tag;
     } catch (_) {
-      // A failed update check must never affect nursing control.
+      // A failed check cannot interfere with clinic controls.
     } finally {
       clearTimeout(timeout);
       checking = false;
     }
   }
-
-  setTimeout(checkCodeVersion, 6000);
-  setInterval(() => {
-    if (updateAvailable) showUpdateNotice();
-    else checkCodeVersion();
-  }, CHECK_EVERY_MS);
+  setTimeout(check, 1000);
+  setInterval(check, CHECK_MS);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) return;
-    if (updateAvailable) showUpdateNotice();
-    else if (Date.now() - lastCheckedAt >= CHECK_EVERY_MS) checkCodeVersion();
+    if (document.hidden) {
+      if (retryTimer) clearTimeout(retryTimer);
+      retryTimer = 0;
+      return;
+    }
+    check();
+    wake();
   });
+  window.addEventListener("online", () => { check(); wake(); });
+  window.addEventListener("hashchange", () => setTimeout(wake, 250));
+  window.addEventListener("pageshow", e => { if (e.persisted) { check(); wake(); } });
 })();
 </script>
 <script>
