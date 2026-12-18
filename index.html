@@ -11725,7 +11725,7 @@ function renderReceptionClosedBookings(){
   }
 
   closedRooms.forEach(room=>{
-    const data = receptionDataForRoom(room);
+    const data = displayPeriodForRoom(room);
     const item = document.createElement("div");
     item.className = "reception-closed-item";
     const clinicInfo = document.createElement("div");
@@ -12335,7 +12335,7 @@ function updateQueueCard(room, data){
   const closed = status === "finished" || status === "idle";
   const waitingAtZero = (data.prepared === true || status === "active") && current === 0 && status !== "finished" && status !== "break";
   const clinicName = data.clinicName || data.specialty || room.place;
-  const doctor = doctorDisplayFromData(data);
+  const doctor = data.displayDeferred||data.displaySuperseded ? "" : doctorDisplayFromData(data);
 
   card.dataset.clinicName = clinicName;
   const cardBody = card.querySelector(".queue-card-body");
@@ -12649,7 +12649,43 @@ if(tvActivityPanelElement){
 }
 
 /* ===== بيانات وعرض شاشة الاستقبال فقط ===== */
+// REVIEW ONLY: presentation projection; never use this output for writes or statistics.
+(function(root,factory){
+ const api=factory();
+ if(typeof module==='object'&&module.exports)module.exports=api;else root.PeriodDisplayView=api;
+})(typeof globalThis==='object'?globalThis:this,function(){
+ const ids=['301','303','307','308','309','310','311','312','104','105','109','320'];
+ const isId=x=>typeof x==='string'&&x.length>0&&x.length<=200;
+ const working=c=>c&&['active','break'].includes(c.status);
+ const open=c=>working(c)||c?.status==='idle'&&c.prepared===true;
+ function project(feed,{requireIdentity=false}={}){
+   const out={...feed};
+   const entries=ids.map(id=>[id,feed[id]]).filter(([,c])=>c&&isId(c.periodId));
+   for(const [id,c] of entries){
+     if((!open(c)&&c.status!=='finished')||!isId(c.waitForPeriodId)||c.waitForPeriodId===c.periodId)continue;
+     const sources=entries.filter(([other,p])=>other!==id&&p.periodId===c.waitForPeriodId);
+     if(sources.length!==1)continue;
+     const [from,p]=sources[0];
+     if(requireIdentity&&(!isId(c.physicianKey)||p.physicianKey!==c.physicianKey))continue;
+     // The existing first period remains visible until its confirmed end/replacement.
+     if(open(p)&&c.status==="idle"&&c.prepared===true){
+       // Keep period identity for existing follows; do not reassign a patient's period.
+       out[id]={status:'idle',periodId:c.periodId,updatedAt:c.updatedAt,displayDeferred:true};
+     }else if(p.status==='finished'){
+       // Preserve finished state and old follow pin, but do not repeat physician/queue/schedule.
+       out[from]={status:'finished',periodId:p.periodId,updatedAt:p.updatedAt,displaySuperseded:true};
+     }
+   }
+   return out;
+ }
+ return Object.freeze({project});
+});
+
 let receptionClinicsData = {};
+let displayPeriods = {};
+function displayPeriodForRoom(room){
+  return displayPeriods[room.id] || (room.id==="311"?displayPeriods.dental:null) || {};
+}
 let receptionSelectedRoom = DISPLAY_SLOT_ID;
 let receptionFilter = "all";
 
@@ -12685,7 +12721,7 @@ function renderReceptionDetail(){
   const room = ROOM_OPTIONS.find(item=>item.id === receptionSelectedRoom) || ROOM_OPTIONS[0];
   if(!room) return;
   receptionSelectedRoom = room.id;
-  const data = receptionDataForRoom(room);
+  const data = displayPeriodForRoom(room);
   const urgent=urgentFor(room.id,data);
   const status = receptionStatusInfo(data,urgent);
   const current = typeof data.current === "number" ? data.current : 0;
@@ -12785,7 +12821,7 @@ function renderReceptionDashboard(){
   const query = typeof normalizeArabicSearch === "function" ? normalizeArabicSearch(rawQuery) : rawQuery.toLowerCase().trim();
 
   const rows = ROOM_OPTIONS.filter(room=>{
-    const data = receptionDataForRoom(room);
+    const data = displayPeriodForRoom(room);
     const urgent=urgentFor(room.id,data);
     const status = receptionStatusInfo(data,urgent);
     if(receptionFilter === "third" && room.floor !== "third") return false;
@@ -12826,7 +12862,7 @@ function renderReceptionDashboard(){
   $("#receptionGroundCount").textContent = ar(floorCounts.ground);
 
   rows.forEach(room=>{
-    const data = receptionDataForRoom(room);
+    const data = displayPeriodForRoom(room);
     const urgent=urgentFor(room.id,data);
     const status = receptionStatusInfo(data,urgent);
     const current = typeof data.current === "number" ? data.current : 0;
@@ -13548,6 +13584,15 @@ function buildPeriodReport(events){
       physicianFinishes.set(d.periodId,{key:d.physicianKey,at:e.createdAt});
       if(!finishesByPhysician.has(d.physicianKey))finishesByPhysician.set(d.physicianKey,[]);
       finishesByPhysician.get(d.physicianKey).push(e.createdAt);
+    }
+  }
+  // A protected replacement proves room release, not a doctor's last consultation time.
+  for(const e of events){
+    const d=e.details||{};
+    if(e.action==="clinic_prepared" && /^transition_replace_[a-f0-9]{64}$/.test(e.id) &&
+       e.id===d.periodId && d.releasedPeriodId && d.releasedPhysicianKey &&
+       Number.isFinite(e.createdAt) && !physicianFinishes.has(d.releasedPeriodId)){
+      physicianFinishes.set(d.releasedPeriodId,{key:d.releasedPhysicianKey,at:e.createdAt});
     }
   }
   for(const stamps of finishesByPhysician.values())stamps.sort((a,b)=>a-b);
@@ -14750,12 +14795,13 @@ function trackReceptionBookingChanges(bookings){
   const receptionVisible = !$("#view-reception").classList.contains("hidden-view") && isReceptionUser();
   if(closedRooms.length && receptionVisible){
     bookingAlarm();
-    closedRooms.forEach(room=>addReceptionUpdate(room,receptionDataForRoom(room),"تم إغلاق الحجز","booking",bookings[room.id]?.updatedAt));
+    closedRooms.forEach(room=>addReceptionUpdate(room,displayPeriodForRoom(room),"تم إغلاق الحجز","booking",bookings[room.id]?.updatedAt));
   }
   receptionPreviousBooking = bookings || {};
 }
 
 function renderTvDashboardFromClinics(clinics, allowChime = true){
+  clinics = PeriodDisplayView.project(clinics,{requireIdentity:true});
   let shouldChime = false;
 
   tvRoomsForDisplay().forEach(room=>{
@@ -14802,13 +14848,14 @@ function handleAllClinicsSnapshot(snapshot){
     return JSON.stringify([value?.periodId,value?.sessionStart,value?.clinicName,value?.doctor,value?.doctorDisplayName,value?.clinicHours])!==JSON.stringify([old?.periodId,old?.sessionStart,old?.clinicName,old?.doctor,old?.doctorDisplayName,old?.clinicHours]);
   });
   receptionClinicsData = clinics;
+  displayPeriods = PeriodDisplayView.project(clinics,{requireIdentity:true});
   if(changedMetadata)queuePeriodReportRefresh();
   scheduleTransfer25Expiry(clinics);
-  trackReceptionQueueChanges(clinics);
+  trackReceptionQueueChanges(displayPeriods);
 
   const tvVisible = !$("#view-tv").classList.contains("hidden-view");
   if(tvVisible){
-    trackTvClinicUpdates(clinics);
+    trackTvClinicUpdates(displayPeriods);
     renderTvDashboardFromClinics(clinics, true);
     renderBookingStatus();
   }
@@ -16297,6 +16344,10 @@ async function sendTransition(action,reviewed,fields={}){
   const pending=previous||{core,request:{...core,requestId:action==="finish"?"finish_"+reviewed.clinic.periodId:crypto.randomUUID()},inFlight:false};
   pending.inFlight=true;pendingTransitionRequests.set(key,pending);
   try{
+    if(!previous && action==="prepare" && reviewed.clinic?.physicianKey &&
+       ["active","break"].includes(reviewed.clinic.status) && reviewed.clinic.periodId){
+      pending.request.requestId="replace_"+await BrowserFence.digest(reviewed.clinic.periodId);
+    }
     const token=await user.getIdToken();if(auth.currentUser?.uid!==user.uid)throw Error("uncertain-result");
     let response,output;
     try{
@@ -16977,6 +17028,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     if(e.message==="legacy-or-inactive-period")msg.textContent="بيانات الفترة قديمة أو غير متوافقة. راجع الأدمن قبل بدء فترة جديدة أو التصفير؛ لم يتم الحفظ.";
     if(e.message==="doctor-specialty-occupied")msg.textContent="الطبيب مسجل بالفعل بنفس التخصص في حجرة أخرى تعمل أو تنتظر بدء الكشف. لم يتم الحفظ. استخدم نقل العيادة أو أنهِ الفترة الأخرى عند انتهاء العمل فعليًا.";
     if(e.message==="routing-edit-review-required")msg.textContent="لا يمكن تغيير هوية طبيب مرتبط بفترة سابقة أو لاحقة أو فترة منتهية؛ راجعي المسؤول. تعديل الموعد أو بيانات نفس الطبيب متاح.";
+    if(e.message==="linked-replacement-owner-required")msg.textContent="يجب أن ينهي التمريض المسؤول الفترة الحالية أو يستلمها التمريض الجديد أولًا قبل استبدالها.";
     if(e.message==="routing-client-update-required")msg.textContent="حدّث الصفحة أولًا لتفعيل النسخة الجديدة من نظام الأدوار. لم يتم تجهيز الفترة أو تغيير بيانات الحجرة.";
     if(e.message==="doctor-still-working")msg.textContent="الطبيب يعمل في حجرة أخرى. راجعي الفترة السابقة.";
     if(e.message==="physician-identity-unverified")msg.textContent="يجب مراجعة هوية الطبيب في قائمة الأطباء قبل تجهيز فترة متتابعة.";
