@@ -10164,7 +10164,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
       </div>
       <div class="staff-admin-actions">
         <span id="staffDirectoryStatus" class="staff-admin-status">القوائم المحلية قيد الاستخدام</span>
-        <button id="staffOpenReception" type="button" class="hidden-view px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold">فتح الاستعلامات</button>
+        <button id="staffOpenReception" type="button" class="hidden-view px-3 py-2 rounded-xl bg-slate-100 text-sm font-bold">عرض الاستعلامات</button>
         <button id="staffManagerLogout" type="button"
           class="px-3 py-2 rounded-xl text-sm font-bold">تسجيل الخروج</button>
       </div>
@@ -10584,7 +10584,6 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     <input id="receptionPassword" type="password" autocomplete="current-password" class="w-full mb-4 px-4 py-3 rounded-xl bg-slate-100" required>
     <button id="receptionLoginButton" type="submit" class="w-full py-3 rounded-xl bg-sky-600 text-white font-bold">تسجيل الدخول</button>
     <a href="#/home" class="portal-back-btn block text-center">العودة إلى الصفحة الرئيسية</a>
-    <button id="receptionLoginReturnManager" type="button" class="portal-back-btn hidden-view w-full">رجوع لإدارة العيادات</button>
     <p id="receptionLoginMessage" class="text-sm text-red-600 mt-3" role="status"></p>
   </form>
 </section>
@@ -10881,10 +10880,9 @@ const ROOM_OPTIONS = [
 ];
 
 // Separate persistent authentication for each staff interface.
-const RECEPTION_MANAGER_ENTRY_KEY = "islahReceptionFromManager:" + location.pathname;
-function receptionManagerEntry(){
-  try { return sessionStorage.getItem(RECEPTION_MANAGER_ENTRY_KEY) || ""; }
-  catch(error){ return ""; }
+const MANAGER_RECEPTION = "clinics-reception";
+function managerReceptionActive(){
+  return AUTH_SCOPE === "clinics-manager" && location.hash === "#/"+MANAGER_RECEPTION && isClinicsManagerUser();
 }
 const AUTH_SCOPE_KEY = "islahAuthScope:" + location.pathname;
 // "nurse" is retained only as the existing neutral Firebase namespace for home/public views; no nursing login uses it.
@@ -10901,6 +10899,7 @@ function authScopeForRoute(hash, previous = "nurse", search = location.search){
   const view = (hash || "#/home").replace("#/", "");
   if(view === "nurse-individual") return view;
   if(["admin", "admin-login", "performance"].includes(view)) return "admin";
+  if(view === MANAGER_RECEPTION) return "clinics-manager";
   if(["reception", "reception-login"].includes(view)) return "reception";
   if(view === "clinics-manager" || view === "nursing-manager") return view;
   if(["staff-manager", "staff-manager-login"].includes(view))
@@ -11754,7 +11753,7 @@ function renderReceptionClosedBookings(){
     roomLabel.textContent = room.place + " • غرفة " + room.id;
     const doctor = document.createElement("span");
     doctor.className = "reception-closed-doctor";
-    doctor.textContent = doctorDisplayFromData(data);
+    doctor.textContent = doctorDisplayFromData(data)+(managerClosedBooking(room.id)?" • إدارة العيادات":"");
     clinicInfo.append(clinicName,roomLabel,doctor);
     item.append(clinicInfo);
     list.appendChild(item);
@@ -11763,6 +11762,15 @@ function renderReceptionClosedBookings(){
 function bookingBadge(roomId){
   const info = bookingInfo(roomId);
   return '<span class="booking-badge" data-booking-room="' + roomId + '" data-booking="' + info.key + '">' + info.label + '</span>';
+}
+function managerCanCloseBooking(id){
+  if(!managerReceptionActive() || bookingStateForToday(id).closed===true) return false;
+  const d=displayPeriodForRoom({id});
+  return !!(d.periodId && d.handoverId && d.sessionStart && !["finished","idle"].includes(d.status));
+}
+function managerClosedBooking(id){
+  const b=bookingStateForToday(id);
+  return b.closed===true && b.closedByRole==="clinics_manager";
 }
 function renderBookingStatus(){
   document.querySelectorAll("[data-booking-room]").forEach(el=>{
@@ -11784,6 +11792,9 @@ function renderBookingStatus(){
     }else{
       el.style.display = "";
       el.textContent = info.label;
+      if(el.closest("#view-reception") && info.key==="closed" && managerClosedBooking(el.dataset.bookingRoom)){
+        el.textContent+=" • إدارة العيادات";
+      }
     }
   });
   if($("#view-tv").matches(".tv-twelve:not(.hidden-view)")) scheduleTvTextFit();
@@ -11791,7 +11802,8 @@ function renderBookingStatus(){
   if(button){
     const closed = bookingStateForToday(receptionSelectedRoom).closed === true;
     button.dataset.closed = String(closed);
-    button.disabled = bookingBusy || !bookingLoaded || !firebaseConnected || !isReceptionUser();
+    button.disabled = bookingBusy || !bookingLoaded || !firebaseConnected || (!isReceptionUser() && !managerCanCloseBooking(receptionSelectedRoom));
+    button.classList.toggle("hidden-view",managerReceptionActive() && closed);
     button.textContent = bookingBusy
       ? "جارٍ حفظ حالة الحجز..."
       : closed
@@ -12819,6 +12831,7 @@ function renderReceptionDetail(){
   }
   statusEl.innerHTML = '<span class="dot ' + status.dot + '"></span><span>' + status.label + '</span>';
 
+  if($("#rcBookingStatus").dataset.bookingRoom !== room.id && bookingLoaded) $("#rcBookingMessage").textContent="";
   $("#rcBookingStatus").dataset.bookingRoom = room.id;
   renderBookingStatus();
   window.officialCounts?.render();
@@ -13043,6 +13056,7 @@ const AUDIT_ACTION_GROUPS = [
   ["الحجز", /^booking_/],
   ["تعديل القوائم", /^(staff_|nursing_|clinics_)/],
   ["دخول طارئ", /^urgent_/],
+  ["تعديل عدد الحالات", /^official_count_update$/],
   ["نقل العيادة", /^clinic_transfer$/]
 ];
 const AUDIT_PAGE_SIZE = 40;
@@ -14825,7 +14839,7 @@ function trackReceptionBookingChanges(bookings){
   const receptionVisible = !$("#view-reception").classList.contains("hidden-view") && isReceptionUser();
   if(closedRooms.length && receptionVisible){
     bookingAlarm();
-    closedRooms.forEach(room=>addReceptionUpdate(room,displayPeriodForRoom(room),"تم إغلاق الحجز","booking",bookings[room.id]?.updatedAt));
+    closedRooms.forEach(room=>addReceptionUpdate(room,displayPeriodForRoom(room),managerClosedBooking(room.id)?"أغلقت إدارة العيادات الحجز":"تم إغلاق الحجز","booking",bookings[room.id]?.updatedAt));
   }
   receptionPreviousBooking = bookings || {};
 }
@@ -15033,9 +15047,13 @@ function show(v){
   const performancePage=syncAdminPerformancePage(v);
   syncUrgentFeed(v);
   document.title = performancePage?"مؤشرات الأداء والإحصائيات":pageTitleForView(v);
-  const fromManager = AUTH_SCOPE === "reception" && receptionManagerEntry() !== "";
-  $("#receptionReturnManager").classList.toggle("hidden-view", !fromManager);
-  $("#receptionLoginReturnManager").classList.toggle("hidden-view", !fromManager);
+  const managerView = v === "reception" && managerReceptionActive();
+  $("#receptionReturnManager").classList.toggle("hidden-view", !managerView);
+  for(const id of ["receptionLogout","receptionDesktopNotifications"]){
+    $("#"+id).classList.toggle("hidden-view",managerView);
+  }
+  $("#view-reception .reception-heading h1").textContent = managerView ? "عرض الاستعلامات — إدارة العيادات" : "متابعة الأدوار — الاستقبال";
+  if(v !== "reception" && $("#receptionDetail").open) $("#receptionDetail").close();
   syncAllClinicsListenerForView(v);
   syncNurseDirectoryListener(v);
   window.officialCounts?.sync(v);
@@ -15170,10 +15188,6 @@ function route(){
   if(location.hash !== floorQrRoute) stopFloorQrCycle();
   if(location.hash !== "#/tv-scan-cycle") stopScanCycle();
   if(!ensureAuthScope()) return;
-  if(AUTH_SCOPE === "reception" && receptionManagerEntry() === "password"){
-    show("reception-login");
-    return;
-  }
   if(location.hash !== "#/nurse-individual" && restoreNursingResume()) return;
   const h = (location.hash || "#/home").replace("#/","");
   if(["nurse","setup","nursing-control"].includes(h) && !nursingAuthReady){
@@ -15219,7 +15233,8 @@ function route(){
     if(isAdminUser()){ show("admin"); renderAdminDashboard(); }
     else show("admin-login");
   }
-  else if(h === "clinics-manager"){
+  else if(managerReceptionActive()){ show("reception"); renderReceptionDashboard(); }
+  else if(h === "clinics-manager" || h === MANAGER_RECEPTION){
     if(isClinicsManagerUser()){ show("staff-manager"); renderStaffManager(); }
     else { prepareStaffManagerLogin("clinics_manager"); show("staff-manager-login"); }
   }
@@ -20882,20 +20897,11 @@ $("#adminLogout").addEventListener("click", async ()=>{
 });
 
 $("#staffOpenReception").addEventListener("click", ()=>{
-  if(!isClinicsManagerUser()) return;
-  try{
-    sessionStorage.setItem(RECEPTION_MANAGER_ENTRY_KEY, "password");
-    location.hash = "#/reception";
-  }catch(error){ alert("تعذر فتح الاستعلامات. اسمح بتخزين بيانات الجلسة في المتصفح وحاول مرة أخرى."); }
+  if(AUTH_SCOPE === "clinics-manager" && isClinicsManagerUser()) location.hash = "#/"+MANAGER_RECEPTION;
 });
-function returnToClinicsManager(){
-  if(AUTH_SCOPE !== "reception" || !receptionManagerEntry()) return;
-  sessionStorage.removeItem(RECEPTION_MANAGER_ENTRY_KEY);
-  $("#receptionPassword").value = "";
-  location.hash = "#/clinics-manager";
-}
-$("#receptionReturnManager").addEventListener("click", returnToClinicsManager);
-$("#receptionLoginReturnManager").addEventListener("click", returnToClinicsManager);
+$("#receptionReturnManager").addEventListener("click", ()=>{
+  if(managerReceptionActive()) location.hash = "#/clinics-manager";
+});
 
 $("#receptionLoginForm").addEventListener("submit", async event=>{
   event.preventDefault();
@@ -20916,7 +20922,6 @@ $("#receptionLoginForm").addEventListener("submit", async event=>{
   try{
     await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     await auth.signInWithEmailAndPassword(RECEPTION_EMAIL, password);
-    if(receptionManagerEntry()) sessionStorage.setItem(RECEPTION_MANAGER_ENTRY_KEY, "ready");
     $("#receptionPassword").value = "";
     location.hash = "#/reception";
     route();
@@ -21061,7 +21066,7 @@ async function handleNursingAuthStateChanged(user){
     sessionStorage.removeItem(SETUP_KEY);
     setupData = null;
     const currentView = (location.hash || "#/home").replace("#/","");
-    if(!["nurse-individual","mobile","mobile-third","mobile-ground","home","nurse","setup","nursing-control","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","reception","patient","clinics-manager","nursing-manager","staff-manager-login","staff-manager","admin-login","admin","performance"].includes(currentView)){
+    if(!["nurse-individual","mobile","mobile-third","mobile-ground","home","nurse","setup","nursing-control","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","reception","patient",MANAGER_RECEPTION,"clinics-manager","nursing-manager","staff-manager-login","staff-manager","admin-login","admin","performance"].includes(currentView)){
       location.hash = "#/home";
     }
     route();
@@ -21099,7 +21104,7 @@ async function handleNursingAuthStateChanged(user){
     stopAdminAuditListener();
     stopAdminPresenceListener();
     const currentView = (location.hash || "#/home").replace("#/", "");
-    if(!["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","patient","staff-manager","staff-manager-login"].includes(currentView)) location.hash = AUTH_SCOPE === "nursing-manager" ? "#/nursing-manager" : "#/clinics-manager";
+    if(!managerReceptionActive() && !["mobile","mobile-third","mobile-ground","home","tv","tv-scan-cycle","tv-third-qr","tv-floors-qr","tv-ground-qr","tv-slideshow","tv-individual","tv-third","tv-third-slideshow","tv-ground","patient","staff-manager","staff-manager-login"].includes(currentView)) location.hash = AUTH_SCOPE === "nursing-manager" ? "#/nursing-manager" : "#/clinics-manager";
     route();
     return;
   }
@@ -21225,12 +21230,15 @@ bookingRef.on("value", snapshot=>{
   renderBookingStatus();
 });
 $("#rcBookingToggle").addEventListener("click", async ()=>{
-  if(bookingBusy || !bookingLoaded || !firebaseConnected || !isReceptionUser()) return;
+  if(bookingBusy || !bookingLoaded || !firebaseConnected || (!isReceptionUser() && !managerCanCloseBooking(receptionSelectedRoom))) return;
   const roomId = receptionSelectedRoom;
   let fence;try{fence=roomFenceIdentity(roomId);}catch(e){return void alert("لا توجد فترة صالحة للحجز في الحجرة.");}
   const bookingBefore=BrowserFence.version(bookingStates[roomId]);
   const currentlyClosed = bookingStateForToday(roomId).closed === true;
   const closed = !currentlyClosed;
+  const manager=managerReceptionActive();
+  const actor=auth.currentUser;
+  if(manager && !closed) return;
   const confirmation = closed
     ? "قفل الحجز لاكتمال العدد — غرفة " + roomId + "؟"
     : "فتح الحجز من جديد — غرفة " + roomId + "؟";
@@ -21242,23 +21250,27 @@ $("#rcBookingToggle").addEventListener("click", async ()=>{
   renderBookingStatus();
 
   try{
-    await BrowserFence.sideWrite(bookingRef.child(roomId),fence,bookingBefore,{closed,updatedAt:firebase.database.ServerValue.TIMESTAMP});
-
     const bookingRoom = ROOM_OPTIONS.find(item=>item.id === roomId);
     const bookingData = bookingRoom ? receptionDataForRoom(bookingRoom) : {};
+    await BrowserFence.sideWrite(bookingRef.child(roomId),fence,bookingBefore,{closed,...(manager?{closedByRole:"clinics_manager"}:{}),updatedAt:firebase.database.ServerValue.TIMESTAMP});
 
-    writeAuditLog({
+    const auditResult = auth.currentUser?.uid===actor.uid && writeAuditLog({
       action:closed ? "booking_closed" : "booking_opened",
+      details:manager?periodAuditDetails({...bookingData,...fence}):null,
       roomId,
       clinicName:String(bookingData.clinicName || bookingData.specialty || bookingRoom?.place || "").trim(),
       summary:closed
-        ? "اكتمل العدد المتاح لهذه الفترة وتم إغلاق الحجز"
+        ? (manager?"إدارة العيادات — ":"")+(actor.displayName?String(actor.displayName).slice(0,100)+" — ":"")+"اكتمل العدد المتاح لهذه الفترة وتم إغلاق الحجز"
         : "تم فتح الحجز من جديد لاستقبال أعداد إضافية"
     });
 
     message.textContent = closed
       ? "تم قفل الحجز لغرفة " + roomId
       : "تم فتح الحجز من جديد لغرفة " + roomId;
+    const confirmationText=message.textContent;
+    Promise.resolve(auditResult).then(logged=>{
+      if(!logged && message.textContent===confirmationText) message.textContent+=" — تعذر تسجيل العملية في السجل";
+    });
   }catch(error){
     message.textContent = "تعذّر حفظ حالة الحجز لغرفة " + roomId + ". راجع الاتصال وصلاحيات Firebase.";
   }finally{
@@ -21283,7 +21295,7 @@ $("#nurseBookingClose").addEventListener("click", async ()=>{
     const auditClinic={...fence,clinicName:state.clinicName,nurse:state.nurse,doctor:state.doctor,doctorDisplayName:state.doctorDisplayName};
     await BrowserFence.sideWrite(bookingRef.child(roomId),fence,bookingBefore,{closed:true,updatedAt:firebase.database.ServerValue.TIMESTAMP});
 
-    writeAuditLog({
+    const nurseBookingAudit=writeAuditLog({
       action:"booking_closed",
       roomId,
       clinicName:String(auditClinic.clinicName || "").trim(),
@@ -21292,6 +21304,9 @@ $("#nurseBookingClose").addEventListener("click", async ()=>{
     });
 
     message.textContent = "تم قفل الحجز. إعادة فتحه متاحة من الاستعلامات فقط.";
+    nurseBookingAudit.then(logged=>{
+      if(!logged && DISPLAY_SLOT_ID===roomId) message.textContent="تم قفل الحجز وتعذر تسجيل العملية في السجل";
+    });
   }catch(error){
     message.textContent = "تعذّر قفل الحجز. راجع الاتصال وصلاحيات Firebase.";
   }finally{
@@ -21305,17 +21320,23 @@ renderBookingStatus();
 /* Shared official booking count: one small record per room, saved on request only. */
 window.officialCounts = (()=>{
   const root=queueApp.database().ref('officialCounts');
-  let values={},listening=false,ready=false,listener=null,activeView='',busy=false;
+  let values={},listening=false,ready=false,listener=null,activeView='',busy=false,readFailed=false;
   const editors={};
   const node=id=>document.getElementById(id);
-  function allowed(){return isAdminUser()||isReceptionUser()||nursingRoomAccess();}
+  function allowed(){return managerReceptionActive()||isAdminUser()||isReceptionUser()||nursingRoomAccess();}
   function context(kind){
     if(kind==='nurse')return {room:String(DISPLAY_SLOT_ID),session:Number(nursingLiveSessionStart)||0,period:transfer24PeriodId,handover:nursingLiveHandoverId,permitted:canControlCurrentRoom(),nurse:state.nurse||''};
     const room=ROOM_OPTIONS.find(r=>r.id===receptionSelectedRoom);if(!room)return null;
-    const d=receptionDataForRoom(room);
-    return {room:room.id,session:Number(d.sessionStart)||0,period:String(d.periodId||''),handover:String(d.handoverId||''),permitted:isReceptionUser()||isAdminUser(),nurse:''};
+    const d=displayPeriodForRoom(room);
+    return {room:room.id,session:Number(d.sessionStart)||0,period:String(d.periodId||''),handover:String(d.handoverId||''),permitted:(managerReceptionActive()&&d.status!=='finished')||isReceptionUser()||isAdminUser(),nurse:''};
   }
   function current(room,session){const v=values[room];return v&&Number(v.sessionStart)===session?v:null;}
+  function countSource(v){
+    const email=String(v.actorEmail||'').toLowerCase();
+    const source=email===CLINICS_MANAGER_EMAIL?'إدارة العيادات':email===RECEPTION_EMAIL?'الاستعلامات':v.actorName||'غير محدد';
+    const time=new Date(v.updatedAt).toLocaleTimeString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'});
+    return source+' • '+time;
+  }
   function label(room,session){const v=current(room,session);return v?ar(v.count):'لم يحدد';}
   function updateEditor(kind){
     const e=editors[kind],c=context(kind);if(!e)return;
@@ -21324,7 +21345,7 @@ window.officialCounts = (()=>{
     e.button.textContent=(kind==='nurse'?'عدد الحالات\n':'الحالات: ')+(ready&&c?label(c.room,c.session):'—')+' ✎';
     e.button.disabled=!ready||!c?.session||!c?.permitted||busy;
     const saved=c?current(c.room,c.session):null;
-    const note=saved?'آخر تعديل: '+saved.actorName+' — '+new Date(saved.updatedAt).toLocaleTimeString('ar-EG',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit'}):'عدد الحالات المقرر للفترة الحالية';
+    const note=readFailed?'تعذر تحميل العدد. راجع الاتصال والصلاحيات.':saved?'آخر تعديل بواسطة '+countSource(saved):'عدد الحالات المقرر للفترة الحالية';
     e.button.title=note;e.meta.textContent=kind==='reception'?note:'';
     e.button.hidden=e.editing;e.form.hidden=!e.editing;
     e.save.disabled=busy;e.cancel.disabled=busy;e.input.disabled=busy;
@@ -21334,9 +21355,15 @@ window.officialCounts = (()=>{
     updateEditor('nurse');updateEditor('reception');
     document.querySelectorAll('#receptionClinicGrid .reception-clinic-card').forEach(card=>{
       const room=ROOM_OPTIONS.find(r=>r.id===card.dataset.room);if(!room)return;
-      const d=receptionDataForRoom(room);let badge=card.querySelector('.official-count-badge');
+      const d=displayPeriodForRoom(room);let badge=card.querySelector('.official-count-badge');
       if(!badge){badge=document.createElement('div');badge.className='official-count-badge';card.querySelector('.reception-nurse')?.after(badge);}
       badge.textContent='عدد الحالات المقرر: '+(ready?label(room.id,Number(d.sessionStart)||0):'—');
+      const saved=ready&&d.sessionStart?current(room.id,Number(d.sessionStart)):null;
+      if(saved){
+        const meta=document.createElement('div');
+        meta.textContent='آخر تعديل للعدد بواسطة '+countSource(saved);
+        badge.appendChild(meta);
+      }
     });
   }
   function sync(view){
@@ -21346,8 +21373,8 @@ window.officialCounts = (()=>{
       for(const e of Object.values(editors)){e.editing=false;e.input.value='';e.message.textContent='';}return;
     }
     if(!listening){
-      listening=true;listener=s=>{values=s.val()||{};ready=true;render();};
-      root.on('value',listener,()=>{ready=false;Object.values(editors).forEach(e=>e.message.textContent='تعذر تحميل عدد الحالات؛ راجع الصلاحيات والاتصال.');render();});
+      readFailed=false;listening=true;listener=s=>{values=s.val()||{};ready=true;readFailed=false;render();};
+      root.on('value',listener,()=>{ready=false;values={};listening=false;readFailed=true;Object.values(editors).forEach(e=>e.message.textContent='تعذر تحميل عدد الحالات؛ راجع الصلاحيات والاتصال.');render();});
     }
     render();
   }
@@ -21360,17 +21387,41 @@ window.officialCounts = (()=>{
     e.form.onsubmit=async event=>{
       event.preventDefault();if(busy)return;
       const c=context(kind),key=c?c.room+':'+c.session+':'+c.period+':'+c.handover:'';
-      if(!c?.session||!c.permitted||key!==e.key)return;
+      if(!ready||!e.editing||activeView!==kind||!c?.session||!c.permitted||key!==e.key)return;
       if(!nursingServerAvailable()) { e.message.textContent='الاتصال منقطع؛ لم يتم حفظ العدد.'; return; }
       const raw=e.input.value.trim().replace(/[٠-٩]/g,x=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(x))).replace(/[۰-۹]/g,x=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(x)));
       if(!/^\d{1,5}$/.test(raw)||Number(raw)>10000){e.message.textContent='أدخل عددًا صحيحًا من ٠ إلى ١٠٠٠٠.';return;}
       busy=true;updateEditor(kind);e.message.textContent='جارٍ الحفظ...';
-      const uid=auth.currentUser.uid,email=auth.currentUser.email,actorName=kind==='nurse'?(individualNurseIdentity()?.name||c.nurse||'التمريض'):'الاستعلامات';
+      const uid=auth.currentUser.uid,email=auth.currentUser.email,actorName=kind==='nurse'?(individualNurseIdentity()?.name||c.nurse||'التمريض'):managerReceptionActive()?'إدارة العيادات':'الاستعلامات';
+      const auditCount=kind==='nurse'||managerReceptionActive()||isReceptionUser();
+      const prior=current(c.room,c.session)?.count;
+      const auditData=kind==='nurse'?{...e.fence,nurse:state.nurse,clinicName:state.clinicName,doctor:state.doctor,doctorDisplayName:state.doctorDisplayName}:{...receptionClinicsData[c.room],...e.fence};
+      const person=String(auth.currentUser.displayName||'').trim().slice(0,100);
+      const clinicName=auditData.clinicName||auditData.specialty||'';
       try{
         const result=await BrowserFence.sideWrite(root.child(c.room),e.fence,e.version,{count:Number(raw),sessionStart:c.session,updatedAt:firebase.database.ServerValue.TIMESTAMP,actorUid:uid,actorEmail:email,actorName});
         if(!result.committed){e.message.textContent='العدد اتعدل من جهاز آخر؛ أغلق التعديل وافتحه لمراجعة الأحدث.';return;}
-        e.editing=false;e.message.textContent='تم الحفظ';setTimeout(()=>{if(e.message.textContent==='تم الحفظ')e.message.textContent='';},2000);
-      }catch(error){e.message.textContent='تعذر الحفظ؛ تأكد من الاتصال والصلاحيات وأن فترة العيادة لم تتغير.';}
+        e.editing=false;
+        let logged=true;
+        if(auditCount){
+          logged=auth.currentUser?.uid===uid && await writeAuditLog({
+            action:'official_count_update',roomId:c.room,clinicName,
+            summary:actorName+(kind!=='nurse'&&person?' ('+person+')':'')+' — تعديل عدد الحالات المقرر '+(prior==null?'':'من '+prior+' ')+'إلى '+Number(raw),
+            details:isReceptionUser()?null:periodAuditDetails(auditData,{count:Number(raw),...(prior==null?{}:{previousCount:prior})})
+          });
+        }
+        if(key===e.key && activeView===kind){
+          e.message.textContent=logged?'تم الحفظ':'تم حفظ العدد وتعذر تسجيل العملية في السجل';
+          setTimeout(()=>{if(e.message.textContent==='تم الحفظ')e.message.textContent='';},2000);
+        }
+      }catch(error){
+        if(key!==e.key || activeView!==kind)return;
+        if(error?.message==='period-changed'){
+          e.editing=false;
+          e.message.textContent='تغير العدد أو فترة العيادة. راجع البيانات الجديدة قبل التعديل.';
+          return;
+        }
+        e.message.textContent='تعذر الحفظ؛ تأكد من الاتصال والصلاحيات وأن فترة العيادة لم تتغير.';}
       finally{busy=false;render();}
     };
     e.input.onkeydown=event=>{if(event.key==='Escape'&&!busy)e.cancel.click();};
