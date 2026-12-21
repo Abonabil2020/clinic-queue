@@ -23417,7 +23417,7 @@ route();
                 for(const [value,label,tone] of [[day.ok,"في الموعد","np-good"],[day.late,"متأخرة",day.late?"np-warn":"np-neutral"],[day.excused,"بعذر","np-excused"],[day.excluded,"خارج القياس","np-neutral"]])dayCounts.append(piece("span","np-pill "+tone,number(value)+" "+label));
                 dayCard.append(dayHead,dayCounts);
                 const dayRow=dayRows.get(r.date);
-                if(dayRow&&!reportSearchKey(doctor.value).trim())dayCard.append(exceptionControl(dayRow,"day",current.exceptions,saveException));else if(dayRow)dayCard.append(element("small","لإدارة اليوم بالكامل امسح فلتر الطبيب أولًا."));
+                if(dayRow)dayCard.append(exceptionControl(dayRow,"day",current.exceptions,saveException));
                 const group=fold("فترات اليوم ("+number(day.ok+day.late+day.excused+day.excluded)+")");
                 group.classList.add("np-day-periods");dayBox=group.lastChild;
                 if(g.days.size===1)group.open=true;
