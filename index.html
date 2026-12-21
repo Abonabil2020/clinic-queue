@@ -22666,6 +22666,40 @@ route();
   #view-admin #performanceResults #performanceDoctorGraceField>label{grid-template-columns:minmax(0,1fr)}
 }
 
+/* End of clinic report: independent settings and responsive, compact cards. */
+#view-admin #performanceResults .de-tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:5px;background:#f1e9ee;border-radius:12px}
+#view-admin #performanceResults .de-tab{min-height:44px;padding:8px 5px;border:0;border-radius:8px;font-size:14px;font-weight:800;background:transparent;color:#673b50}
+#view-admin #performanceResults .de-tab[aria-pressed=true]{background:#702947;color:white;box-shadow:0 2px 5px #511b3520}
+#view-admin #performanceResults .de-dashboard{grid-column:1/-1;display:grid;gap:12px;min-width:0}
+#view-admin #performanceResults .de-dashboard[hidden],#view-admin #performanceResults .de-start-view[hidden]{display:none!important}
+#view-admin #performanceResults .de-dashboard *{box-sizing:border-box;min-width:0}
+#view-admin #performanceResults .de-box,#view-admin #performanceResults .de-setting{display:grid;gap:9px;background:#fff;border:1px solid #e1d4dc;border-radius:12px;padding:12px}
+#view-admin #performanceResults .de-box>h3,#view-admin #performanceResults .de-dashboard .pd-heading>h3{margin:0;color:#632942;font-size:16px;font-weight:800}
+#view-admin #performanceResults .de-setting{grid-template-columns:minmax(0,1fr) minmax(90px,134px);align-items:center;gap:5px 8px;padding:8px 10px;background:#f9f4f7}
+#view-admin #performanceResults .de-setting label{font-size:13px;font-weight:800;color:#66364c}
+#view-admin #performanceResults .de-setting select{height:40px;width:100%;margin:0;padding:5px 7px;font-size:14px}
+#view-admin #performanceResults .de-setting small{grid-column:1/-1;font-size:11px;line-height:1.5}
+#view-admin #performanceResults .de-coverage{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;color:#563045;padding:5px 1px}
+#view-admin #performanceResults .de-cards,#view-admin #performanceResults .de-people{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#view-admin #performanceResults .de-card,#view-admin #performanceResults .de-person-stat{display:grid;gap:5px;background:var(--pd-bg,#f6f4f5);border:1px solid var(--pd-border,#e1d4dc);border-radius:11px;padding:10px;color:var(--pd-tone,#634456);overflow-wrap:anywhere}
+#view-admin #performanceResults .de-card>small:first-child,#view-admin #performanceResults .de-person-stat>small:first-child{color:inherit;font-weight:800;font-size:12px;line-height:1.5}
+#view-admin #performanceResults .de-value{font-size:clamp(20px,5vw,27px);line-height:1.25;font-weight:850;font-variant-numeric:tabular-nums}
+#view-admin #performanceResults .de-person-stat b{font-size:21px}
+#view-admin #performanceResults .de-extra-total{border-top:1px solid #e7dedf;padding-top:9px;margin:0;font-weight:800;color:#126356;font-size:13px}
+#view-admin #performanceResults .de-leaders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+#view-admin #performanceResults .de-leader{background:var(--pd-bg);border:1px solid var(--pd-border);border-inline-start:3px solid var(--pd-tone);padding:10px;border-radius:11px;display:grid;gap:8px;overflow-wrap:anywhere}
+#view-admin #performanceResults .de-leader-head{display:flex;gap:8px;justify-content:space-between;align-items:start;color:var(--pd-tone)}
+#view-admin #performanceResults .de-leader-head h4{font-size:13px;margin:0;font-weight:800;line-height:1.5}
+#view-admin #performanceResults .de-leader-value{font-size:20px;font-weight:850;text-align:end;flex:0 0 auto;line-height:1.3}
+#view-admin #performanceResults .de-leader-person{display:grid;gap:3px;color:#3f3037}
+#view-admin #performanceResults .de-leader-person b{font-size:14px}
+#view-admin #performanceResults .de-leader-person small{font-size:11px;line-height:1.6}
+#view-admin #performanceResults .de-ties{border:0;background:transparent;margin:0;padding:0}
+#view-admin #performanceResults .de-ties summary{padding:7px 0;color:var(--pd-tone);font-size:12px;font-weight:800;cursor:pointer}
+#view-admin #performanceResults .de-ties .de-leader-person{border-top:1px solid var(--pd-border);padding:7px 0}
+@media(max-width:560px){#view-admin #performanceResults .de-leaders{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:370px){#view-admin #performanceResults .de-cards,#view-admin #performanceResults .de-people{gap:6px}#view-admin #performanceResults .de-card,#view-admin #performanceResults .de-person-stat{padding:8px}#view-admin #performanceResults .de-box{padding:9px}}
+
 </style>
 <script>
 (() => {
@@ -22708,7 +22742,7 @@ route();
     results.replaceChildren();
   }
   function disableExcuseActions(disabled){excusesOnly.disabled=disabled;}
-  function disablePerformanceSettings(disabled){doctorGrace.disabled=disabled;}
+  function disablePerformanceSettings(disabled){doctorGrace.disabled=disabled;const end=results.querySelector("#performanceDoctorEndGrace");if(end)end.disabled=disabled;}
   // A report preference only: never update the original audit records or Firebase.
   const doctorGraceMinutes=value=>Number.isInteger(Number(value))&&Number(value)>=0&&Number(value)<=30?Number(value):0;
   const doctorIsLate=(delay,grace)=>Number.isFinite(delay)&&delay>grace;
@@ -22724,6 +22758,18 @@ route();
   function saveDoctorGrace(){
     const uid=auth.currentUser?.uid;
     if(isAdminUser()&&uid)try{localStorage.setItem(doctorGraceKey(uid),String(doctorGraceMinutes(doctorGrace.value)));}catch(_){}
+  }
+  // Separate local per-admin preference; no Firebase reads/writes for end timing.
+  const doctorEndGraceKey=uid=>"islah:performance:doctorEndGrace:v1:"+uid;
+  let doctorEndGraceValue=0,doctorReportMode="start",doctorEndListQuery="",doctorEndListSort="extended";
+  function loadDoctorEndGrace(){
+    doctorEndGraceValue=0;
+    const uid=auth.currentUser?.uid;
+    if(isAdminUser()&&uid)try{doctorEndGraceValue=doctorGraceMinutes(localStorage.getItem(doctorEndGraceKey(uid)));}catch(_){}
+  }
+  function saveDoctorEndGrace(){
+    const uid=auth.currentUser?.uid;
+    if(isAdminUser()&&uid)try{localStorage.setItem(doctorEndGraceKey(uid),String(doctorGraceMinutes(doctorEndGraceValue)));}catch(_){}
   }
   let redrawPerformanceSettings=null,doctorListQuery="",doctorListSort="late";
   const dayMs=86400000, readCap=15000;
@@ -23471,6 +23517,8 @@ route();
     const excuseContent=children.find(node=>node.classList.contains("np-reasons"));
     if(excuseContent)assigned.add(excuseContent);
     // The dedicated doctor timing dashboard stays in the doctors pane.
+    const endPanel=children.find(node=>node.classList.contains("de-dashboard"));
+    if(endPanel)assigned.add(endPanel);
     const extra=children.filter(node=>!assigned.has(node));
     panes[1].nodes.splice(2,0,...extra);
     const specTab=element("button"),specPane=element("section");
@@ -23493,8 +23541,29 @@ route();
     const generalContent=piece("div","perf-box-pane");generalContent.append(...nursingNodes.filter(node=>node.tagName==="ARTICLE"));general.lastChild.append(generalContent);
     const remaining=nursingNodes.filter(node=>node.tagName!=="ARTICLE"&&!node.classList.contains("np-panel"));
     panes[0].pane.append(nursingSubtabs([...mainNursing,general,...remaining],excuseContent||null));
-    panes[1].pane.append(doctorGraceField);
-    for(const {pane,nodes} of panes.slice(1))pane.append(...nodes);
+    if(endPanel){
+      const doctorPane=panes[1].pane,nav=piece("div","de-tabs"),startView=piece("div","perf-box-pane de-start-view");
+      startView.id="de-start-view";endPanel.id="de-end-view";
+      const startTab=piece("button","de-tab","بداية الكشف"),endTab=piece("button","de-tab","انتهاء الكشف");
+      startTab.type=endTab.type="button";
+      startTab.setAttribute("aria-controls",startView.id);endTab.setAttribute("aria-controls",endPanel.id);
+      nav.setAttribute("role","group");nav.setAttribute("aria-label","مؤشرات الأطباء");
+      nav.append(startTab,endTab);
+      startView.append(doctorGraceField,...panes[1].nodes);
+      doctorPane.append(nav,startView,endPanel);
+      function selectDoctor(mode){
+        doctorReportMode=mode;
+        const end=mode==="end";
+        startView.hidden=end;endPanel.hidden=!end;
+        startTab.setAttribute("aria-pressed",String(!end));endTab.setAttribute("aria-pressed",String(end));
+        startTab.setAttribute("aria-expanded",String(!end));endTab.setAttribute("aria-expanded",String(end));
+      }
+      startTab.addEventListener("click",()=>selectDoctor("start"));endTab.addEventListener("click",()=>selectDoctor("end"));
+      selectDoctor(doctorReportMode);
+    }else{
+      panes[1].pane.append(doctorGraceField,...panes[1].nodes);
+    }
+    for(const {pane,nodes} of panes.slice(2))pane.append(...nodes);
     results.replaceChildren(navigation,...panes.map(item=>item.pane));select(selectedIndex);
   }
   // Read-only timing aggregates, using exactly the same measured start offsets as the report.
@@ -23655,7 +23724,212 @@ route();
     search.addEventListener("input",refresh);sort.addEventListener("change",refresh);refresh();
     return root;
   }
-  function render(data,saveException,graceMinutes,selectedIndex=1){
+  // End-time report only. No changes to the existing start, nursing, or queue calculations.
+  function doctorEndDifference(row){
+    if(row.transferUncertain)return {offset:null,reason:"نقل يحتاج مراجعة"};
+    if(row.metadataIncomplete)return {offset:null,reason:"بيانات موعد قديمة غير مكتملة"};
+    if(!validClinicHours(row.hours))return {offset:null,reason:"موعد النهاية غير صالح أو غير مسجّل"};
+    if(row.endKind!=="confirmed"||!Number.isSafeInteger(row.confirmedEnd)||row.confirmedEnd<=0)return {offset:null,reason:"لا يوجد إنهاء مؤكد"};
+    if(!Number.isSafeInteger(row.start)||row.start<=0||row.confirmedEnd<row.start)return {offset:null,reason:"لا يوجد بدء وانهاء موثوقان"};
+    const opMinute=minute=>(minute+1260)%1440;
+    const scheduled=opMinute(row.hours.to);
+    // A period crossing the 03:00 reset is not reconstructed from two different audit days.
+    if(scheduled<=opMinute(row.hours.from))return {offset:null,reason:"الموعد يتجاوز يوم التشغيل"};
+    try{
+      if(operationDate(row.start)!==row.date||operationDate(row.confirmedEnd)!==row.date)
+        return {offset:null,reason:"الفترة تتجاوز يوم التشغيل"};
+      const time=auditCairoParts(row.confirmedEnd);
+      return {offset:opMinute(time.hour*60+time.minute)-scheduled,reason:""};
+    }catch(_){return {offset:null,reason:"وقت الإنهاء غير صالح"};}
+  }
+  function doctorEndSummary(periods,grace){
+    grace=doctorGraceMinutes(grace);
+    const init=()=>({measured:0,excluded:0,early:0,exact:0,extended:0,near:0,earlyBeyond:0,extendedBeyond:0,extraTotal:0,earlyTotal:0,maxExtend:0,maxEarly:0,extendRow:null,earlyRow:null});
+    const totals={...init(),unattributed:0}, groups=new Map(),records=[];
+    const unknown=new Set(["","—","-","طبيب غير محدد","غير محدد","غير مسجّل","لا يوجد طبيب مسجل","لا يوجد طبيب"]);
+    function add(g,r){
+      if(r.offset===null){g.excluded++;return;}
+      g.measured++;
+      const v=r.offset;
+      if(v<0){
+        g.early++;g.earlyTotal-=v;
+        if(-v>g.maxEarly){g.maxEarly=-v;g.earlyRow=r;}
+      }else if(v===0)g.exact++;
+      else{
+        g.extended++;g.extraTotal+=v;
+        if(v>g.maxExtend){g.maxExtend=v;g.extendRow=r;}
+      }
+      if(v < -grace)g.earlyBeyond++;
+      else if(v > grace)g.extendedBeyond++;
+      else g.near++;
+    }
+    for(const row of periods){
+      const {offset,reason}=doctorEndDifference(row);
+      const record={row,offset,reason}; records.push(record);add(totals,record);
+      const name=String(row.doctor??"").trim(),specialty=String(row.specialty??"").trim()||"تخصص غير مسجّل";
+      if(unknown.has(name)){if(offset!==null)totals.unattributed++;continue;}
+      const key=JSON.stringify([name,specialty]);
+      if(!groups.has(key))groups.set(key,{name,specialty,records:[],...init()});
+      const g=groups.get(key);g.records.push(record);add(g,record);
+    }
+    const rows=[...groups.values()].map(g=>({...g,avgExtra:g.extended?g.extraTotal/g.extended:null,extendRate:rate(g.extended,g.measured)}));
+    const byName=(a,b)=>a.name.localeCompare(b.name,"ar")||a.specialty.localeCompare(b.specialty,"ar");
+    rows.sort(byName);
+    const measured=rows.filter(g=>g.measured>0);
+    const unique={measured:measured.length,extended:measured.filter(g=>g.extended>0).length,exact:measured.filter(g=>g.exact>0).length,early:measured.filter(g=>g.early>0).length,extendedBeyond:measured.filter(g=>g.extendedBeyond>0).length};
+    const leaders=metric=>{
+      const value=measured.reduce((max,g)=>Math.max(max,g[metric]),0);
+      return {value:value||null,groups:value?measured.filter(g=>g[metric]===value):[]};
+    };
+    return {totals,rows,records,unique,leaders:{extended:leaders("extended"),maxExtend:leaders("maxExtend"),early:leaders("early"),maxEarly:leaders("maxEarly")},grace};
+  }
+  const doctorEndStatus=(r,grace)=>r.offset===null?"خارج القياس":r.offset < -grace?"إنهاء مبكر خارج السماحية":r.offset > grace?"امتداد بعد السماحية":r.offset===0?"في الدقيقة المحددة":"ضمن سماحية الإنهاء";
+  function doctorEndDuration(value){
+    if(value==null)return "—";
+    const v=Math.round(value),h=Math.floor(v/60),m=v%60;
+    return h?number(h)+" س"+(m?" "+number(m)+" د":""):number(m)+" د";
+  }
+  function doctorEndSheets(data,pct){
+    const t=data.totals,u=data.unique,g=data.grace;
+    return [
+      ["ملخص انتهاء الكشف",[
+        ["سماحية الإنهاء بالدقائق (قبل أو بعد)",g],
+        ["الفترات المسجلة",t.measured+t.excluded],["الفترات المقاسة",t.measured],["خارج القياس",t.excluded],["فترات مقاسة غير منسوبة لاسم معروف",t.unattributed],
+        ["الحالة","عدد الفترات","نسبة من المقاسة"],
+        ["استمرار بعد الموعد الفعلي المجدول",t.extended,pct(rate(t.extended,t.measured))],
+        ["إنهاء في الدقيقة المحددة",t.exact,pct(rate(t.exact,t.measured))],
+        ["إنهاء قبل الموعد",t.early,pct(rate(t.early,t.measured))],
+        ["امتداد بعد السماحية",t.extendedBeyond,pct(rate(t.extendedBeyond,t.measured))],
+        ["في الموعد أو ضمن السماحية",t.near,pct(rate(t.near,t.measured))],
+        ["إنهاء مبكر خارج السماحية",t.earlyBeyond,pct(rate(t.earlyBeyond,t.measured))],
+        ["متوسط الاستمرار الإضافي بالدقائق",t.extended?t.extraTotal/t.extended:null],
+        ["إجمالي الاستمرار الإضافي بالدقائق",t.extraTotal],
+        ["أكبر امتداد بالدقائق",t.maxExtend||null],["أكبر إنهاء مبكر بالدقائق",t.maxEarly||null],
+        ["أسماء/تخصصات لها قياس",u.measured],["أسماء/تخصصات امتدت مرة على الأقل",u.extended,pct(rate(u.extended,u.measured))],
+        ["أسماء/تخصصات أنهت في الدقيقة المحددة مرة على الأقل",u.exact,pct(rate(u.exact,u.measured))],
+        ["أسماء/تخصصات أنهت مبكرًا مرة على الأقل",u.early,pct(rate(u.early,u.measured))],
+        ["أسماء/تخصصات امتدت بعد السماحية مرة على الأقل",u.extendedBeyond,pct(rate(u.extendedBeyond,u.measured))],
+        ["يُقاس وقت الإنهاء المسجّل بواسطة التمريض، لا وقت مغادرة الطبيب. الاسم والتخصص ليسا معرفًا فريدًا دائمًا؛ قد يظهر الاسم/التخصص بأكثر من فئة. السماحية لا تخصم من الدقائق الفعلية."]]],
+      ["انتهاء الكشف لكل طبيب",[
+        ["الطبيب","التخصص","إجمالي الفترات","المقاسة","خارج القياس","امتدت","نسبة الامتداد","في الدقيقة المحددة","أنهت مبكرًا","امتدت بعد السماحية","ضمن السماحية أو في الموعد","مبكرة خارج السماحية","متوسط الامتداد (د)","إجمالي الامتداد (د)","أكبر امتداد (د)","أكبر إنهاء مبكر (د)"],
+        ...data.rows.map(r=>[r.name,r.specialty,r.records.length,r.measured,r.excluded,r.extended,pct(r.extendRate),r.exact,r.early,r.extendedBeyond,r.near,r.earlyBeyond,r.avgExtra,r.extraTotal,r.maxExtend||null,r.maxEarly||null])]],
+      ["تفاصيل انتهاء الفترات",[
+        ["يوم التشغيل","الطبيب","التخصص","الحجرة","نهاية الموعد المجدول","الإنهاء المسجّل","فرق الإنهاء (د)","حالة الإنهاء","سبب الاستبعاد"],
+        ...data.records.map(r=>[r.row.date,r.row.doctor,r.row.specialty,(r.row.route||[]).join(" ← "),validClinicHours(r.row.hours)?clinicHourText(r.row.hours.to):null,dateCell(r.row.confirmedEnd),r.offset,doctorEndStatus(r,g),r.reason||null])]]
+    ];
+  }
+  function doctorEndDashboard(data){
+    const t=data.totals,u=data.unique,grace=data.grace,root=piece("section","de-dashboard");
+    const heading=piece("div","pd-heading");heading.append(element("h3","مؤشرات انتهاء الكشف"),element("small","الإنهاء المسجّل بواسطة التمريض · الفترة المختارة"));root.append(heading);
+    const setting=piece("div","de-setting"),label=element("label","سماحية الإنهاء (± دقيقة)"),graceSelect=element("select");
+    graceSelect.id="performanceDoctorEndGrace";label.setAttribute("for",graceSelect.id);
+    for(let i=0;i<=30;i++)graceSelect.add(new Option(i===0?"بدون سماحية":number(i)+" د",String(i)));
+    graceSelect.value=String(grace);graceSelect.disabled=doctorGrace.disabled;
+    graceSelect.setAttribute("aria-describedby","performanceDoctorEndGraceHint");
+    const hint=element("small","السماحية تصنّف الانتهاء قبل أو بعد الموعد؛ لا تخصم من الدقائق الفعلية.");hint.id="performanceDoctorEndGraceHint";
+    setting.append(label,graceSelect,hint);root.append(setting);
+    graceSelect.addEventListener("change",()=>{
+      if(!isAdminUser()||location.hash!=="#/performance"||doctorGrace.disabled||graceSelect.disabled||!redrawPerformanceSettings){graceSelect.value=String(grace);return;}
+      doctorEndGraceValue=doctorGraceMinutes(graceSelect.value);saveDoctorEndGrace();doctorReportMode="end";redrawPerformanceSettings(1,"end");
+    });
+    const coverage=piece("div","de-coverage");coverage.append(element("b",number(t.measured)+" فترة مقاسة"),element("small",number(t.excluded)+" خارج القياس"+(t.unattributed?" · "+number(t.unattributed)+" مقاسة دون اسم معروف":"")));root.append(coverage);
+    const cards=piece("div","de-cards");
+    function metricCard(title,value,caption,tone){
+      const card=piece("div","de-card "+tone);card.append(element("small",title),piece("b","de-value",value),element("small",caption));return card;
+    }
+    cards.append(metricCard("استمرار بعد الموعد",percent(rate(t.extended,t.measured)),number(t.extended)+" فترة ممتدة","pd-green"),
+      metricCard("إنهاء في الدقيقة المحددة",percent(rate(t.exact,t.measured)),number(t.exact)+" فترة","pd-neutral"),
+      metricCard("إنهاء قبل الموعد",percent(rate(t.early,t.measured)),number(t.early)+" فترة","pd-red"),
+      metricCard("متوسط الاستمرار الإضافي",doctorEndDuration(t.extended?t.extraTotal/t.extended:null),number(t.extended)+" فترة ممتدة","pd-green"));
+    root.append(cards);
+    const range=piece("div","de-box");range.append(element("h3","التوزيع بحسب سماحية الإنهاء"));
+    const bands=[["earlyBeyond","إنهاء مبكر خارج السماحية","pd-red"],["near","في الموعد أو ضمن السماحية","pd-neutral"],["extendedBeyond","امتداد بعد السماحية","pd-green"]];
+    if(t.measured){
+      const track=piece("div","pd-stack");track.setAttribute("aria-hidden","true");
+      for(const [k,,tone] of bands){const bit=piece("span",tone);bit.style.flexGrow=String(t[k]);track.append(bit);}range.append(track);
+    }
+    for(const [k,label,tone] of bands){const band=piece("div","pd-band");band.append(piece("span","pd-dot "+tone),element("span",label),element("b",number(t[k])),piece("small","pd-band-rate",percent(rate(t[k],t.measured))));range.append(band);}
+    range.append(piece("p","de-extra-total","إجمالي الاستمرار الفعلي بعد الموعد: "+doctorEndDuration(t.measured?t.extraTotal:null)));root.append(range);
+    const people=piece("div","de-box");people.append(element("h3","عدد الأطباء المرصودين"),element("small","حسب الاسم والتخصص · "+number(u.measured)+" له قياس"));
+    const counts=piece("div","de-people");
+    for(const [k,label,tone] of [["extended","امتد مرة على الأقل","pd-green"],["exact","أنهى في الموعد مرة على الأقل","pd-neutral"],["early","أنهى مبكرًا مرة على الأقل","pd-red"],["extendedBeyond","امتد بعد السماحية مرة على الأقل","pd-green"]]){
+      const entry=piece("div","de-person-stat "+tone);entry.append(element("small",label),element("b",number(u[k])),element("small",percent(rate(u[k],u.measured))));counts.append(entry);
+    }
+    people.append(counts,element("small","قد يظهر نفس الاسم/التخصص في أكثر من فئة؛ لذلك لا تُجمع نسب الأطباء."));root.append(people);
+    const highlights=piece("div","de-leaders");
+    const highlight=(title,key,duration,tone)=>{
+      const dataLeader=data.leaders[key],item=piece("div","de-leader "+tone),header=piece("div","de-leader-head");
+      header.append(element("h4",title),piece("b","de-leader-value",dataLeader.value==null?"—":duration?doctorEndDuration(dataLeader.value):number(dataLeader.value)+" فترة"));item.append(header);
+      function person(g){
+        const row=piece("div","de-leader-person");row.append(element("b",g.name),element("small",g.specialty));
+        if(duration){
+          const r=key==="maxExtend"?g.extendRow:g.earlyRow;
+          row.append(element("small",r.row.date+" · حجرة "+(r.row.route||[]).join(" ← ")),
+            element("small","المجدول "+clinicHourText(r.row.hours.to)+" · المسجّل "+clock(r.row.confirmedEnd)));
+        }else row.append(element("small","من "+number(g.measured)+" فترة مقاسة"));
+        return row;
+      }
+      if(!dataLeader.groups.length)item.append(element("small","لا توجد فترات مطابقة"));
+      else{
+        item.append(person(dataLeader.groups[0]));
+        if(dataLeader.groups.length>1){
+          const rest=element("details");rest.className="de-ties";rest.append(element("summary","عرض "+number(dataLeader.groups.length-1)+" متعادلين آخرين"));
+          rest.addEventListener("toggle",()=>{if(rest.open&&rest.children.length===1)for(const g of dataLeader.groups.slice(1))rest.append(person(g));});
+          item.append(rest);
+        }
+      }
+      highlights.append(item);
+    };
+    const leadHeader=piece("div","pd-heading");leadHeader.append(element("h3","الأعلى تكرارًا وأكبر فرق فعلي"));root.append(leadHeader);
+    highlight("أكثر استمرارًا بعد الموعد","extended",false,"pd-green");highlight("أكبر امتداد فعلي","maxExtend",true,"pd-green");
+    highlight("أكثر إنهاءً قبل الموعد","early",false,"pd-red");highlight("أكبر إنهاء مبكر","maxEarly",true,"pd-red");root.append(highlights);
+    const section=piece("div","de-box");section.append(element("h3","تفاصيل انتهاء الكشف لكل طبيب"),element("small","البحث والترتيب لهذه القائمة فقط."));
+    const controls=piece("div","pd-controls"),search=element("input"),sort=element("select"),count=piece("small","pd-count"),list=piece("div","pd-list");
+    search.type="search";search.placeholder="ابحث باسم الطبيب";search.setAttribute("aria-label","البحث في انتهاء الكشف");search.value=doctorEndListQuery;
+    sort.setAttribute("aria-label","ترتيب انتهاء الكشف");
+    const choices=[["extended","الأكثر استمرارًا"],["extraTotal","أكبر إجمالي استمرار"],["maxExtend","أكبر امتداد فعلي"],["avgExtra","أكبر متوسط استمرار"],["early","الأكثر إنهاءً مبكرًا"],["maxEarly","أكبر إنهاء مبكر"],["name","الاسم"]];
+    for(const [k,label] of choices)sort.add(new Option(label,k));sort.value=doctorEndListSort;
+    controls.append(search,sort);section.append(controls,count,list);
+    function metric(label,value,tone=""){const node=piece("div","pd-metric "+tone);node.append(element("small",label),element("b",value));return node;}
+    function doctorCard(g){
+      const item=piece("details","pd-doctor"),summary=element("summary"),head=piece("div","pd-doctor-head"),identity=piece("div","pd-identity");
+      identity.append(element("b",g.name),element("small",g.specialty+" · "+number(g.measured)+" فترة مقاسة"));
+      head.append(identity,piece("b","pd-score",g.extendRate==null?"—":percent(g.extendRate)));summary.append(head,element("small","نسبة الفترات الممتدة بعد الموعد"));
+      const metrics=piece("div","pd-metrics");metrics.append(metric("امتدت",number(g.extended),"pd-green"),metric("في الموعد",number(g.exact),"pd-neutral"),metric("إنهاء مبكر",number(g.early),"pd-red"),metric("امتدت بعد السماحية",number(g.extendedBeyond),"pd-green"));summary.append(metrics);
+      const moreMetrics=piece("div","pd-metrics pd-figures");moreMetrics.append(metric("إجمالي الامتداد",doctorEndDuration(g.measured?g.extraTotal:null)),metric("متوسط الامتداد",doctorEndDuration(g.avgExtra)),metric("أكبر امتداد",doctorEndDuration(g.maxExtend||null)),metric("أكبر إنهاء مبكر",doctorEndDuration(g.maxEarly||null)));summary.append(moreMetrics,element("small","خارج القياس: "+number(g.excluded)));item.append(summary);
+      expandCard(item,body=>{
+        const records=piece("div","pd-records"),nextButton=piece("button","pd-more","عرض المزيد من الفترات");nextButton.type="button";let cursor=0;
+        const rows=[...g.records].sort((a,b)=>b.row.date.localeCompare(a.row.date)||(b.row.confirmedEnd||0)-(a.row.confirmedEnd||0));
+        function next(){
+          nextButton.remove();
+          for(const rec of rows.slice(cursor,cursor+20)){
+            const r=rec.row,record=piece("div","pd-record"),top=piece("div","pd-record-head"),tone=rec.offset===null||rec.offset===0?"neutral":rec.offset>0?"green":"red";
+            const offset=rec.offset===null?"خارج القياس":rec.offset===0?"في الدقيقة المحددة":doctorEndDuration(Math.abs(rec.offset))+(rec.offset>0?" بعد الموعد":" قبل الموعد");
+            top.append(element("b",r.date),piece("span","pd-record-badge pd-"+tone,offset));record.append(top,element("small","حجرة "+(r.route||[]).join(" ← ")+" · "+doctorEndStatus(rec,grace)));
+            const times=piece("div","pd-metrics pd-record-times");times.append(metric("نهاية الموعد",validClinicHours(r.hours)?clinicHourText(r.hours.to):"—"),metric("الإنهاء المسجّل",clock(r.confirmedEnd)||"—"));record.append(times);
+            if(rec.reason)record.append(element("small",rec.reason));records.append(record);cursor++;
+          }
+          if(cursor<rows.length)records.append(nextButton);
+        }
+        nextButton.addEventListener("click",next);body.append(records);next();
+      },"الفترات المسجلة");return item;
+    }
+    function refresh(){
+      doctorEndListQuery=search.value;doctorEndListSort=sort.value;
+      const key=reportSearchKey(search.value).trim(),shown=data.rows.filter(g=>!key||reportSearchKey(g.name).includes(key));
+      if(choices.some(([k])=>k===sort.value)&&sort.value!=="name")shown.sort((a,b)=>(b[sort.value]??-1)-(a[sort.value]??-1)||b.measured-a.measured||a.name.localeCompare(b.name,"ar")||a.specialty.localeCompare(b.specialty,"ar"));
+      count.textContent=number(shown.length)+" من "+number(data.rows.length)+" اسم/تخصص";list.replaceChildren();
+      if(!shown.length){list.append(element("p","لا توجد أسماء مطابقة."));return;}
+      let cursor=0;const more=piece("button","pd-more","عرض المزيد من الأطباء");more.type="button";
+      function next(){more.remove();for(const g of shown.slice(cursor,cursor+20)){list.append(doctorCard(g));cursor++;}if(cursor<shown.length)list.append(more);}
+      more.addEventListener("click",next);next();
+    }
+    search.addEventListener("input",refresh);sort.addEventListener("change",refresh);refresh();root.append(section);
+    const info=fold("كيف تُحسب مؤشرات الانتهاء؟");
+    info.lastChild.append(element("small","الفرق بين دقيقة الإنهاء المسجّلة بواسطة التمريض ودقيقة نهاية الموعد المجدول بتوقيت القاهرة. لا يقيس هذا التقرير الحضور الجسدي أو وقت مغادرة الطبيب. يُستبعد غير المكتمل، أو غير المؤكد، أو ذو الموعد غير الصالح أو البيانات غير المكتملة، أو النقل الذي يحتاج مراجعة. السماحية مستقلة عن بداية الكشف؛ النسب الفعلية لا تتغير بتغييرها. امتداد الفترة لا يعني مخالفة إدارية."));root.append(info);
+    return root;
+  }
+  function render(data,saveException,graceMinutes,selectedIndex=1,endGraceMinutes=0){
     clearPerformanceResults();
     const current=summarize(data,"",graceMinutes);
     const prepLate=current.prep.filter(preparationIsLate), doctorLate=current.delays.filter(value=>doctorIsLate(value,graceMinutes));
@@ -23691,6 +23965,8 @@ route();
     const distribution=buckets.map(([label,test])=>[label,current.delays.filter(test).length,current.prep.filter(test).length]);
     const timing=doctorTimingSummary(current.periods,graceMinutes);
     results.append(doctorTimingDashboard(timing,graceMinutes));
+    const endTiming=doctorEndSummary(current.periods,endGraceMinutes);
+    results.append(doctorEndDashboard(endTiming));
     table("فترات الأطباء",hPeriods,periodRows);
     table("تجهيز التمريض",hPrep,preparationRows);
     table("الكشوفات لكل طبيب",hDoctors,doctorRows);
@@ -23708,6 +23984,7 @@ route();
         ["بدء الكشف",mean(doctorLate),quantile(doctorLate,.5),quantile(doctorLate,.9),doctorLate.length],
         ["البداية حسب أول نداء عادي أو دخول طارئ غير ملغى والنهاية حسب تسجيل التمريض. المدة تشمل الاستراحات."],["الالتزام وفق السماحية على جميع الفترات المختارة؛ فرق البدء ومتوسط التأخير الفعلي لا يخصم منهما حد السماحية."]]],
       doctorTimingSheet(timing,percentage),
+      ...doctorEndSheets(endTiming,percentage),
       ["فترات الأطباء",[hPeriods,...periodRows.map((row,i)=>{const source=current.periods[i];return [...row.slice(0,5),dateCell(source.start),dateCell(source.confirmedEnd),...row.slice(7)];})]],
       ["تجهيز التمريض",[hPrep,...preparationRows.map((row,i)=>[...row.slice(0,5),dateCell(current.preparations[i].opened),preparationIsMeasured(current.preparations[i])?{t:"n",v:-preparationWholeMinutes(current.preparations[i].prepDifference)||0,z:'0" د مبكر";0" د بعد الموعد";"في الموعد"'}:null,...row.slice(7)])]],
       excuseStatsSheet(excuseStats),
@@ -23728,12 +24005,13 @@ route();
     clearPerformanceResults();
     form.reset();
     doctorListQuery="";doctorListSort="late";doctorGrace.value="0";
+    doctorEndListQuery="";doctorEndListSort="extended";doctorEndGraceValue=0;doctorReportMode="start";
     exportButton.disabled=true;
     status.textContent="";
   }
   function initializePerformanceDates(){
     if(panel.open && isAdminUser() && location.hash==="#/performance" && !to.value){
-      loadDoctorGrace();
+      loadDoctorGrace();loadDoctorEndGrace();
       to.value=doctorPeriodToday();
       from.value=to.value.slice(0,8)+"01";
       markDates();
@@ -23758,6 +24036,7 @@ route();
   });
   form.addEventListener("input",()=>{
     doctorListQuery="";doctorListSort="late";
+    doctorEndListQuery="";doctorEndListSort="extended";doctorReportMode="start";
     redrawPerformanceSettings=null;
     generation++;
     result=null;
@@ -23805,7 +24084,7 @@ route();
       }
       const draw=(selectedIndex=1)=>{
         const graceMinutes=doctorGraceMinutes(doctorGrace.value);
-        result={uid,sheets:render(current,saveException,graceMinutes,selectedIndex)};
+        result={uid,sheets:render(current,saveException,graceMinutes,selectedIndex,doctorEndGraceValue)};
         exportButton.disabled=false;
       };
       async function saveException(rows,decision,reason,note){
@@ -23842,10 +24121,10 @@ route();
         }finally{clearTimeout(waiting);exceptionWriteBusy=false;disablePerformanceSettings(false);}
       }
       draw();
-      redrawPerformanceSettings=selectedIndex=>{
+      redrawPerformanceSettings=(selectedIndex,kind="start")=>{
         if(!active()||exceptionWriteBusy||!result)return false;
         draw(selectedIndex);
-        status.textContent="تم تحديث مؤشرات الأطباء وفق سماحية "+doctorGraceMinutes(doctorGrace.value)+" دقيقة؛ أوقات البدء الفعلية لم تتغير.";
+        status.textContent=kind==="end"?"تم تحديث تصنيف انتهاء الكشف وفق سماحية ±"+doctorEndGraceValue+" دقيقة؛ الأوقات الفعلية لم تتغير.":"تم تحديث مؤشرات الأطباء وفق سماحية "+doctorGraceMinutes(doctorGrace.value)+" دقيقة؛ أوقات البدء الفعلية لم تتغير.";
         return true;
       };
       exportButton.disabled=false;
