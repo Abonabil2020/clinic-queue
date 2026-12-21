@@ -9236,18 +9236,21 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     <details class="admin-fold" id="performanceReport">
       <summary><span class="tool-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l5-6 4 3 5-8M16 4h5v5"/></svg></span><span class="tool-label"><strong>مؤشرات الأداء</strong><small>الالتزام والتأخير والكشوفات وتصدير Excel</small></span></summary>
 <div class="performance-content">
+<div class="rq-check"><button type="button" class="rq-probe">فحص السجل المتاح</button><span role="status"></span></div>
 <div class="rq-pills" data-days="perf"><button type="button" data-span="1">اليوم</button><button type="button" data-span="0">أمس</button><button type="button" data-span="7">آخر ٧ أيام</button><button type="button" data-span="-1">هذا الشهر</button><button type="button" data-span="-2">هذه السنة</button></div>
 <form id="performanceForm">
 <label>من<input id="performanceFrom" type="date" dir="ltr" required></label>
 <label>إلى<input id="performanceTo" type="date" dir="ltr" required></label>
 <label class="rq-full">الطبيب<input id="performanceDoctor" type="search" placeholder="كل الأطباء أو اكتب اسم الطبيب"></label>
-<div class="rq-full doctor-grace-field"><label for="performanceDoctorGrace">سماحية تأخير الأطباء<select id="performanceDoctorGrace" aria-describedby="performanceDoctorGraceHint"><option value="0">بدون سماحية (0 دقيقة)</option><option value="1">1 د</option><option value="2">2 د</option><option value="3">3 د</option><option value="4">4 د</option><option value="5">5 د</option><option value="6">6 د</option><option value="7">7 د</option><option value="8">8 د</option><option value="9">9 د</option><option value="10">10 د</option><option value="11">11 د</option><option value="12">12 د</option><option value="13">13 د</option><option value="14">14 د</option><option value="15">15 د</option><option value="16">16 د</option><option value="17">17 د</option><option value="18">18 د</option><option value="19">19 د</option><option value="20">20 د</option></select></label><small id="performanceDoctorGraceHint">تُحتسب الفترة ضمن الالتزام حتى الحد المختار، بأثر رجعي. الاختيار خاص بحسابك على هذا المتصفح.</small></div>
-<details class="rq-full rq-extra"><summary>المقارنة وهدف التجهيز</summary>
-<label><input type="checkbox" id="performanceCompare"> مقارنة بالفترة السابقة بنفس المدة</label>
-<label>هدف التجهيز ٪ <input id="performanceTarget" type="number" min="0" max="100" step="0.1" placeholder="مثال ٩٠"></label></details>
+<details class="rq-full rq-extra"><summary>المقارنة</summary>
+<label><input type="checkbox" id="performanceCompare"> مقارنة بالفترة السابقة بنفس المدة</label></details>
 <div class="performance-actions"><button>عرض المؤشرات</button><button type="button" id="performanceExport" disabled>تصدير Excel</button></div>
 </form>
-<p id="performanceStatus" role="status"></p><div class="rq-check"><button type="button" class="rq-probe">فحص السجل المتاح</button><span role="status"></span></div>
+<div id="performanceSettingsPool" hidden>
+<div id="performanceDoctorGraceField" class="perf-setting"><label for="performanceDoctorGrace">سماحية تأخير الأطباء<select id="performanceDoctorGrace" aria-describedby="performanceDoctorGraceHint"><option value="0">بدون سماحية (0 دقيقة)</option><option value="1">1 د</option><option value="2">2 د</option><option value="3">3 د</option><option value="4">4 د</option><option value="5">5 د</option><option value="6">6 د</option><option value="7">7 د</option><option value="8">8 د</option><option value="9">9 د</option><option value="10">10 د</option><option value="11">11 د</option><option value="12">12 د</option><option value="13">13 د</option><option value="14">14 د</option><option value="15">15 د</option><option value="16">16 د</option><option value="17">17 د</option><option value="18">18 د</option><option value="19">19 د</option><option value="20">20 د</option></select></label><small id="performanceDoctorGraceHint">تُحتسب الفترة ضمن الالتزام حتى الحد المختار، بأثر رجعي. الاختيار خاص بحسابك على هذا المتصفح.</small></div>
+<div id="performanceNursingGoalField" class="perf-setting"><label for="performanceTarget">هدف تجهيز التمريض ٪</label><div class="perf-setting-row"><input id="performanceTarget" type="number" min="0" max="100" step="0.1" placeholder="مثال 90" aria-describedby="performanceTargetHint"><button type="button" id="performanceApplyTarget">تطبيق</button></div><small id="performanceTargetHint">اختياري؛ للمقارنة مع النسبة الفعلية فقط. اتركه فارغًا لإلغاء الهدف.</small></div>
+</div>
+<p id="performanceStatus" role="status"></p>
 <details class="rq-extra"><summary>كيف تُحسب المؤشرات؟</summary><p>يبدأ يوم التشغيل ٣ فجرًا بتوقيت القاهرة. تبدأ الفترة بأول نداء عادي أو دخول طارئ غير ملغى وتنتهي بالإنهاء المسجل وتشمل الاستراحات. إجمالي المجمع يشمل كل الأطباء. الحد ١٥ ألف عملية لكل فترة. الأيام غير المسجلة لا تدخل في المتوسط.</p></details>
 <div id="performanceResults"></div>
       </div>
@@ -22000,9 +22003,12 @@ route();
 #view-admin .rq-extra>summary{padding:12px;cursor:pointer;font-weight:700}
 #view-admin .rq-extra>p{padding:0 12px 12px;color:#605762}
 #view-admin #performanceForm .rq-extra label{display:flex;align-items:center;padding:6px 10px 12px;gap:8px;font-weight:400}
-#view-admin #performanceForm #performanceTarget{width:105px}
-#view-admin #performanceForm .doctor-grace-field{display:grid;gap:6px;padding:11px 12px;border:1px solid #decbd6;border-radius:11px;background:#faf3f7;min-width:0}
-#view-admin #performanceForm .doctor-grace-field small{font-size:12px;color:#60515b;line-height:1.65}
+#view-admin #performanceSettingsPool[hidden]{display:none!important}
+#view-admin #performanceResults .perf-setting{grid-column:1/-1;display:grid;gap:6px;padding:11px 12px;border:1px solid #decbd6;border-radius:11px;background:#faf3f7;min-width:0;box-sizing:border-box}
+#view-admin #performanceResults .perf-setting small{font-size:12px;color:#60515b;line-height:1.65}
+#view-admin #performanceResults .perf-setting-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-width:0}
+#view-admin #performanceResults #performanceApplyTarget{min-height:46px;padding:8px 14px;border:0;border-radius:10px;background:#702947;color:#fff;font-weight:700}
+#view-admin #performanceResults #performanceApplyTarget:disabled{opacity:.5}
 #view-admin #performanceCompare{width:19px;height:19px;accent-color:#7a3050}
 #view-admin :is(.rq-full,.admin-audit-search label:first-child){grid-column:1/-1}
 #view-admin #performanceForm button,#view-admin #doctorPeriodLoad{background:#702947;color:white;border-radius:12px;min-height:46px;padding:8px;font-size:15px;border:none}
@@ -22516,6 +22522,10 @@ route();
   excusesOnly.id="performanceExcusesOnly";excusesOnly.type="button";excusesOnly.textContent="الأعذار";
   let nursingTabState=null;
   const from=$("#performanceFrom"), to=$("#performanceTo"), doctor=$("#performanceDoctor"), target=$("#performanceTarget"), doctorGrace=$("#performanceDoctorGrace");
+  const settingsPool=$("#performanceSettingsPool"),doctorGraceField=$("#performanceDoctorGraceField"),nursingGoalField=$("#performanceNursingGoalField"),applyTarget=$("#performanceApplyTarget");
+  // These are the original controls, moved intact into their respective report panes.
+  function parkPerformanceSettings(){settingsPool.append(doctorGraceField,nursingGoalField);}
+  function disablePerformanceSettings(disabled){doctorGrace.disabled=target.disabled=applyTarget.disabled=disabled;}
   // A report preference only: never update the original audit records or Firebase.
   const doctorGraceMinutes=value=>Number.isInteger(Number(value))&&Number(value)>=0&&Number(value)<=20?Number(value):0;
   const doctorIsLate=(delay,grace)=>Number.isFinite(delay)&&delay>grace;
@@ -22532,7 +22542,7 @@ route();
     const uid=auth.currentUser?.uid;
     if(isAdminUser()&&uid)try{localStorage.setItem(doctorGraceKey(uid),String(doctorGraceMinutes(doctorGrace.value)));}catch(_){}
   }
-  let redrawDoctorGrace=null;
+  let redrawPerformanceSettings=null,nursingGoal=null;
   const dayMs=86400000, readCap=15000;
   function dateOf(at){
     const t=auditCairoParts(at);
@@ -23250,6 +23260,7 @@ route();
     nursingTabState={root,excuseContent,select};select(mode);return root;
   }
   function nursingOnlyPane(content=null,open=false,mode=content?"excuses":"commitment"){
+    parkPerformanceSettings();
     const nav=piece("div","perf-box-nav perf-nursing-shortcut"),tab=piece("button","perf-box-tab","التمريض");
     const pane=piece("section","perf-box-pane");
     nav.setAttribute("role","group");nav.setAttribute("aria-label","أقسام مؤشرات الأداء");
@@ -23313,11 +23324,13 @@ route();
     const general=fold("مؤشرات التجهيز العامة");general.classList.add("np-general-prep");
     const generalContent=piece("div","perf-box-pane");generalContent.append(...nursingNodes.filter(node=>node.tagName==="ARTICLE"));general.lastChild.append(generalContent);
     const remaining=nursingNodes.filter(node=>node.tagName!=="ARTICLE"&&!node.classList.contains("np-panel"));
-    panes[0].pane.append(nursingSubtabs([...mainNursing,general,...remaining],excuseContent||null));
+    panes[0].pane.append(nursingSubtabs([nursingGoalField,...mainNursing,general,...remaining],excuseContent||null));
+    panes[1].pane.append(doctorGraceField);
     for(const {pane,nodes} of panes.slice(1))pane.append(...nodes);
     results.replaceChildren(navigation,...panes.map(item=>item.pane));select(selectedIndex);
   }
   function render(data,comparison,term,goal,includeComparison,saveException,graceMinutes,selectedIndex=0){
+    parkPerformanceSettings();
     results.replaceChildren();
     const current=summarize(data,term,graceMinutes), prior=summarize(comparison,term,graceMinutes);
     const prepLate=current.prep.filter(preparationIsLate), doctorLate=current.delays.filter(value=>doctorIsLate(value,graceMinutes));
@@ -23389,10 +23402,12 @@ route();
     ];
   }
   function resetPerformanceReport(){
-    redrawDoctorGrace=null;
+    redrawPerformanceSettings=null;
     generation++;
     result=null;
+    parkPerformanceSettings();
     form.reset();
+    nursingGoal=null;target.value="";doctorGrace.value="0";
     exportButton.disabled=true;
     nursingTabState=null;results.replaceChildren();
     status.textContent="";
@@ -23418,18 +23433,32 @@ route();
   });
   panel.addEventListener("toggle",initializePerformanceDates);
   initializePerformanceDates();
-  form.addEventListener("input",event=>{
-    if(event.target===doctorGrace&&isAdminUser()&&location.hash==="#/performance"){
-      saveDoctorGrace();
-      if(redrawDoctorGrace?.())return;
+  doctorGrace.addEventListener("change",()=>{
+    if(!isAdminUser()||location.hash!=="#/performance"||doctorGrace.disabled||!redrawPerformanceSettings)return;
+    saveDoctorGrace();
+    redrawPerformanceSettings(1);
+  });
+  applyTarget.addEventListener("click",()=>{
+    if(!isAdminUser()||location.hash!=="#/performance"||applyTarget.disabled||!redrawPerformanceSettings)return;
+    if(!target.reportValidity())return;
+    const previous=nursingGoal;
+    nursingGoal=target.value===""?null:Number(target.value);
+    if(!redrawPerformanceSettings(0)){
+      nursingGoal=previous;
+      target.value=previous==null?"":String(previous);
     }
-    redrawDoctorGrace=null;
+  });
+  target.addEventListener("keydown",event=>{
+    if(event.key==="Enter"){event.preventDefault();applyTarget.click();}
+  });
+  form.addEventListener("input",()=>{
+    redrawPerformanceSettings=null;
     generation++;
     result=null;
     exportButton.disabled=true;
     const nursingOpen=!!results.querySelector("#performance-box-pane-0:not([hidden])");
     if(panel.open && isAdminUser() && location.hash==="#/performance")nursingOnlyPane(null,nursingOpen);
-    else results.replaceChildren();
+    else{parkPerformanceSettings();results.replaceChildren();}
     status.textContent="اضغط عرض المؤشرات لتحديث النتائج.";
   });
   form.addEventListener("submit",async event=>{
@@ -23438,7 +23467,7 @@ route();
     const button=form.querySelector('button:not([type])');
     if(exceptionWriteBusy){status.textContent="جارٍ حفظ الاستثناء؛ انتظر تأكيد النتيجة.";return;}
     if(button.disabled) return;
-    redrawDoctorGrace=null;
+    redrawPerformanceSettings=null;
     const request=++generation;
     const uid=auth.currentUser?.uid;
     const active=()=>request===generation && location.hash==="#/performance" && isAdminUser() && uid===auth.currentUser?.uid;
@@ -23447,7 +23476,7 @@ route();
     if(!Number.isFinite(first) || !Number.isFinite(last) || first>last || to.value>doctorPeriodToday() || last-first>=366*dayMs){
       status.textContent="اختر مدة صحيحة حتى ٣٦٦ يومًا، دون تواريخ مستقبلية."; return;
     }
-    button.disabled=true;excusesOnly.disabled=true;doctorGrace.disabled=true;status.textContent="جارٍ قراءة سجل التشغيل…";
+    button.disabled=true;excusesOnly.disabled=true;disablePerformanceSettings(true);status.textContent="جارٍ قراءة سجل التشغيل…";
     try{
       let current;
       try{current=await readRange(auditDayBoundary(first),auditDayBoundary(last,1));}
@@ -23481,17 +23510,18 @@ route();
       }
       // Don't compare adjusted and unadjusted preparation numbers.
       // Preparation comparison is suppressed separately if either ledger is unavailable.
-      const term=reportSearchKey(doctor.value).trim(),goal=target.value===""?null:Number(target.value);
+      const term=reportSearchKey(doctor.value).trim();
       const draw=(selectedIndex=0)=>{
         const graceMinutes=doctorGraceMinutes(doctorGrace.value);
-        result={uid,sheets:render(current,previous,term,goal,comparable,saveException,graceMinutes,selectedIndex)};
+        target.value=nursingGoal==null?"":String(nursingGoal);
+        result={uid,sheets:render(current,previous,term,nursingGoal,comparable,saveException,graceMinutes,selectedIndex)};
         exportButton.disabled=false;
       };
       async function saveException(rows,decision,reason,note){
         if(exceptionWriteBusy||!active()||!current.exceptions?.available||!firebaseConnected)return void alert("تحقق من الاتصال وصلاحية الأدمن ثم أعد عرض المؤشرات.");
         if(!rows.length||rows.some(row=>!current.preparations.includes(row)||!(decision==="count"?exceptionSource(row):eligibleException(row))))return;
         if(rows.some(r=>r.prepUid!==rows[0].prepUid||r.date!==rows[0].date))return;
-        exceptionWriteBusy=true;doctorGrace.disabled=true;exportButton.disabled=true;status.textContent="جارٍ التحقق من أحدث قرارات الاستثناء…";
+        exceptionWriteBusy=true;disablePerformanceSettings(true);exportButton.disabled=true;status.textContent="جارٍ التحقق من أحدث قرارات الاستثناء…";
         const waiting=setTimeout(()=>{if(active())status.textContent="لم يصل تأكيد الحفظ بعد. لا تكرر العملية؛ انتظر الاتصال أو أعد فتح الصفحة للتحقق.";},15000);
         try{
           const ledger=await readExceptions(auditDayBoundary(first),auditDayBoundary(last,1));
@@ -23517,14 +23547,14 @@ route();
           draw();
           status.textContent=decision==="exclude"?"تم اعتماد الاستثناء وتحديث تقرير الالتزام.":"تم إلغاء الاستثناء وإعادة احتساب الالتزام.";
         }catch(error){
-          if(active()){redrawDoctorGrace=null;result=null;exportButton.disabled=true;nursingOnlyPane(null,true);status.textContent="لم يتأكد حفظ القرار أو تغيرت المراجعات. أعد عرض المؤشرات للتحقق من الحالة المسجلة قبل المحاولة مجددًا.";}
-        }finally{clearTimeout(waiting);exceptionWriteBusy=false;doctorGrace.disabled=false;}
+          if(active()){redrawPerformanceSettings=null;result=null;exportButton.disabled=true;nursingOnlyPane(null,true);status.textContent="لم يتأكد حفظ القرار أو تغيرت المراجعات. أعد عرض المؤشرات للتحقق من الحالة المسجلة قبل المحاولة مجددًا.";}
+        }finally{clearTimeout(waiting);exceptionWriteBusy=false;disablePerformanceSettings(false);}
       }
       draw();
-      redrawDoctorGrace=()=>{
+      redrawPerformanceSettings=selectedIndex=>{
         if(!active()||exceptionWriteBusy||!result)return false;
-        draw(1);
-        status.textContent="تم إعادة احتساب مؤشرات الأطباء للفترة المختارة والمقارنة المتاحة وفق سماحية "+doctorGraceMinutes(doctorGrace.value)+" دقيقة؛ أوقات البدء الفعلية لم تتغير.";
+        draw(selectedIndex);
+        status.textContent=selectedIndex===1?"تم إعادة احتساب مؤشرات الأطباء للفترة المختارة والمقارنة المتاحة وفق سماحية "+doctorGraceMinutes(doctorGrace.value)+" دقيقة؛ أوقات البدء الفعلية لم تتغير.":nursingGoal==null?"تم إلغاء هدف التجهيز من العرض؛ نسبة الالتزام الفعلية لم تتغير.":"تم تحديث هدف تجهيز التمريض إلى "+nursingGoal+"٪ للمقارنة؛ نسبة الالتزام الفعلية لم تتغير.";
         return true;
       };
       exportButton.disabled=false;
@@ -23532,7 +23562,7 @@ route();
       status.textContent=(match && !current.periods.some(row=>reportSearchKey(row.doctor).includes(match))?"لا توجد فترات مطابقة للطبيب. إجمالي المجمع يشمل الجميع. ":"")+"أيام التشغيل المرصودة: "+current.daily.length+" من "+(1+(last-first)/dayMs)+". أيام بلا سجلات لا تدخل في المتوسط."+($("#performanceCompare").checked && !comparable?" المقارنة السابقة غير متاحة.":"");
     }catch(error){
       if(active()) status.textContent=error.message==="range-limit"?"تجاوزت الفترة ١٥ ألف عملية. لم تُعرض نتائج جزئية. اختر مدة أقصر.":"تعذّر قراءة سجل التشغيل.";
-    }finally{button.disabled=false;excusesOnly.disabled=false;doctorGrace.disabled=false;}
+    }finally{button.disabled=false;excusesOnly.disabled=false;disablePerformanceSettings(false);}
   });
   excusesOnly.addEventListener("click",async ()=>{
     if(!isAdminUser()||location.hash!=="#/performance")return;
@@ -23540,7 +23570,7 @@ route();
     const button=form.querySelector('button:not([type])');
     if(exceptionWriteBusy){status.textContent="جارٍ حفظ العذر؛ انتظر تأكيد النتيجة.";return;}
     if(button.disabled||excusesOnly.disabled)return;
-    redrawDoctorGrace=null;
+    redrawPerformanceSettings=null;
     const request=++generation,uid=auth.currentUser?.uid;
     const active=()=>request===generation&&location.hash==="#/performance"&&isAdminUser()&&uid===auth.currentUser?.uid;
     const first=Date.parse(from.value+"T12:00:00Z"),last=Date.parse(to.value+"T12:00:00Z");
