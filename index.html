@@ -2,6 +2,17 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>
+/* Upgrade the canonical control site before loading application scripts.
+   This is a client-side fallback, not a replacement for server-side HTTPS enforcement. */
+(function(){
+  if(location.protocol !== "http:" || location.hostname !== "queue-control.islah.me") return;
+  const secure = new URL(location.href);
+  secure.protocol = "https:";
+  secure.port = "";
+  location.replace(secure.href);
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0f4c6c">
 <title>نظام متابعة الأدوار</title>
@@ -15998,11 +16009,21 @@ async function readNursingServerRecord(user,path,timeoutMs=8000){
   const stillCurrent = ()=>!expired && firebaseConnected && epoch === personalNursingConnectionEpoch && auth.currentUser === user;
   try{
     return await Promise.race([(async()=>{
-      const token = await user.getIdToken();
-      if(!stillCurrent()) throw Error("connection-changed");
-      const url = new URL(path + ".json",firebaseConfig.databaseURL.replace(/\/$/,"") + "/");
-      url.searchParams.set("auth",token);
-      const response = await fetch(url.toString(),{method:"GET",cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:controller.signal});
+      const fetchRecord = async(forceRefresh = false)=>{
+        if(!stillCurrent()) throw Error("connection-changed");
+        const token = await user.getIdToken(forceRefresh);
+        if(!stillCurrent()) throw Error("connection-changed");
+        const url = new URL(path + ".json",firebaseConfig.databaseURL.replace(/\/$/,"") + "/");
+        url.searchParams.set("auth",token);
+        return fetch(url.toString(),{method:"GET",cache:"no-store",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer",signal:controller.signal});
+      };
+      let response = await fetchRecord();
+      // One forced token refresh for account verification only. Preserve the
+      // original deadline and identity/connection checks; never retry room writes
+      // or treat a 403 permission denial as an expired token.
+      if(path === accountPath && response.status === 401){
+        response = await fetchRecord(true);
+      }
       if(!response.ok) throw Error(response.status === 401 || response.status === 403 ? "server-permission" : "server-read-failed");
       const data = await response.json();
       if(!stillCurrent()) throw Error("connection-changed");
@@ -20643,6 +20664,41 @@ function setIndividualNursePasswordVisible(visible){
 $("#individualNursePasswordToggle").addEventListener("click",()=>{
   setIndividualNursePasswordVisible($("#individualNursePassword").type === "password");
 });
+function individualNurseStorageError(error){
+  return error?.code === "auth/web-storage-unsupported" ||
+    ["SecurityError","QuotaExceededError","InvalidStateError","NotAllowedError"].includes(error?.name);
+}
+function individualNurseLoginError(error,stage){
+  if(stage === "digest") return "تعذر تجهيز الدخول الآمن. افتحي الرابط باستخدام HTTPS ومتصفحًا محدثًا.";
+  if(individualNurseStorageError(error)){
+    return "تعذر حفظ جلسة الدخول في المتصفح. اسمحي بتخزين بيانات الموقع وحاولي مرة أخرى، دون مسح سجل التصفح.";
+  }
+  if(stage === "persistence") return "تعذر تجهيز جلسة الدخول مؤقتًا. حاولي مرة أخرى أو راجعي الإدارة إن استمرت المشكلة.";
+  switch(error?.code){
+    case "auth/invalid-email":
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+    case "auth/invalid-credential":
+    case "auth/invalid-login-credentials":
+      return "الاسم أو كلمة السر غير صحيحة. راجعي الاسم المسجل وكلمة السر.";
+    case "auth/network-request-failed":
+    case "auth/timeout":
+      return "تعذر الاتصال بخدمة تسجيل الدخول. تأكدي من الإنترنت وحاولي مرة أخرى.";
+    case "auth/user-token-expired":
+    case "auth/invalid-user-token":
+    case "auth/requires-recent-login":
+      return "انتهت صلاحية جلسة الدخول. سجلي الدخول مرة أخرى.";
+    case "auth/too-many-requests":
+      return "محاولات دخول كثيرة. انتظري قليلًا قبل المحاولة مرة أخرى.";
+    case "auth/user-disabled":
+      return "هذا الحساب معطّل. راجعي الإدارة.";
+    case "auth/operation-not-allowed":
+    case "auth/unauthorized-domain":
+      return "تسجيل الدخول غير متاح حاليًا. راجعي الإدارة.";
+    default:
+      return "تعذر تسجيل الدخول مؤقتًا. حاولي مرة أخرى أو راجعي الإدارة إن استمرت المشكلة.";
+  }
+}
 individualNurseForm.addEventListener("submit", async event=>{
   event.preventDefault();
   if(AUTH_SCOPE !== "nurse-individual") return;
@@ -20653,14 +20709,32 @@ individualNurseForm.addEventListener("submit", async event=>{
   if(button.disabled || !enteredName || !passwordInput.value) return;
   button.disabled = true;
   message.textContent = "";
+  let stage = "digest";
   try{
+    // Never submit credentials from an insecure or unsupported context.
+    if(window.isSecureContext !== true || typeof window.crypto?.subtle?.digest !== "function"){
+      message.textContent = "الاتصال غير آمن أو المتصفح لا يدعم الدخول الآمن. افتحي https://queue-control.islah.me قبل إدخال كلمة السر.";
+      return;
+    }
     const normalized = enteredName.normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
     const digest = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(normalized));
     const hex = Array.from(new Uint8Array(digest).slice(0,20),byte=>byte.toString(16).padStart(2,"0")).join("");
-    await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    stage = "persistence";
+    try{
+      await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+    }catch(error){
+      // Never switch an existing signed-in user's session to temporary persistence. If only long-term
+      // browser storage is unavailable, try the SDK's tab session once.
+      // No memory-only fallback: room navigation needs a session across reloads.
+      if(auth.currentUser || !individualNurseStorageError(error)) throw error;
+      await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+      message.textContent = "التخزين الدائم غير متاح. سيتم الدخول في جلسة هذا التبويب فقط؛ قد تحتاجين لتسجيل الدخول بعد إغلاقه.";
+      personalNursingDiagnostic("login-session-storage-fallback");
+    }
+    stage = "sign-in";
     await auth.signInWithEmailAndPassword("nursing-" + hex + "@nursing.islah.invalid",passwordInput.value);
   }catch(error){
-    message.textContent = LOGIN_ERRORS[error.code] || "تعذر تسجيل الدخول. تأكد من الاسم وكلمة السر.";
+    message.textContent = individualNurseLoginError(error,stage);
   }finally{
     passwordInput.value = "";
     setIndividualNursePasswordVisible(false);
@@ -21040,7 +21114,10 @@ async function handleNursingAuthStateChanged(user){
         // A denied/failed read is not proof that an account was deactivated.
         // Keep authentication, but never authorize a room without a verified active account.
         personalNursingDiagnostic(error?.message === "server-permission" ? "account-read-denied" : "account-read-unavailable");
-        $("#individualNurseMessage").textContent = "تعذر التحقق من الحساب مؤقتًا. التحكم متوقف حتى ينجح التحقق.";
+        const expiredToken = ["auth/user-token-expired","auth/invalid-user-token","auth/requires-recent-login"].includes(error?.code);
+        $("#individualNurseMessage").textContent = expiredToken
+          ? "انتهت صلاحية الجلسة. سجلي الدخول مرة أخرى؛ التحكم متوقف حتى ينجح التحقق."
+          : "تعذر التحقق من الحساب مؤقتًا. سنعيد التحقق تلقائيًا عند توفر الاتصال. التحكم متوقف حتى ينجح التحقق.";
         individualNurseAuthRetryPending = true;
         return;
       }finally{
