@@ -15776,6 +15776,9 @@ const pendingTransitionRequests=new Map();
 // Keep only an acknowledged takeover for the same confirmation screen in memory.
 // Retrying its verification must not issue a new handover or audit event.
 let acknowledgedNursingTakeover = null;
+// Confirmed prepare receipts are scoped to this review, room, account and selected data.
+// Retry only read-back, never a second transition or a reset.
+let acknowledgedNursingPrepare = null;
 let nursingLoadSerial = 0;
 let nursingLoadInFlight = 0;
 let nursingAuthPending = false;
@@ -16350,8 +16353,8 @@ function renderNursingSetup(){
     });
   }
   $("#saveSetupBtn").hidden = !ready || setupWizardStep !== 4;
-  $("#saveSetupBtn").disabled = !auth.currentUser || !ready;
-  $("#saveSetupBtn").textContent = takeover ? "تأكيد والدخول للتحكم" : nursingSetupMode === "edit" ? "حفظ التعديل والعودة للتحكم" : "حفظ وتجهيز العيادة";
+  $("#saveSetupBtn").disabled = !auth.currentUser || !ready || nursingSetupSaving;
+  $("#saveSetupBtn").textContent = acknowledgedNursingPrepare?.review === nursingReview && acknowledgedNursingPrepare.uid === auth.currentUser?.uid && acknowledgedNursingPrepare.room === DISPLAY_SLOT_ID ? "التحقق والدخول للتحكم" : takeover ? "تأكيد والدخول للتحكم" : nursingSetupMode === "edit" ? "حفظ التعديل والعودة للتحكم" : "حفظ وتجهيز العيادة";
   $("#nursingNewPeriod").hidden = !takeover || setupWizardStep !== 3;
   $("#setupStepBack").hidden = !currentNursingIdentity();
   $("#setupStepBack").textContent = "العودة للتحكم دون تغيير";
@@ -16472,7 +16475,7 @@ async function loadNursingPeriod(){
   const loadUid = personal ? auth.currentUser?.uid : null;
   setupWizardStep = 0;
   setNursingRoomOpening(true);
-  nursingPeriod = null;nursingReview=null;acknowledgedNursingTakeover=null;renderNursingSetup();
+  nursingPeriod = null;nursingReview=null;acknowledgedNursingTakeover=null;acknowledgedNursingPrepare=null;renderNursingSetup();
   $("#setupMsg").textContent = "";
   try{
     const savedEntry = personal && nursingSetupMode === "enter" ? currentNursingIdentity() : null;
@@ -16977,6 +16980,9 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
   if(!nurse || (!individual && !selectableNurseNames().includes(nurse))) return void (msg.textContent = "اختر اسمك من قائمة التمريض");
   const takeover = nursingSetupMode === "enter" && periodIsCurrent(nursingPeriod);
   const edit = nursingSetupMode === "edit";
+  const prepareAck = acknowledgedNursingPrepare?.review === reviewedAtClick ? acknowledgedNursingPrepare : null;
+  if(prepareAck && (!individual || prepareAck.uid !== userAtClick || prepareAck.room !== roomAtClick ||
+      takeover || edit || prepareAck.ownerKey !== individual.roomOwnerKey || reviewedAtClick.reviewedDay !== operationalDayKey())) return void (msg.textContent = "تم تجهيز فترة بهذه المراجعة بالفعل. أعد اختيار الحجرة واستكمل الفترة الحالية دون إعادة التجهيز.");
   if(!takeover && AUTH_SCOPE === "nurse-individual" && !staffDirectoryFresh){
     /* Retry the staff list if a previous read was rejected and stopped the listener. */
     startStaffDirectoryListener();
@@ -16988,30 +16994,17 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
   const doctor = $("#setupDoctor").value.trim();
   if(!takeover && !staffDirectoryState.ready) return void (msg.textContent = "قائمة الأطباء المعتمدة غير جاهزة. راجع مسؤول العيادات دون تصفير الفترة.");
   if(!takeover && (!clinic || !selectedDoctorRecord(clinic.id))) return void (msg.textContent = "اختر العيادة والطبيب من قائمة أطباء التخصص المعتمدة؛ راجع مسؤول العيادات إذا كان الطبيب غير متاح.");
-  if(!firebaseConnected) return void (msg.textContent = "لا يوجد اتصال بالخادم. انتظر عودة الاتصال ثم احفظ؛ اختياراتك محفوظة هنا.");
-  if(!takeover && !confirmClinicHoursIfUnusual(clinicHours,edit?nursingPeriod.clinicHours:null)) return;
-  if(!takeover && !edit){
-    const current = (await clinicRef.once("value")).val() || {};
-    if(nursingSetupSaving||nursingReview!==reviewedAtClick||DISPLAY_SLOT_ID!==roomAtClick||auth.currentUser?.uid!==userAtClick||!nursingPeriodMatches(nursingPeriod,current)) return void (msg.textContent = "تغيرت بيانات الحجرة. ارجع لاختيارها وراجع الفترة الحالية قبل البدء.");
-    if(periodIsCurrent(current) && current.status !== "finished"){
-      const warning = "تحذير: الحجرة " + DISPLAY_SLOT_ID + " مسجلة كعيادة شغالة.\n" +
-        "التمريض المستلم: " + (current.nurse || "غير محدد") + "\n" +
-        "الطبيب: " + doctorDisplayFromData(current) + "\n" +
-        "التخصص: " + (current.clinicName || current.specialty || "—") + "\n" +
-        "رقم الكشف الحالي: " + ar(current.displayCurrent ?? current.current ?? 0) + "\n\n" +
-        (individual ? "تأكدي أن الطبيب السابق انتهى بالفعل. هل تريدين إنهاء الفترة السابقة وبدء عيادة جديدة وتصفير الأدوار والفائت وإلغاء القفل والحجز القديم؟" : "تأكدي أن الطبيب السابق انتهى بالفعل. هل تريدين إنهاء الفترة السابقة وبدء عيادة جديدة؟");
-      if(!confirm(warning)) return;
-    }
-    if((!individual || !periodIsCurrent(current) || current.status === "finished") && !confirm("تجهيز فترة جديدة في حجرة " + DISPLAY_SLOT_ID + " وتصفير الأدوار والفائت وإلغاء القفل والحجز القديم؟")) return;
-  }
+  if(!firebaseConnected) return void (msg.textContent = prepareAck ? "تم تجهيز العيادة بالفعل. انتظر عودة الاتصال ثم اضغط التحقق والدخول للتحكم." : "لا يوجد اتصال بالخادم. انتظر عودة الاتصال ثم احفظ؛ اختياراتك محفوظة هنا.");
+  const prepareSelection = individual && !takeover && !edit ? {specialtyId:clinic.id,doctorId:selectedDoctorRecord(clinic.id).id,
+    clinicName:clinic.name,doctor,hours:clinicHours} : null;
+  if(prepareAck && BrowserFence.version(prepareSelection)!==prepareAck.selection) return void (msg.textContent = "تم تجهيز العيادة بالبيانات الأصلية. ارجع لاختيار الحجرة لمراجعة أي تغييرات دون إعادة التجهيز.");
+  if(!takeover && !prepareAck && !confirmClinicHoursIfUnusual(clinicHours,edit?nursingPeriod.clinicHours:null)) return;
   nursingSetupSaving = true;
-  ++nursingLoadSerial;
-  clearTimeout(writeTimer); wheelWritePending = false; clearTimeout(settleTimer);
   const button = $("#saveSetupBtn");button.disabled = true;msg.textContent = "جاري الحفظ...";
   const controls = [...document.querySelectorAll("#view-setup button, #view-setup input, #view-setup select")];
   const disabledBefore = controls.map(el=>el.disabled);
   controls.forEach(el=>el.disabled = true);
-  const roomId = DISPLAY_SLOT_ID;
+  const roomId = DISPLAY_SLOT_ID, entryRef = clinicRef;
   let expectedPeriodId = null;
   const before = nursingPeriod;
   let handoverId;
@@ -17019,17 +17012,41 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
   let clinicWriteCompleted = false;
   try{
     if((!individual && !isAdminUser()) || !reviewedAtClick || reviewedAtClick.room!==roomId||auth.currentUser?.uid!==userAtClick||nursingReview!==reviewedAtClick)throw Error("period-changed");
+    if(!takeover && !edit && !prepareAck){
+      let reviewReadTimer, current;
+      try{
+        const snapshot=await Promise.race([entryRef.once("value"),new Promise((_,reject)=>{
+          reviewReadTimer=setTimeout(()=>reject(Error("setup-review-timeout")),8000);
+        })]);
+        current=snapshot.val()||{};
+      }finally{clearTimeout(reviewReadTimer);}
+      if(!firebaseConnected)throw Error("unavailable");
+      if(!nursingSetupSaving||nursingReview!==reviewedAtClick||DISPLAY_SLOT_ID!==roomAtClick||auth.currentUser?.uid!==userAtClick||(individual && location.hash!=="#/setup")||entryRef!==clinicRef||!nursingPeriodMatches(before,current)) return void (msg.textContent = "تغيرت بيانات الحجرة. ارجع لاختيارها وراجع الفترة الحالية قبل البدء.");
+      if(periodIsCurrent(current) && current.status !== "finished"){
+        const warning = "تحذير: الحجرة " + DISPLAY_SLOT_ID + " مسجلة كعيادة شغالة.\n" +
+          "التمريض المستلم: " + (current.nurse || "غير محدد") + "\n" +
+          "الطبيب: " + doctorDisplayFromData(current) + "\n" +
+          "التخصص: " + (current.clinicName || current.specialty || "—") + "\n" +
+          "رقم الكشف الحالي: " + ar(current.displayCurrent ?? current.current ?? 0) + "\n\n" +
+          (individual ? "تأكدي أن الطبيب السابق انتهى بالفعل. هل تريدين إنهاء الفترة السابقة وبدء عيادة جديدة وتصفير الأدوار والفائت وإلغاء القفل والحجز القديم؟" : "تأكدي أن الطبيب السابق انتهى بالفعل. هل تريدين إنهاء الفترة السابقة وبدء عيادة جديدة؟");
+        if(!confirm(warning)) return void (msg.textContent = "تم الإلغاء دون تغيير العيادة.");
+      }
+      if((!individual || !periodIsCurrent(current) || current.status === "finished") && !confirm("تجهيز فترة جديدة في حجرة " + DISPLAY_SLOT_ID + " وتصفير الأدوار والفائت وإلغاء القفل والحجز القديم؟")) return void (msg.textContent = "تم الإلغاء دون تغيير العيادة.");
+    }
+    ++nursingLoadSerial;
+    clearTimeout(writeTimer); wheelWritePending = false; clearTimeout(settleTimer);
     if(edit&&!isAdminUser()&&(!editingIdentity||!nursingHandoverMatches(reviewedAtClick.clinic,editingIdentity)||reviewedAtClick.clinic.sessionStart!==editingIdentity.sessionStart))throw Error("period-changed");
     const selected=takeover?null:selectedDoctorRecord(clinic.id);
     const matches=selected?[selected]:[];
     if(!takeover&&(!staffDirectoryState.ready||matches.length!==1))throw Error("directory-changed");
+    if(prepareSelection && matches[0]?.id!==prepareSelection.doctorId)throw Error("directory-changed");
     if(isAdminUser()&&takeover)throw Error("period-changed");
     if(isAdminUser()&&edit&&nurse!==reviewedAtClick.clinic?.nurse)throw Error("assigned-account-unavailable");
     const staffMatches=isAdminUser()&&!edit?staffDirectoryState.nurses.filter(n=>n.active!==false&&n.name===nurse):[];
     if(isAdminUser()&&!edit&&staffMatches.length!==1)throw Error("assigned-account-unavailable");
     const fields=takeover?{}:{specialtyId:clinic.id,doctorId:matches[0].id,hours:clinicHours,...(!edit?{confirmReplace:true,...(validPhysicianKey(matches[0].physicianKey)?{routingVersion:1}:{})}:{}) ,...(isAdminUser()&&!edit?{assignedStaffId:staffMatches[0].id}:{})};
     let incomingReceipt=null;
-    if(!takeover&&!edit&&individual){
+    if(!takeover&&!edit&&individual&&!prepareAck){
       if(pendingReceiveRequests.has(userAtClick+":"+roomId))throw Error("uncertain-result");
       const normalize=v=>String(v||"").normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
       const clinician=matches[0];
@@ -17051,9 +17068,14 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
 
     const personalTakeover = Boolean(individual && takeover);
     const acknowledged = personalTakeover && acknowledgedNursingTakeover?.review === reviewedAtClick && acknowledgedNursingTakeover.uid === userAtClick ? acknowledgedNursingTakeover : null;
-    const receipt=incomingReceipt || (acknowledged ? acknowledged.receipt : await sendTransition(takeover?"takeover":edit?"edit":"prepare",reviewedAtClick,fields));
+    const personalPrepare = Boolean(individual && !takeover && !edit && !incomingReceipt);
+    const receipt=incomingReceipt || (prepareAck ? prepareAck.receipt : acknowledged ? acknowledged.receipt : await sendTransition(takeover?"takeover":edit?"edit":"prepare",reviewedAtClick,fields));
     clinicWriteCompleted=true;
-    if(individual && !acknowledged) rememberPersonalNursingReceipt(roomId,receipt,individual);
+    if(personalPrepare && !prepareAck){
+      acknowledgedNursingPrepare = {review:reviewedAtClick,room:roomId,uid:userAtClick,ownerKey:individual.roomOwnerKey,
+        selection:BrowserFence.version(prepareSelection),receipt};
+    }
+    if(individual && !acknowledged && !prepareAck) rememberPersonalNursingReceipt(roomId,receipt,individual);
     handoverId=receipt.handoverId;
     expectedPeriodId=!takeover&&!edit&&!incomingReceipt?receipt.periodId:null;
     let saved;
@@ -17064,6 +17086,17 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
         location.hash === "#/setup" && nursingReview === reviewedAtClick && nursingSetupSaving && DISPLAY_SLOT_ID === roomId;
       saved = await waitForNursingTakeover(clinicRef,receipt,individual,stillCurrent);
       if(!stillCurrent()) throw Error("period-changed");
+    }else if(personalPrepare){
+      msg.textContent = "تم تجهيز العيادة؛ جاري تأكيد الفترة وفتح التحكم...";
+      const snapshotVersion = personalNursingSnapshotVersion;
+      const stillCurrent = ()=>auth.currentUser?.uid === userAtClick && individualNurseIdentity() === individual &&
+        location.hash === "#/setup" && nursingReview === reviewedAtClick && nursingSetupSaving && DISPLAY_SLOT_ID === roomId &&
+        entryRef === clinicRef && reviewedAtClick.reviewedDay === operationalDayKey();
+      // The existing takeover verifier waits for the exact acknowledged identity on the live stream.
+      // A cached preceding period is not a failure and can never be used to open the controls.
+      saved = await waitForNursingTakeover(entryRef,receipt,individual,stillCurrent);
+      if(!stillCurrent() || !firebaseConnected) throw Error("period-changed");
+      saved = reconcilePersonalNursingRead(saved,snapshotVersion);
     }else saved=(await (individual ? clinicRef.get() : clinicRef.once("value"))).val();
     if(!saved||saved.periodId!==receipt.periodId||saved.sessionStart!==receipt.sessionStart||(individual && auth.currentUser?.uid!==userAtClick))throw Error("period-changed");
     if(!saved || roomId !== DISPLAY_SLOT_ID || saved.nurse !== nurse || saved.handoverId !== handoverId ||
@@ -17077,6 +17110,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     nursingPeriod = confirmed;
     rememberNursingRoom(confirmed,nurse);
     applyClinicSnapshot(confirmed);
+    acknowledgedNursingPrepare = null;
     nursingSetupDraft = false;
     nursingSetupSaving = false;
     nursingSetupMode = "enter";
@@ -17096,6 +17130,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     console.warn("Nursing entry did not complete",e?.code || e?.message || "entry-error");
     msg.textContent = e.message === "period-changed" ? "تغيرت الفترة في هذه الحجرة. أعد مراجعة البيانات وتأكيدها." : "تعذر الحفظ. تحقق من الاتصال وصلاحيات Firebase.";
     if(e.message === "period-changed") msg.textContent = "تغيرت بيانات الحجرة. أعد اختيار الحجرة وراجع الفترة الحالية؛ لا تبدأ فترة جديدة إذا كانت العيادة تعمل.";
+    if(e.message==="setup-review-timeout")msg.textContent="تعذر تأكيد بيانات الحجرة قبل التجهيز. لم يتم إرسال طلب حفظ؛ تحقق من الاتصال ثم أعد المحاولة.";
     if(e.message==="duplicate-period")msg.textContent="العيادة مجهزة بالفعل. ارجعي لاختيار الحجرة واختاري استلام واستكمال الفترة الحالية دون بدء فترة جديدة أو تصفير الأدوار.";
     if(e.message==="rollover-side-data-uncertain")msg.textContent="توجد بيانات حجز أو عدد حالات غير مؤكدة. راجع الأدمن؛ لم يتم الحفظ.";
     if(e.message==="day-boundary")msg.textContent="تغير اليوم التشغيلي أو اقترب موعد التصفير. أعد فتح الحجرة ومراجعة البيانات.";
@@ -17114,6 +17149,8 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     if(clinicWriteCompleted){
       if(individual && takeover && acknowledgedNursingTakeover?.review === reviewedAtClick && acknowledgedNursingTakeover.uid === userAtClick){
         msg.textContent = "تم حفظ الاستلام، لكن تعذر التحقق من فتح التحكم. اضغطي تأكيد مرة أخرى للتحقق من نفس الاستلام دون طلب جديد. إذا تغيرت الفترة أو تم استلامها من جهاز آخر، ارجعي لاختيار الحجرة دون تصفير الأدوار.";
+      }else if(individual && acknowledgedNursingPrepare?.review === reviewedAtClick && acknowledgedNursingPrepare.uid === userAtClick && acknowledgedNursingPrepare.room === roomId){
+        msg.textContent = "تم تجهيز العيادة، لكن تأكيد فتح التحكم لم يكتمل. اضغطي التحقق والدخول للتحكم لاستكمال نفس الفترة دون إعادة التجهيز أو تصفير الأدوار. إذا تغيرت الفترة، ارجعي لاختيار الحجرة.";
       }else{
         const reason = e.message === "period-changed" ? "تغيرت بيانات الفترة أو الاستلام أثناء تأكيد الدخول." : "تعذر إكمال فتح التحكم على هذا الجهاز.";
         msg.textContent = "تم حفظ التغيير بالعيادة. " + reason + " اختر استلام الفترة الحالية دون بدء فترة جديدة أو تصفير الأدوار.";
@@ -17124,6 +17161,10 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     nursingSetupSaving = false;
     controls.forEach((el,i)=>el.disabled = disabledBefore[i]);
     button.disabled = false;
+    if(location.hash === "#/setup" && acknowledgedNursingPrepare?.review === nursingReview &&
+       acknowledgedNursingPrepare.uid === auth.currentUser?.uid && acknowledgedNursingPrepare.room === DISPLAY_SLOT_ID){
+      button.textContent = "التحقق والدخول للتحكم";
+    }
     if(location.hash === "#/nurse"){ renderBookingStatus(); saveNursingResume(); }
   }
 });
@@ -17145,7 +17186,7 @@ $("#setupLogoutBtn").addEventListener("click", async ()=>{
   if(!confirm("تسجيل الخروج؟")) return;
   clearPersonalNursingMemory(auth.currentUser?.uid);
   location.hash = "#/home";
-  nursingRooms = {}; acknowledgedNursingTakeover = null; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
+  nursingRooms = {}; acknowledgedNursingTakeover = null; acknowledgedNursingPrepare = null; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
   await auth.signOut();
   route();
 });
@@ -20926,7 +20967,7 @@ $("#logoutBtn").addEventListener("click", async ()=>{
   if(!confirm(message)) return;
   clearPersonalNursingMemory(auth.currentUser?.uid);
   location.hash = AUTH_SCOPE === "nurse-individual" ? "#/nurse-individual" : "#/home";
-  nursingRooms = {}; acknowledgedNursingTakeover = null; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
+  nursingRooms = {}; acknowledgedNursingTakeover = null; acknowledgedNursingPrepare = null; sessionStorage.removeItem(NURSING_ROOMS_KEY); clearNursingResume();
   await auth.signOut();
   route();
 });
@@ -21665,7 +21706,7 @@ route();
           nursingLoadInFlight || nursingRoomOpening || pendingSetupRoom ||
           nursingResumePending || personalNursingCheck || personalNursingNeedsCheck || wheelWritePending ||
           transfer24Busy || transfer24Pending || bookingBusy || nursingStatusSavePending ||
-          pendingTransitionRequests.size || pendingReceiveRequests.size || acknowledgedNursingTakeover ||
+          pendingTransitionRequests.size || pendingReceiveRequests.size || acknowledgedNursingTakeover || acknowledgedNursingPrepare ||
           document.querySelector("dialog[open]")) return false;
       if (!manual && Date.now() - lastInteraction < 1500) return false;
       if (location.hash === "#/nurse-individual" && visible("view-nurse-individual")) {
