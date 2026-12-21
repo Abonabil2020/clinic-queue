@@ -9241,6 +9241,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <label>من<input id="performanceFrom" type="date" dir="ltr" required></label>
 <label>إلى<input id="performanceTo" type="date" dir="ltr" required></label>
 <label class="rq-full">الطبيب<input id="performanceDoctor" type="search" placeholder="كل الأطباء أو اكتب اسم الطبيب"></label>
+<div class="rq-full doctor-grace-field"><label for="performanceDoctorGrace">سماحية تأخير الأطباء<select id="performanceDoctorGrace" aria-describedby="performanceDoctorGraceHint"><option value="0">بدون سماحية (0 دقيقة)</option><option value="1">1 د</option><option value="2">2 د</option><option value="3">3 د</option><option value="4">4 د</option><option value="5">5 د</option><option value="6">6 د</option><option value="7">7 د</option><option value="8">8 د</option><option value="9">9 د</option><option value="10">10 د</option><option value="11">11 د</option><option value="12">12 د</option><option value="13">13 د</option><option value="14">14 د</option><option value="15">15 د</option><option value="16">16 د</option><option value="17">17 د</option><option value="18">18 د</option><option value="19">19 د</option><option value="20">20 د</option></select></label><small id="performanceDoctorGraceHint">تُحتسب الفترة ضمن الالتزام حتى الحد المختار، بأثر رجعي. الاختيار خاص بحسابك على هذا المتصفح.</small></div>
 <details class="rq-full rq-extra"><summary>المقارنة وهدف التجهيز</summary>
 <label><input type="checkbox" id="performanceCompare"> مقارنة بالفترة السابقة بنفس المدة</label>
 <label>هدف التجهيز ٪ <input id="performanceTarget" type="number" min="0" max="100" step="0.1" placeholder="مثال ٩٠"></label></details>
@@ -22000,6 +22001,8 @@ route();
 #view-admin .rq-extra>p{padding:0 12px 12px;color:#605762}
 #view-admin #performanceForm .rq-extra label{display:flex;align-items:center;padding:6px 10px 12px;gap:8px;font-weight:400}
 #view-admin #performanceForm #performanceTarget{width:105px}
+#view-admin #performanceForm .doctor-grace-field{display:grid;gap:6px;padding:11px 12px;border:1px solid #decbd6;border-radius:11px;background:#faf3f7;min-width:0}
+#view-admin #performanceForm .doctor-grace-field small{font-size:12px;color:#60515b;line-height:1.65}
 #view-admin #performanceCompare{width:19px;height:19px;accent-color:#7a3050}
 #view-admin :is(.rq-full,.admin-audit-search label:first-child){grid-column:1/-1}
 #view-admin #performanceForm button,#view-admin #doctorPeriodLoad{background:#702947;color:white;border-radius:12px;min-height:46px;padding:8px;font-size:15px;border:none}
@@ -22512,7 +22515,24 @@ route();
   const excusesOnly=document.createElement("button");
   excusesOnly.id="performanceExcusesOnly";excusesOnly.type="button";excusesOnly.textContent="الأعذار";
   let nursingTabState=null;
-  const from=$("#performanceFrom"), to=$("#performanceTo"), doctor=$("#performanceDoctor"), target=$("#performanceTarget");
+  const from=$("#performanceFrom"), to=$("#performanceTo"), doctor=$("#performanceDoctor"), target=$("#performanceTarget"), doctorGrace=$("#performanceDoctorGrace");
+  // A report preference only: never update the original audit records or Firebase.
+  const doctorGraceMinutes=value=>Number.isInteger(Number(value))&&Number(value)>=0&&Number(value)<=20?Number(value):0;
+  const doctorIsLate=(delay,grace)=>Number.isFinite(delay)&&delay>grace;
+  const doctorWithinGrace=(delay,grace)=>Number.isFinite(delay)&&delay>0&&!doctorIsLate(delay,grace);
+  const doctorCommitmentStatus=(delay,grace)=>!Number.isFinite(delay)?"خارج القياس":doctorIsLate(delay,grace)?"متأخرة":doctorWithinGrace(delay,grace)?"ضمن السماحية":"في الموعد";
+  const doctorGraceKey=uid=>"islah:performance:doctorGrace:v1:"+uid;
+  function loadDoctorGrace(){
+    const uid=auth.currentUser?.uid;
+    let value=0;
+    if(isAdminUser()&&uid)try{value=doctorGraceMinutes(localStorage.getItem(doctorGraceKey(uid)));}catch(_){}
+    doctorGrace.value=String(value);
+  }
+  function saveDoctorGrace(){
+    const uid=auth.currentUser?.uid;
+    if(isAdminUser()&&uid)try{localStorage.setItem(doctorGraceKey(uid),String(doctorGraceMinutes(doctorGrace.value)));}catch(_){}
+  }
+  let redrawDoctorGrace=null;
   const dayMs=86400000, readCap=15000;
   function dateOf(at){
     const t=auditCairoParts(at);
@@ -22722,7 +22742,7 @@ route();
     const rows=Array.from(byReason.values(),row=>({code:row.code,label:row.label,count:row.count,nurses:row.nurses.size,share:total?100*row.count/total:0})).sort((a,b)=>b.count-a.count||exceptionReasons.indexOf(a.code)-exceptionReasons.indexOf(b.code));
     return {available:true,total,nurses:allNurses.size,days:nurseDays.size,rows};
   }
-  function summarize(data,term){
+  function summarize(data,term,graceMinutes){
     const periods=data.periods.filter(row=>!term || reportSearchKey(row.doctor).includes(term));
     const preparations=data.preparations.filter(row=>!term || reportSearchKey(row.doctor).includes(term));
     const delays=periods.map(row=>row.delay).filter(Number.isFinite);
@@ -22730,7 +22750,7 @@ route();
     const excused=preparations.filter(row=>approvedException(data.exceptions,row)).length;
     const completed=periods.filter(row=>row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain);
     return {periods,preparations,delays,prep,completed,excused,exceptions:data.exceptions,
-      doctorRate:rate(delays.filter(value=>value<=0).length,delays.length),
+      doctorRate:rate(delays.filter(value=>!doctorIsLate(value,graceMinutes)).length,delays.length),
       prepRate:rate(prep.filter(value=>!preparationIsLate(value)).length,prep.length),
       doctorCount:sum(periods.map(row=>row.total)),caseAverage:mean(completed.map(row=>row.total)),
       duration:mean(completed.map(row=>(row.confirmedEnd-row.start)/60000)),
@@ -23242,7 +23262,7 @@ route();
     nav.append(tab);results.replaceChildren(nav,pane);select(open);
   }
   // Keep navigation local to the current report.
-  function organizePerformanceBoxes(specialties){
+  function organizePerformanceBoxes(specialties,selectedIndex=0){
     const children=Array.from(results.children);
     const definitions=[
       {title:"التمريض",subtitle:"التجهيز في الموعد",heading:"مؤشرات التمريض",cards:["التجهيز في الموعد","تأخير التجهيز"],tables:["تجهيز التمريض"]},
@@ -23295,19 +23315,20 @@ route();
     const remaining=nursingNodes.filter(node=>node.tagName!=="ARTICLE"&&!node.classList.contains("np-panel"));
     panes[0].pane.append(nursingSubtabs([...mainNursing,general,...remaining],excuseContent||null));
     for(const {pane,nodes} of panes.slice(1))pane.append(...nodes);
-    results.replaceChildren(navigation,...panes.map(item=>item.pane));select(0);
+    results.replaceChildren(navigation,...panes.map(item=>item.pane));select(selectedIndex);
   }
-  function render(data,comparison,term,goal,includeComparison,saveException){
+  function render(data,comparison,term,goal,includeComparison,saveException,graceMinutes,selectedIndex=0){
     results.replaceChildren();
-    const current=summarize(data,term), prior=summarize(comparison,term);
-    const prepLate=current.prep.filter(preparationIsLate), doctorLate=current.delays.filter(value=>value>0);
+    const current=summarize(data,term,graceMinutes), prior=summarize(comparison,term,graceMinutes);
+    const prepLate=current.prep.filter(preparationIsLate), doctorLate=current.delays.filter(value=>doctorIsLate(value,graceMinutes));
+    const doctorGraceCount=current.delays.filter(value=>doctorWithinGrace(value,graceMinutes)).length;
     const prepOn=current.prep.length-prepLate.length, doctorOn=current.delays.length-doctorLate.length;
     const caption=(ok,count,total)=>ok+" من "+count+" · خارج القياس "+(total-count);
     const compareRate=(value,baseline)=>includeComparison && value!=null && baseline!=null?" · الفرق "+number(value-baseline)+" نقطة مئوية":"";
     card("التجهيز في الموعد",percent(current.prepRate),caption(prepOn,current.prep.length,current.preparations.length-current.excused)+" · بعذر "+number(current.excused)+(current.exceptions?.available?"":" · دون الاستثناءات")+compareRate(current.prepRate,current.exceptions?.available&&prior.exceptions?.available?prior.prepRate:null)+(goal!=null && current.prepRate!=null?" · الفرق عن الهدف "+number(current.prepRate-goal)+" نقطة مئوية":""),current.prepRate);
-    card("بدء الكشف في الموعد",percent(current.doctorRate),caption(doctorOn,current.delays.length,current.periods.length)+compareRate(current.doctorRate,prior.doctorRate),current.doctorRate);
+    card("بدء الكشف في الموعد",percent(current.doctorRate),caption(doctorOn,current.delays.length,current.periods.length)+" · السماحية "+graceMinutes+" د · ضمن السماحية "+doctorGraceCount+compareRate(current.doctorRate,prior.doctorRate),current.doctorRate);
     card("تأخير التجهيز",number(mean(prepLate))+" د","الوسيط "+number(quantile(prepLate,.5))+" · P90 "+number(quantile(prepLate,.9))+" · "+prepLate.length+" فترة متأخرة");
-    card("تأخير بدء الكشف",number(mean(doctorLate))+" د","الوسيط "+number(quantile(doctorLate,.5))+" · P90 "+number(quantile(doctorLate,.9))+" · "+doctorLate.length+" فترة متأخرة");
+    card("تأخير بدء الكشف",number(mean(doctorLate))+" د","متوسط فرق البدء الفعلي للفترات المتجاوزة للسماحية · الوسيط "+number(quantile(doctorLate,.5))+" · P90 "+number(quantile(doctorLate,.9))+" · "+doctorLate.length+" فترة متأخرة");
     card("كشوفات المجمع · جميع الأطباء",number(current.total),"متوسط اليوم المرصود "+number(current.dailyAverage)+" · "+data.daily.length+" يوم"+(includeComparison?" · التغيّر "+percent(percentageChange(current.total,prior.total)):""));
     card("الكشوفات لكل فترة مكتملة",number(current.caseAverage),current.completed.length+" فترة · متوسط مدة الفترة "+number(current.duration)+" د"+(includeComparison?" · التغيّر "+percent(percentageChange(current.caseAverage,prior.caseAverage)):""));
     nursingNotes(clinicReportMetadataEvents(data.events),term);
@@ -23316,22 +23337,22 @@ route();
     results.append(renderExcuseStats(excuseStats));
     const doctors=new Map();
     for(const row of current.periods){
-      if(!doctors.has(row.doctor)) doctors.set(row.doctor,{count:0,complete:0,closedCount:0,minutes:0,measured:0,onTime:0});
+      if(!doctors.has(row.doctor)) doctors.set(row.doctor,{count:0,complete:0,closedCount:0,minutes:0,measured:0,onTime:0,withinGrace:0});
       const group=doctors.get(row.doctor);
       group.count+=row.total;
-      if(Number.isFinite(row.delay)){group.measured++;if(row.delay<=0)group.onTime++;}
+      if(Number.isFinite(row.delay)){group.measured++;if(!doctorIsLate(row.delay,graceMinutes))group.onTime++;if(doctorWithinGrace(row.delay,graceMinutes))group.withinGrace++;}
       if(row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain){group.complete++;group.closedCount+=row.total;group.minutes+=(row.confirmedEnd-row.start)/60000;}
     }
     const durationMinutes=row=>row.start && row.confirmedEnd && row.confirmedEnd>=row.start && !row.transferUncertain ? Math.round((row.confirmedEnd-row.start)/6000)/10 : null;
-    const hPeriods=["التاريخ","الطبيب","التخصص","الحجرة","الموعد المجدول","أول كشف","الإنهاء المسجّل","فرق البدء بالدقائق","الكشوفات","التمريض المستلم","مدة الفترة بالدقائق","حالة النهاية","مراجعة البيانات"];
-    const periodRows=current.periods.map(row=>[row.date,row.doctor,row.specialty,row.route.join(" ← "),validClinicHours(row.hours)?clinicHourText(row.hours.from):null,clock(row.start),clock(row.confirmedEnd),row.delay,row.total,row.staff.at(-1)?.name,durationMinutes(row),row.transferUncertain?"نقل يحتاج مراجعة":row.confirmedEnd?"إنهاء مسجل":"لا يوجد إنهاء مؤكد",row.metadataIncomplete?"تعديل قديم بلا بيانات نهائية":null]);
+    const hPeriods=["التاريخ","الطبيب","التخصص","الحجرة","الموعد المجدول","أول كشف","الإنهاء المسجّل","فرق البدء بالدقائق","الكشوفات","التمريض المستلم","مدة الفترة بالدقائق","حالة النهاية","مراجعة البيانات","حالة الالتزام"];
+    const periodRows=current.periods.map(row=>[row.date,row.doctor,row.specialty,row.route.join(" ← "),validClinicHours(row.hours)?clinicHourText(row.hours.from):null,clock(row.start),clock(row.confirmedEnd),row.delay,row.total,row.staff.at(-1)?.name,durationMinutes(row),row.transferUncertain?"نقل يحتاج مراجعة":row.confirmedEnd?"إنهاء مسجل":"لا يوجد إنهاء مؤكد",row.metadataIncomplete?"تعديل قديم بلا بيانات نهائية":null,doctorCommitmentStatus(row.delay,graceMinutes)]);
     const hPrep=["التاريخ","المجهّز","الطبيب","الحجرة","الموعد المطلوب","التجهيز الفعلي","فرق التجهيز بالدقائق","حالة الالتزام","حالة الاستثناء","السبب","الملاحظات","اعتمد بواسطة (معرّف الحساب)","وقت الاعتماد","مراجعة البيانات"];
     const preparationRows=current.preparations.map(row=>[row.date,row.preparer,row.doctor,row.route.join(" ← "),row.targetText || null,clock(row.opened),preparationIsMeasured(row)?preparationOffsetText(row.prepDifference):null,preparationIsMeasured(row)?approvedException(current.exceptions,row)?"بعذر":preparationIsLate(row.prepDifference)?"متأخرة":"في الموعد":"خارج القياس",...(()=>{const e=exceptionEntry(current.exceptions,row);return [!current.exceptions?.available?"غير متاح":e?.action==="approve"?(eligibleException(row)?"مستثناة":"عذر سابق — لا يؤثر على الالتزام"):e?.action==="revoke"?"أُلغي الاستثناء":"—",e?.reason,e?.note,e?.actorUid,clock(e?.at)];})(),row.metadataIncomplete?"تعديل قديم بلا بيانات نهائية":null]);
-    const doctorRows=Array.from(doctors,([name,value])=>[name,value.count,value.complete,value.complete?Math.round(value.closedCount/value.complete*10)/10:null,value.complete?Math.round(value.minutes/value.complete*10)/10:null,value.measured,value.measured?Math.round(value.onTime*1000/value.measured)/10:null]);
-    const hDoctors=["الطبيب","الإجمالي","الفترات المكتملة","متوسط الكشوفات","متوسط المدة بالدقائق","فترات قياس البدء","الالتزام بالبدء ٪"];
+    const doctorRows=Array.from(doctors,([name,value])=>[name,value.count,value.complete,value.complete?Math.round(value.closedCount/value.complete*10)/10:null,value.complete?Math.round(value.minutes/value.complete*10)/10:null,value.measured,value.measured?Math.round(value.onTime*1000/value.measured)/10:null,value.onTime,value.withinGrace,value.measured-value.onTime]);
+    const hDoctors=["الطبيب","الإجمالي","الفترات المكتملة","متوسط الكشوفات","متوسط المدة بالدقائق","فترات قياس البدء","الالتزام بالبدء ٪","فترات ملتزمة","منها ضمن السماحية","فترات متأخرة"];
     const buckets=[["قبل الموعد",value=>value<0],["في الدقيقة المحددة",value=>value===0],["بعد الموعد حتى ٥ دقائق",value=>value>0&&value<=PREPARATION_GRACE_MINUTES],["أكثر من ٥ حتى ١٥ دقيقة",value=>value>PREPARATION_GRACE_MINUTES&&value<=15],["أكثر من ١٥ دقيقة",value=>value>15]];
     const distribution=buckets.map(([label,test])=>[label,current.delays.filter(test).length,current.prep.filter(test).length]);
-    table("توزيع فروق الوقت",["الفئة","بدء الأطباء","التجهيز"],distribution);
+    table("توزيع فروق الوقت الفعلية",["الفئة","بدء الأطباء","التجهيز"],distribution);
     const shape=normalShape(current.delays);
     const shapeHeaders=["العينة","المتوسط بالدقائق","الانحراف المعياري","الالتواء","ضمن ±١ ٪","ضمن ±٢ ٪","ضمن ±٣ ٪"];
     if(shape) table("فحص وصفي لشكل توزيع فرق بدء الكشف",shapeHeaders,shape.map(row=>row.map(value=>Math.round(value*100)/100)));
@@ -23339,12 +23360,12 @@ route();
     table("تجهيز التمريض",hPrep,preparationRows);
     table("الكشوفات لكل طبيب",hDoctors,doctorRows);
     const specialties=specialtyReport(current,prior,includeComparison,term);
-    organizePerformanceBoxes(specialties);
+    organizePerformanceBoxes(specialties,selectedIndex);
     const names=new Map(clinicReportMetadataEvents(data.events).filter(event=>event.action==="clinic_prepared" && auditPeriodKey(event) && event.details?.doctor && event.details.doctor!=="—").map(event=>[auditPeriodKey(event),doctorDisplayFromData(event.details)]));
     const updates=data.events.map(event=>[event, event.details?.doctor&&event.details.doctor!=="—"?doctorDisplayFromData(event.details):names.get(auditPeriodKey(event))]).filter(([,name])=>!term||reportSearchKey(name||"").includes(term));
     const percentage=value=>value==null?null:{t:"n",v:value/100,z:"0.0%"};
     return [
-      ["ملخص الأداء", [["من","إلى","بحث الطبيب"],[from.value,to.value,doctor.value],[],["المؤشر","النتيجة","عينة القياس","الفترة المقارنة"],["التجهيز في الموعد",percentage(current.prepRate),current.prep.length,current.exceptions?.available&&prior.exceptions?.available?percentage(prior.prepRate):null],["الفترات المستثناة بعذر",current.exceptions?.available?current.excused:null,null,prior.exceptions?.available?prior.excused:null],["هامش سماح التجهيز بالدقائق",PREPARATION_GRACE_MINUTES],["قراءة الاستثناءات",current.exceptions?.available?"متاحة":"غير متاحة — النتائج دون الاستثناءات"],["بدء الكشف في الموعد",percentage(current.doctorRate),current.delays.length,percentage(prior.doctorRate)],["الكشوفات المحتسبة بالمجمع",current.total,data.daily.length,includeComparison?prior.total:null],["الكشوفات لكل فترة مكتملة",current.caseAverage,current.completed.length,prior.caseAverage],
+      ["ملخص الأداء", [["من","إلى","بحث الطبيب"],[from.value,to.value,doctor.value],[],["المؤشر","النتيجة","عينة القياس","الفترة المقارنة"],["التجهيز في الموعد",percentage(current.prepRate),current.prep.length,current.exceptions?.available&&prior.exceptions?.available?percentage(prior.prepRate):null],["الفترات المستثناة بعذر",current.exceptions?.available?current.excused:null,null,prior.exceptions?.available?prior.excused:null],["هامش سماح التجهيز بالدقائق",PREPARATION_GRACE_MINUTES],["قراءة الاستثناءات",current.exceptions?.available?"متاحة":"غير متاحة — النتائج دون الاستثناءات"],["سماحية تأخير الأطباء بالدقائق",graceMinutes],["الفترات ضمن سماحية الأطباء",doctorGraceCount,null,includeComparison?prior.delays.filter(value=>doctorWithinGrace(value,graceMinutes)).length:null],["بدء الكشف في الموعد",percentage(current.doctorRate),current.delays.length,percentage(prior.doctorRate)],["الكشوفات المحتسبة بالمجمع",current.total,data.daily.length,includeComparison?prior.total:null],["الكشوفات لكل فترة مكتملة",current.caseAverage,current.completed.length,prior.caseAverage],
         ["متوسط مدة الفترة بالدقائق",current.duration,current.completed.length,prior.duration],
         ["متوسط اليوم المرصود للمجمع",current.dailyAverage,data.daily.length,prior.dailyAverage],
         ["هدف التجهيز",percentage(goal)],["الفارق عن الهدف بالنقاط المئوية",goal!=null && current.prepRate!=null?current.prepRate-goal:null],
@@ -23352,7 +23373,7 @@ route();
         ["التجهيز",mean(prepLate),quantile(prepLate,.5),quantile(prepLate,.9),prepLate.length],
         ["بدء الكشف",mean(doctorLate),quantile(doctorLate,.5),quantile(doctorLate,.9),doctorLate.length],
         [],["الفترة السابقة",includeComparison?operationDate(Date.parse(from.value+"T12:00:00Z")*2-Date.parse(to.value+"T12:00:00Z")-dayMs):null,includeComparison?operationDate(Date.parse(from.value+"T12:00:00Z")-dayMs):null],
-        ["البداية حسب أول نداء عادي أو دخول طارئ غير ملغى والنهاية حسب تسجيل التمريض. المدة تشمل الاستراحات."]]],
+        ["البداية حسب أول نداء عادي أو دخول طارئ غير ملغى والنهاية حسب تسجيل التمريض. المدة تشمل الاستراحات."],["الالتزام وفق السماحية على جميع الفترات المختارة والمقارنة؛ فرق البدء ومتوسط التأخير الفعلي لا يخصم منهما حد السماحية."]]],
       ["فترات الأطباء",[hPeriods,...periodRows.map((row,i)=>{const source=current.periods[i];return [...row.slice(0,5),dateCell(source.start),dateCell(source.confirmedEnd),...row.slice(7)];})]],
       ["تجهيز التمريض",[hPrep,...preparationRows.map((row,i)=>[...row.slice(0,5),dateCell(current.preparations[i].opened),preparationIsMeasured(current.preparations[i])?{t:"n",v:-preparationWholeMinutes(current.preparations[i].prepDifference)||0,z:'0" د مبكر";0" د بعد الموعد";"في الموعد"'}:null,...row.slice(7)])]],
       excuseStatsSheet(excuseStats),
@@ -23368,6 +23389,7 @@ route();
     ];
   }
   function resetPerformanceReport(){
+    redrawDoctorGrace=null;
     generation++;
     result=null;
     form.reset();
@@ -23377,6 +23399,7 @@ route();
   }
   function initializePerformanceDates(){
     if(panel.open && isAdminUser() && location.hash==="#/performance" && !to.value){
+      loadDoctorGrace();
       to.value=doctorPeriodToday();
       from.value=to.value.slice(0,8)+"01";
       markDates();
@@ -23395,7 +23418,12 @@ route();
   });
   panel.addEventListener("toggle",initializePerformanceDates);
   initializePerformanceDates();
-  form.addEventListener("input",()=>{
+  form.addEventListener("input",event=>{
+    if(event.target===doctorGrace&&isAdminUser()&&location.hash==="#/performance"){
+      saveDoctorGrace();
+      if(redrawDoctorGrace?.())return;
+    }
+    redrawDoctorGrace=null;
     generation++;
     result=null;
     exportButton.disabled=true;
@@ -23410,6 +23438,7 @@ route();
     const button=form.querySelector('button:not([type])');
     if(exceptionWriteBusy){status.textContent="جارٍ حفظ الاستثناء؛ انتظر تأكيد النتيجة.";return;}
     if(button.disabled) return;
+    redrawDoctorGrace=null;
     const request=++generation;
     const uid=auth.currentUser?.uid;
     const active=()=>request===generation && location.hash==="#/performance" && isAdminUser() && uid===auth.currentUser?.uid;
@@ -23418,7 +23447,7 @@ route();
     if(!Number.isFinite(first) || !Number.isFinite(last) || first>last || to.value>doctorPeriodToday() || last-first>=366*dayMs){
       status.textContent="اختر مدة صحيحة حتى ٣٦٦ يومًا، دون تواريخ مستقبلية."; return;
     }
-    button.disabled=true;excusesOnly.disabled=true;status.textContent="جارٍ قراءة سجل التشغيل…";
+    button.disabled=true;excusesOnly.disabled=true;doctorGrace.disabled=true;status.textContent="جارٍ قراءة سجل التشغيل…";
     try{
       let current;
       try{current=await readRange(auditDayBoundary(first),auditDayBoundary(last,1));}
@@ -23453,12 +23482,16 @@ route();
       // Don't compare adjusted and unadjusted preparation numbers.
       // Preparation comparison is suppressed separately if either ledger is unavailable.
       const term=reportSearchKey(doctor.value).trim(),goal=target.value===""?null:Number(target.value);
-      const draw=()=>{result={uid,sheets:render(current,previous,term,goal,comparable,saveException)};exportButton.disabled=false;};
+      const draw=(selectedIndex=0)=>{
+        const graceMinutes=doctorGraceMinutes(doctorGrace.value);
+        result={uid,sheets:render(current,previous,term,goal,comparable,saveException,graceMinutes,selectedIndex)};
+        exportButton.disabled=false;
+      };
       async function saveException(rows,decision,reason,note){
         if(exceptionWriteBusy||!active()||!current.exceptions?.available||!firebaseConnected)return void alert("تحقق من الاتصال وصلاحية الأدمن ثم أعد عرض المؤشرات.");
         if(!rows.length||rows.some(row=>!current.preparations.includes(row)||!(decision==="count"?exceptionSource(row):eligibleException(row))))return;
         if(rows.some(r=>r.prepUid!==rows[0].prepUid||r.date!==rows[0].date))return;
-        exceptionWriteBusy=true;exportButton.disabled=true;status.textContent="جارٍ التحقق من أحدث قرارات الاستثناء…";
+        exceptionWriteBusy=true;doctorGrace.disabled=true;exportButton.disabled=true;status.textContent="جارٍ التحقق من أحدث قرارات الاستثناء…";
         const waiting=setTimeout(()=>{if(active())status.textContent="لم يصل تأكيد الحفظ بعد. لا تكرر العملية؛ انتظر الاتصال أو أعد فتح الصفحة للتحقق.";},15000);
         try{
           const ledger=await readExceptions(auditDayBoundary(first),auditDayBoundary(last,1));
@@ -23484,16 +23517,22 @@ route();
           draw();
           status.textContent=decision==="exclude"?"تم اعتماد الاستثناء وتحديث تقرير الالتزام.":"تم إلغاء الاستثناء وإعادة احتساب الالتزام.";
         }catch(error){
-          if(active()){result=null;exportButton.disabled=true;nursingOnlyPane(null,true);status.textContent="لم يتأكد حفظ القرار أو تغيرت المراجعات. أعد عرض المؤشرات للتحقق من الحالة المسجلة قبل المحاولة مجددًا.";}
-        }finally{clearTimeout(waiting);exceptionWriteBusy=false;}
+          if(active()){redrawDoctorGrace=null;result=null;exportButton.disabled=true;nursingOnlyPane(null,true);status.textContent="لم يتأكد حفظ القرار أو تغيرت المراجعات. أعد عرض المؤشرات للتحقق من الحالة المسجلة قبل المحاولة مجددًا.";}
+        }finally{clearTimeout(waiting);exceptionWriteBusy=false;doctorGrace.disabled=false;}
       }
       draw();
+      redrawDoctorGrace=()=>{
+        if(!active()||exceptionWriteBusy||!result)return false;
+        draw(1);
+        status.textContent="تم إعادة احتساب مؤشرات الأطباء للفترة المختارة والمقارنة المتاحة وفق سماحية "+doctorGraceMinutes(doctorGrace.value)+" دقيقة؛ أوقات البدء الفعلية لم تتغير.";
+        return true;
+      };
       exportButton.disabled=false;
       const match=reportSearchKey(doctor.value).trim();
       status.textContent=(match && !current.periods.some(row=>reportSearchKey(row.doctor).includes(match))?"لا توجد فترات مطابقة للطبيب. إجمالي المجمع يشمل الجميع. ":"")+"أيام التشغيل المرصودة: "+current.daily.length+" من "+(1+(last-first)/dayMs)+". أيام بلا سجلات لا تدخل في المتوسط."+($("#performanceCompare").checked && !comparable?" المقارنة السابقة غير متاحة.":"");
     }catch(error){
       if(active()) status.textContent=error.message==="range-limit"?"تجاوزت الفترة ١٥ ألف عملية. لم تُعرض نتائج جزئية. اختر مدة أقصر.":"تعذّر قراءة سجل التشغيل.";
-    }finally{button.disabled=false;excusesOnly.disabled=false;}
+    }finally{button.disabled=false;excusesOnly.disabled=false;doctorGrace.disabled=false;}
   });
   excusesOnly.addEventListener("click",async ()=>{
     if(!isAdminUser()||location.hash!=="#/performance")return;
@@ -23501,6 +23540,7 @@ route();
     const button=form.querySelector('button:not([type])');
     if(exceptionWriteBusy){status.textContent="جارٍ حفظ العذر؛ انتظر تأكيد النتيجة.";return;}
     if(button.disabled||excusesOnly.disabled)return;
+    redrawDoctorGrace=null;
     const request=++generation,uid=auth.currentUser?.uid;
     const active=()=>request===generation&&location.hash==="#/performance"&&isAdminUser()&&uid===auth.currentUser?.uid;
     const first=Date.parse(from.value+"T12:00:00Z"),last=Date.parse(to.value+"T12:00:00Z");
