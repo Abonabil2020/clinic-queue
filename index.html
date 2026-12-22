@@ -16410,6 +16410,26 @@ async function captureTransitionReview(room,ref=queueApp.database().ref("clinics
   if(reviewedDay!==operationalDayKey())throw Error("day-boundary");
   return {room,clinic:c.val(),review,reviewedDay};
 }
+// For an individual nurse's setup, use the existing authenticated no-cache room read.
+// Keep the exact epoch review and server-side fence; never replace a changed review silently.
+async function capturePersonalSetupReview(room,ref){
+  const user=auth.currentUser, reviewedDay=operationalDayKey(), epoch=personalNursingConnectionEpoch;
+  const stillCurrent=()=>AUTH_SCOPE==="nurse-individual" && !!user && user===auth.currentUser && firebaseConnected &&
+    room===DISPLAY_SLOT_ID && ref===clinicRef && location.hash==="#/setup" &&
+    epoch===personalNursingConnectionEpoch && reviewedDay===operationalDayKey();
+  if(!stillCurrent())throw Error("period-changed");
+  let timer;
+  try{
+    const [clinic,epochSnapshot]=await Promise.race([
+      Promise.all([readPersonalNursingRoom(ref),queueApp.database().ref("clinicTransitionEpochs/"+room).get()]),
+      new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("setup-review-timeout")),8000);})
+    ]);
+    if(!stillCurrent())throw Error("period-changed");
+    const review=await BrowserFence.review(clinic,epochSnapshot.val());
+    if(!stillCurrent())throw Error("period-changed");
+    return {room,clinic,review,reviewedDay};
+  }finally{clearTimeout(timer);}
+}
 async function sendTransition(action,reviewed,fields={}){
   const user=auth.currentUser;if(!user||!reviewed||!nursingServerAvailable())throw Error("unavailable");
   const key=user.uid+":"+reviewed.room;
@@ -16477,6 +16497,10 @@ async function loadNursingPeriod(){
   setNursingRoomOpening(true);
   nursingPeriod = null;nursingReview=null;acknowledgedNursingTakeover=null;acknowledgedNursingPrepare=null;renderNursingSetup();
   $("#setupMsg").textContent = "";
+  if(personal){
+    $("#nursingRetry").hidden = true;
+    $("#nursingRetry").textContent = "إعادة محاولة الاتصال";
+  }
   try{
     const savedEntry = personal && nursingSetupMode === "enter" ? currentNursingIdentity() : null;
     const autoResume = personal && individualAutoResumeRoom === DISPLAY_SLOT_ID;
@@ -16514,7 +16538,7 @@ async function loadNursingPeriod(){
       $("#setupMsg").textContent = "الجلسة المحفوظة لم تعد متاحة للاستكمال. اختر الحجرة وراجع الفترة الحالية دون تصفير الأدوار.";
       return;
     }
-    const reviewed = await captureTransitionReview(DISPLAY_SLOT_ID,clinicRef);
+    const reviewed = await (personal ? capturePersonalSetupReview(DISPLAY_SLOT_ID,clinicRef) : captureTransitionReview(DISPLAY_SLOT_ID,clinicRef));
     const data=reviewed.clinic||{};
     if(serial !== nursingLoadSerial || (personal && (location.hash !== "#/setup" || $("#setupRoomSelect").value !== DISPLAY_SLOT_ID || !loadUid || individualNurseIdentity()?.uid !== loadUid))) return;
     nursingReview=reviewed; nursingPeriod = data;
@@ -16595,6 +16619,7 @@ $("#nursingNewPeriod").onclick = ()=>openNursingData("new");
 $("#nursingRetry").onclick = ()=>{
   nursingAuthError = false;
   $("#nursingRetry").hidden = true;
+  if(AUTH_SCOPE === "nurse-individual") $("#nursingRetry").textContent = "إعادة محاولة الاتصال";
   if(AUTH_SCOPE === "nurse-individual" && auth.currentUser && !nursingAuthReady){
     scheduleIndividualNurseAuthRetry(auth.currentUser,200);
     return;
@@ -17015,13 +17040,23 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     if(!takeover && !edit && !prepareAck){
       let reviewReadTimer, current;
       try{
-        const snapshot=await Promise.race([entryRef.once("value"),new Promise((_,reject)=>{
+        current=(await Promise.race([individual ? readPersonalNursingRoom(entryRef) : entryRef.once("value").then(snapshot=>snapshot.val()),new Promise((_,reject)=>{
           reviewReadTimer=setTimeout(()=>reject(Error("setup-review-timeout")),8000);
-        })]);
-        current=snapshot.val()||{};
+        })]))||{};
       }finally{clearTimeout(reviewReadTimer);}
       if(!firebaseConnected)throw Error("unavailable");
-      if(!nursingSetupSaving||nursingReview!==reviewedAtClick||DISPLAY_SLOT_ID!==roomAtClick||auth.currentUser?.uid!==userAtClick||(individual && location.hash!=="#/setup")||entryRef!==clinicRef||!nursingPeriodMatches(before,current)) return void (msg.textContent = "تغيرت بيانات الحجرة. ارجع لاختيارها وراجع الفترة الحالية قبل البدء.");
+      if(!nursingSetupSaving||nursingReview!==reviewedAtClick||DISPLAY_SLOT_ID!==roomAtClick||auth.currentUser?.uid!==userAtClick||(individual && location.hash!=="#/setup")||entryRef!==clinicRef) return void (msg.textContent = "تغيرت بيانات الحجرة. ارجع لاختيارها وراجع الفترة الحالية قبل البدء.");
+      if(!nursingPeriodMatches(before,current)){
+        if(individual){
+          // Re-review the actual current room, without another write or a new period.
+          nursingSetupDraft=false;
+          nursingSetupMode="enter";
+          $("#nursingRetry").textContent="تحديث بيانات الحجرة";
+          $("#nursingRetry").hidden=false;
+          return void (msg.textContent="تغيرت بيانات الحجرة فعليًا. اضغطي تحديث بيانات الحجرة لمراجعة الفترة الحالية دون تصفير؛ لم يتم إرسال طلب تجهيز.");
+        }
+        return void (msg.textContent = "تغيرت بيانات الحجرة. ارجع لاختيارها وراجع الفترة الحالية قبل البدء.");
+      }
       if(periodIsCurrent(current) && current.status !== "finished"){
         const warning = "تحذير: الحجرة " + DISPLAY_SLOT_ID + " مسجلة كعيادة شغالة.\n" +
           "التمريض المستلم: " + (current.nurse || "غير محدد") + "\n" +
@@ -17130,7 +17165,16 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     console.warn("Nursing entry did not complete",e?.code || e?.message || "entry-error");
     msg.textContent = e.message === "period-changed" ? "تغيرت الفترة في هذه الحجرة. أعد مراجعة البيانات وتأكيدها." : "تعذر الحفظ. تحقق من الاتصال وصلاحيات Firebase.";
     if(e.message === "period-changed") msg.textContent = "تغيرت بيانات الحجرة. أعد اختيار الحجرة وراجع الفترة الحالية؛ لا تبدأ فترة جديدة إذا كانت العيادة تعمل.";
-    if(e.message==="setup-review-timeout")msg.textContent="تعذر تأكيد بيانات الحجرة قبل التجهيز. لم يتم إرسال طلب حفظ؛ تحقق من الاتصال ثم أعد المحاولة.";
+    if(e.message==="setup-review-timeout" || (individual && !clinicWriteCompleted && e.message==="server-read-timeout"))msg.textContent="تعذر تأكيد بيانات الحجرة قبل التجهيز. لم يتم إرسال طلب حفظ؛ تحقق من الاتصال ثم أعد المحاولة.";
+    if(e.message==="period-changed" && !clinicWriteCompleted && individual && !prepareAck &&
+       auth.currentUser?.uid===userAtClick && nursingReview===reviewedAtClick && DISPLAY_SLOT_ID===roomId &&
+       entryRef===clinicRef && location.hash==="#/setup"){
+      nursingSetupDraft=false;
+      nursingSetupMode="enter";
+      $("#nursingRetry").textContent="تحديث بيانات الحجرة";
+      $("#nursingRetry").hidden=false;
+      msg.textContent="تغيرت بيانات الفترة أثناء التحقق. اضغطي تحديث بيانات الحجرة لمراجعة الفترة الحالية دون إعادة التجهيز أو تصفير الأدوار.";
+    }
     if(e.message==="duplicate-period")msg.textContent="العيادة مجهزة بالفعل. ارجعي لاختيار الحجرة واختاري استلام واستكمال الفترة الحالية دون بدء فترة جديدة أو تصفير الأدوار.";
     if(e.message==="rollover-side-data-uncertain")msg.textContent="توجد بيانات حجز أو عدد حالات غير مؤكدة. راجع الأدمن؛ لم يتم الحفظ.";
     if(e.message==="day-boundary")msg.textContent="تغير اليوم التشغيلي أو اقترب موعد التصفير. أعد فتح الحجرة ومراجعة البيانات.";
