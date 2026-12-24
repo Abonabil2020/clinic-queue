@@ -22412,6 +22412,28 @@ route();
 #view-admin #performanceResults .np-commit-facts .np-excused{background:#e9f0ff;color:#28539a}
 #view-admin #performanceResults .np-commit-meta,#view-admin #performanceResults .np-commit-explain{color:#615864;font-size:12px}
 #view-admin #performanceResults .np-general-prep{grid-column:1/-1}
+#view-admin #performanceResults .np-delay-summary{display:grid;gap:9px;padding:12px;border:1px solid #e6d8dc;border-radius:12px;background:#fcf9fa;min-width:0}
+#view-admin #performanceResults .np-delay-heading{display:grid;gap:3px}
+#view-admin #performanceResults .np-delay-heading h3{font-size:16px;color:#692744;margin:0}
+#view-admin #performanceResults .np-delay-heading small,#view-admin #performanceResults .np-delay-note{font-size:12px;color:#615864;line-height:1.55}
+#view-admin #performanceResults .np-delay-leaders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#view-admin #performanceResults .np-delay-leader{display:grid;align-content:start;gap:4px;min-width:0;border-radius:9px;background:#fff;border:1px solid #ecdce0;padding:9px;overflow-wrap:anywhere}
+#view-admin #performanceResults .np-delay-leader>small{font-size:12px;color:#754456}
+#view-admin #performanceResults .np-delay-leader>strong{font-size:23px;color:#96394b;line-height:1.3;margin:0}
+#view-admin #performanceResults .np-delay-leader-name{font-size:13px;color:#432739;font-weight:700}
+#view-admin #performanceResults .np-delay-tie{color:#6b5965}
+#view-admin #performanceResults .np-delay-empty{margin:0;color:#615864;font-size:13px}
+#view-admin #performanceResults .np-prep-comparison{display:grid;gap:3px;border:1px solid #d9e6e1;background:#f4faf7;border-radius:9px;padding:8px 10px;min-width:0}
+#view-admin #performanceResults .np-prep-comparison-line{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;color:#145e53}
+#view-admin #performanceResults .np-prep-comparison-line small{font-size:12px}
+#view-admin #performanceResults .np-prep-comparison-line strong{font-size:17px;margin:0;color:#145e53;white-space:nowrap}
+#view-admin #performanceResults .np-prep-comparison-count{font-size:13px;color:#145e53;font-weight:700}
+#view-admin #performanceResults .np-prep-comparison-track{height:5px;border-radius:6px;background:#deebe5;overflow:hidden}
+#view-admin #performanceResults .np-prep-comparison-track span{display:block;height:100%;background:#25866b}
+#view-admin #performanceResults .np-nurse .np-facts.np-delay-facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}
+#view-admin #performanceResults .np-nurse .np-delay-facts .np-fact{min-width:0;grid-column:auto;padding:6px 3px;line-height:1.4;overflow-wrap:anywhere}
+#view-admin #performanceResults .np-nurse .np-delay-facts .np-fact small{font-size:11px}
+@container (min-width:660px){#view-admin #performanceResults .np-delay-leaders{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @container (max-width:360px){#view-admin #performanceResults .np-commit-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #view-admin #performanceResults .np-reasons h3{font-size:16px;color:#692744;margin:0}
@@ -23480,6 +23502,66 @@ route();
       ["الفترة من",from.value,"إلى",to.value],["يشمل كل الأعذار المسجلة تاريخيًا حسب يوم التجهيز؛ بعد إلغاء العذر لا يدخل في الإحصائية. ما يقع ضمن السماح لا يستبعد من الالتزام."]
     ]];
   }
+  // Presentation-only metrics derived from the existing, excuse-adjusted nurse groups.
+  function nurseDelayValue(g,metric){
+    if(!g.ok&&!g.late)return null;
+    if(metric==="late")return g.late;
+    if(metric==="total")return g.delay;
+    if(metric==="avg")return g.late?Math.round(g.delay/g.late*10)/10:null;
+    if(metric==="max")return g.late?g.max:null;
+    return null;
+  }
+  const nurseDelayChoices=[
+    ["late","الأكثر تكرارًا للتأخير","فترة"],
+    ["total","أكبر إجمالي تأخير","د"],
+    ["avg","أعلى متوسط تأخير","د"],
+    ["max","أكبر تأخير في فترة واحدة","د"]
+  ];
+  function nurseDelayLeaders(groups,metric){
+    const late=groups.filter(g=>g.late>0);
+    if(!late.length)return {value:null,leaders:[]};
+    const value=Math.max(...late.map(g=>nurseDelayValue(g,metric)));
+    return {value,leaders:late.filter(g=>nurseDelayValue(g,metric)===value).sort((a,b)=>a.name.localeCompare(b.name,"ar"))};
+  }
+  function sortNurseDelay(groups,metric){
+    return groups.sort((a,b)=>(nurseDelayValue(b,metric)??-1)-(nurseDelayValue(a,metric)??-1)||b.late-a.late||b.delay-a.delay||a.name.localeCompare(b.name,"ar"));
+  }
+  function nursePreparationComparison(ok,total){
+    const box=piece("div","np-prep-comparison"),headline=piece("div","np-prep-comparison-line");
+    const share=rate(ok,total);
+    headline.append(element("small","في موعد التجهيز من إجمالي الفترات"),element("strong",percent(share)));
+    box.append(headline,piece("div","np-prep-comparison-count",number(ok)+" من "+number(total)+" فترة"));
+    if(share!=null){
+      const track=piece("div","np-prep-comparison-track"),fill=element("span");
+      fill.style.width=share+"%";track.setAttribute("aria-hidden","true");track.append(fill);box.append(track);
+    }
+    return box;
+  }
+  function nurseDelaySummary(groups,reviewed){
+    const section=piece("section","np-delay-summary"),head=piece("div","np-delay-heading");
+    head.append(element("h3","الأكثر تأخيرًا في التجهيز"),element("small",reviewed?"كل التمريض · بعد استبعاد الأعذار المعتمدة وخارج القياس":"كل التمريض · نتائج أولية قبل الأعذار (تعذرت قراءتها)"));
+    section.append(head);
+    if(!groups.some(g=>g.late)){
+      section.append(piece("p","np-delay-empty",groups.some(g=>g.ok)?"لا توجد فترات متأخرة ضمن القياس.":"لا توجد فترات قابلة لتقييم التأخير."));
+      return section;
+    }
+    const grid=piece("div","np-delay-leaders");
+    for(const [metric,label,unit] of nurseDelayChoices){
+      const {value,leaders}=nurseDelayLeaders(groups,metric),tile=piece("div","np-delay-leader");
+      tile.append(element("small",label),element("strong",number(value)+" "+unit));
+      const names=leaders.slice(0,3).map(g=>g.name).join("، ");
+      tile.append(piece("div","np-delay-leader-name",names+(leaders.length>3?" و"+number(leaders.length-3)+" آخرون بالتساوي":"")));
+      if(leaders.length>1)tile.append(piece("small","np-delay-tie","تعادل "+number(leaders.length)+" أفراد"));
+      grid.append(tile);
+    }
+    section.append(grid,piece("small","np-delay-note","الدقائق هي فرق التجهيز الفعلي بعد الموعد المطلوب في الفترات المتأخرة فقط؛ لا تُخصم منها دقائق السماح. متوسط التأخير لكل فترة متأخرة."));
+    return section;
+  }
+  function nurseDelayFacts(g){
+    const display=key=>{const value=nurseDelayValue(g,key);return value==null?"—":number(value)+" د";};
+    const grid=facts([["إجمالي التأخير",display("total"),g.late?"np-warn":""],["متوسط التأخير",display("avg"),g.late?"np-warn":""],["أكبر تأخير",display("max"),g.late?"np-warn":""]]);
+    grid.classList.add("np-delay-facts");return grid;
+  }
   function nursePrepDashboard(current,saveException){
     const groups=nurseGroups(current.preparations,current.exceptions);
     const section=element("section");section.className="np-panel";
@@ -23501,12 +23583,13 @@ route();
     const compact=facts([["الفترات المقاسة",number(ok+late)],["في الموعد",number(ok),"np-good"],["متأخرة",number(late),late?"np-warn":""],["بعذر",reviewed?number(excused):"غير متاح","np-excused"]]);
     compact.classList.add("np-commit-facts");
     metrics.append(compact,piece("small","np-commit-meta",number(groups.length)+" فرد تمريض · خارج القياس: "+number(excluded)));
+    metrics.append(nursePreparationComparison(ok,ok+late+excused+excluded),piece("small","np-delay-note","المقارنة العددية تشمل كل التجهيزات المنسوبة للتمريض، بما فيها الأعذار وخارج القياس، وهي مستقلة عن نسبة الالتزام. لا تعني بدء الكشف الفعلي للطبيب."));
     if(reviewed&&excused>0)metrics.append(piece("small","np-commit-explain",ok+late?"النسبة بعد الأعذار = "+number(ok)+" في الموعد ÷ "+number(ok+late)+" فترة مقاسة؛ الأعذار لا تدخل في المقام.":"لا توجد فترات مقاسة بعد استبعاد الأعذار؛ النسبة غير متاحة."));
     const info=element("details"),note=element("p","يُحسب فرق التجهيز بالدقائق الكاملة دون الثواني؛ أقل من ٦ دقائق تأخير يُحسب في الموعد. التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+number(other)+". لا تدخل الفترات خارج القياس أو المعتمدة بعذر في النسبة.");note.className="np-note";
     const controls=element("div");controls.className="np-filter";
     const search=element("input");search.type="search";search.placeholder="بحث باسم التمريض";search.setAttribute("aria-label","بحث باسم التمريض");
     const sort=element("select");sort.setAttribute("aria-label","ترتيب التمريض");
-    for(const [v,l] of [["score","الأعلى التزامًا"],["low","الأقل التزامًا"],["late","الأكثر تأخرًا"]]){const o=element("option",l);o.value=v;sort.append(o);}
+    for(const [v,l] of [["score","الأعلى التزامًا"],["low","الأقل التزامًا"],...nurseDelayChoices.map(([value,label])=>[value,label])]){const o=element("option",l);o.value=v;sort.append(o);}
     const filter=element("select");filter.setAttribute("aria-label","تصفية التمريض");
     for(const [v,l] of [["all","كل التمريض"],["late","المتأخرون فقط"]]){const o=element("option",l);o.value=v;filter.append(o);}
     controls.append(search,sort,filter);
@@ -23515,7 +23598,7 @@ route();
       list.replaceChildren();
       const term=reportSearchKey(search.value).trim(),shown=groups.filter(g=>(!term||g.rows.some(r=>reportSearchKey(r.preparer).includes(term)))&&(filter.value!=="late"||g.late));
       if(sort.value==="low")shown.sort((a,b)=>(a.score??101)-(b.score??101));
-      if(sort.value==="late")shown.sort((a,b)=>b.late-a.late||b.delay-a.delay);
+      if(nurseDelayChoices.some(([key])=>key===sort.value))sortNurseDelay(shown,sort.value);
       for(const g of shown){
         const item=element("details");item.className="np-person np-nurse";
         const summary=element("summary"),line=element("div");line.className="np-line";
@@ -23523,6 +23606,7 @@ route();
         const scoreWrap=piece("span","np-score-wrap");scoreWrap.append(element("small",reviewed?"بعد الأعذار":"قبل الأعذار"),score);line.append(piece("span","np-name",g.name),scoreWrap);summary.append(line);
         if(g.score!=null){const bar=element("div"),fill=element("span");bar.className="np-bar";fill.style.width=g.score+"%";bar.append(fill);summary.append(bar);}
         const nurseFacts=facts([["الفترات",number(g.rows.length)],["في الموعد",number(g.ok),"np-good"],["متأخرة",number(g.late),g.late?"np-warn":""],["بعذر",number(g.excused),"np-excused"],["خارج القياس",number(g.excluded),"np-neutral"]]);nurseFacts.classList.add("np-nurse-facts");summary.append(nurseFacts);
+        summary.append(nursePreparationComparison(g.ok,g.rows.length),nurseDelayFacts(g));
         if(reviewed&&g.excused>0)summary.append(piece("small","np-commit-explain","قبل الأعذار: "+percent(rate(g.ok,g.ok+g.late+g.excused))));
         item.append(summary);
         expandCard(item,d=>{
@@ -23578,7 +23662,7 @@ route();
       if(!shown.length)list.append(element("p","لا توجد نتائج مطابقة."));
     }
     search.addEventListener("input",refresh);sort.addEventListener("change",refresh);filter.addEventListener("change",refresh);
-    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),note);if(!current.exceptions?.available)body.append(piece("p","np-exception-unavailable","لم تتوفر قراءة الأعذار المعتمدة. النتائج المعروضة دون الاستثناءات، والاعتماد متوقف حتى تتاح الخدمة."));body.append(metrics,info,controls,list);section.append(head,body);results.append(section);refresh();return groups;
+    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),note);if(!current.exceptions?.available)body.append(piece("p","np-exception-unavailable","لم تتوفر قراءة الأعذار المعتمدة. النتائج المعروضة دون الاستثناءات، والاعتماد متوقف حتى تتاح الخدمة."));body.append(metrics,nurseDelaySummary(groups,reviewed),info,controls,list);section.append(head,body);results.append(section);refresh();return groups;
   }
 
   // Keep full-report content mounted and switch only its nursing sub-panels.
