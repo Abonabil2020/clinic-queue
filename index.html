@@ -9537,7 +9537,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <select id="adminAuditDay" hidden aria-label="يوم التشغيل"></select>
 <label class="rq-date"><input aria-label="يوم التشغيل" id="auditDateSearch" type="date" dir="ltr" required></label>
 <div class="audit-fields">
-<label class="audit-nurse"><span>اسم التمريض المنفّذ</span><input id="adminAuditSearch" type="search" placeholder="بحث باسم التمريض" autocomplete="off"></label>
+<label class="audit-nurse"><span>اسم التمريض المنفّذ</span><select id="adminAuditSearch" aria-label="اختيار التمريض المنفّذ"><option value="">كل أسماء التمريض</option></select></label>
 <button type="button" id="auditFold" aria-expanded="false" aria-controls="auditOptions">
 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>
 الفلاتر <span id="auditActiveCount" hidden></span></button>
@@ -9548,7 +9548,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 </select><span aria-hidden="true">كل المسؤولين</span></label>
 <label class="audit-choice"><select id="adminAuditType" aria-label="نوع العملية"><option value="">كل العمليات</option></select><span aria-hidden="true">كل العمليات</span></label>
 <label>اسم الطبيب<input id="auditDoctorName" type="search" placeholder="اسم الطبيب" autocomplete="off"></label>
-<label>رقم الحجرة<input id="auditRoomNumber" type="search" inputmode="numeric" placeholder="مثال 307" autocomplete="off"></label>
+<label>الحجرة<select id="auditRoomNumber" aria-label="اختيار الحجرة بالاسم والرقم"><option value="">كل الحجرات</option></select></label>
 <label>رقم الدور<input id="auditTurnNumber" type="search" inputmode="numeric" placeholder="مثال 5" autocomplete="off"></label>
 </div>
 </div>
@@ -13106,11 +13106,10 @@ const auditDisplayTime = new Intl.DateTimeFormat("ar-EG", {
 
 function auditMatches(item, desired){
   if(item.action === "clinic_status" && item.details?.initialPreparedActivation === true) return false;
-  const {role, type, nurseTerms,doctorTerms, from, to} = desired;
+  const {role, type, nurseName,doctorTerms, from, to} = desired;
   if(role !== "all" && item.actorRole !== role) return false;
   if(type && auditActionGroup(item.action) !== Number(type)) return false;
-  if(nurseTerms.length && (item.actorRole!=="nurse" ||
-     !nurseTerms.every(term=>auditText(item.actorName).includes(term))))return false;
+  if(nurseName && (item.actorRole!=="nurse" || auditNurseName(item.actorName)!==nurseName))return false;
   if(doctorTerms.length && ![item.historicalDoctor,item.historicalFullDoctor].some(name=>
      name && doctorTerms.every(term=>auditText(name).includes(term))))return false;
   if(from || to){
@@ -13353,6 +13352,7 @@ function renderAdminAuditLog(){
   const status = auditArchive ? auditArchive.status : adminAuditStatus;
   const source=Array.from(auditArchive ? auditArchive.items : adminAuditItems.values());
   refreshAuditOperations(source,status,$("#auditRole").value);
+  refreshAuditDropdowns(source,status);
   syncAuditChoices();
   const terms=id=>auditText($("#"+id).value).trim().split(/\s+/).filter(Boolean);
   const tokens=terms("auditTurnNumber");
@@ -13360,7 +13360,7 @@ function renderAdminAuditLog(){
   const desired = {
     role:$("#auditRole").value,
     type:/^\d+$/.test(operation)?operation:"",
-    nurseTerms:terms("adminAuditSearch"),doctorTerms:terms("auditDoctorName"),
+    nurseName:$("#adminAuditSearch").value,doctorTerms:terms("auditDoctorName"),
     from:"",
     to:""
   };
@@ -13395,8 +13395,8 @@ function renderAdminAuditLog(){
     fragment.append(empty);
   }else{
     const page=filtered.slice(0,adminAuditLimit);
-    const context=traceContext(desired.nurseTerms.length?filtered.slice().reverse():history,page);
-    page.forEach(item=>fragment.append(renderAdminAuditItem(item,open,context.get(item),desired.nurseTerms.length>0)));
+    const context=traceContext(desired.nurseName?filtered.slice().reverse():history,page);
+    page.forEach(item=>fragment.append(renderAdminAuditItem(item,open,context.get(item),Boolean(desired.nurseName))));
   }
   const roomOverview=$("#auditRoomOverview");
   const visible=status==="ready"?filtered:[];
@@ -14611,7 +14611,45 @@ function refreshAuditOperations(source,status,role){
   menu.disabled=!options.length;
   menu.dataset.available=signature;
 }
-["adminAuditSearch","auditRoomNumber","auditDoctorName","auditTurnNumber","adminAuditType"].forEach(id=>{
+// Dropdown choices are derived only from the already authorized audit day and known rooms.
+function auditNurseName(value){
+  return typeof value==="string"?value.trim().normalize("NFC").replace(/\s+/g," "):"";
+}
+function setAuditDropdownOptions(menu,placeholder,options){
+  const signature=JSON.stringify(options);
+  if(menu.dataset.auditDropdown===signature)return;
+  const previous=menu.value;
+  menu.replaceChildren(new Option(placeholder,""),...options.map(([value,label])=>new Option(label,value)));
+  menu.value=options.some(([value])=>value===previous)?previous:"";
+  menu.dataset.auditDropdown=signature;
+}
+function refreshAuditDropdowns(source,status){
+  const nurse=$("#adminAuditSearch"),room=$("#auditRoomNumber");
+  const names=new Set();
+  if(status==="ready"){
+    for(const item of source){
+      if(item.actorRole!=="nurse" || item.action==="clinic_status"&&item.details?.initialPreparedActivation===true)continue;
+      const name=auditNurseName(item.actorName);
+      if(name && name!=="—" && name!=="-")names.add(name);
+    }
+  }
+  // A changed date or a live update must not silently broaden an explicitly selected filter.
+  if(nurse.value)names.add(nurse.value);
+  const nameOptions=[...names].sort((a,b)=>a.localeCompare(b,"ar")).map(name=>[name,name]);
+  setAuditDropdownOptions(nurse,"كل أسماء التمريض",nameOptions);
+
+  const rooms=new Map(ROOM_OPTIONS.map(({id,place})=>[id,id+" — "+place]));
+  // Keep older room IDs navigable from the historical room cards as well.
+  if(status==="ready")for(const item of source){
+    for(const id of roomAuditIds(item))if(!rooms.has(id))rooms.set(id,id+" — حجرة (سجل سابق)");
+  }
+  if(room.value&&!rooms.has(room.value))rooms.set(room.value,room.value+" — حجرة (سجل سابق)");
+  setAuditDropdownOptions(room,"كل الحجرات",[...rooms]);
+}
+["adminAuditSearch","auditRoomNumber"].forEach(id=>{
+  $("#"+id).addEventListener("change",traceRefresh);
+});
+["auditDoctorName","auditTurnNumber","adminAuditType"].forEach(id=>{
   $("#"+id).addEventListener("input",()=>{
     adminAuditLimit = AUDIT_PAGE_SIZE;
     if(auditArchive) renderAdminAuditLog(); else queueAdminAuditRender();
@@ -22563,6 +22601,8 @@ route();
 #view-admin #rqAudit .audit-fields label{display:grid;min-width:0;gap:4px;font-size:13px;color:#612d44;font-weight:700}
 #view-admin #rqAudit .audit-fields input[type=search]{min-width:0;width:100%;margin:0;border:1px solid #ddcfd6;border-radius:10px;padding-inline:10px;background:white;color:#203943}
 #view-admin #rqAudit .audit-fields input:focus{outline:2px solid #12665d}
+#view-admin #rqAudit :is(#adminAuditSearch,#auditRoomNumber){width:100%;min-width:0;max-width:100%;margin:0;appearance:auto;-webkit-appearance:menulist;cursor:pointer;font-weight:700;padding-inline:8px;background:#fff;color:#302a37}
+#view-admin #rqAudit :is(#adminAuditSearch,#auditRoomNumber):focus{outline:2px solid #12665d;outline-offset:1px}
 #view-admin #rqAudit .audit-fields input::placeholder{font-size:13px;font-weight:400}
 @media(min-width:820px){#view-admin #rqAudit .audit-fields{grid-template-columns:1.5fr 1.5fr 1fr 1fr}}
 #view-admin #rqAudit #adminAuditSearch::placeholder{font-size:13px}
