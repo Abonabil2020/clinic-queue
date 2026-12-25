@@ -6787,6 +6787,14 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 .clinic-hours-row input{width:100%;min-width:0;flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:white;text-align:center;font-size:18px;color:#0f172a}
 .clinic-hours-row select{padding:10px 4px;border-radius:9px;background:white;color:#334155}
 .clinic-hours-fields small{display:block;margin-top:8px;color:#64748b}
+.clinic-hours-choice[hidden],.clinic-hours-manual[hidden],.clinic-hours-matches[hidden]{display:none!important}
+.clinic-hours-choice .clinic-hours-row select{flex:1;width:100%;min-width:0;min-height:44px;padding:9px 10px;border:1px solid #cbd5e1;font-size:16px;font-weight:700;color:#0f172a}
+.clinic-hours-choice .clinic-hours-search{flex:0 0 86px;width:86px;min-height:44px;padding:7px;font-size:14px;direction:rtl}
+.clinic-hours-choice .clinic-hours-matches{display:flex;flex-wrap:wrap;gap:6px;margin:6px 38px 0 0}
+.clinic-hours-matches button{border:1px solid #bae6fd;background:#fff;color:#075985;border-radius:8px;font-size:13px;font-weight:700;min-height:40px;padding:6px 9px}
+.clinic-hours-matches small{margin:0;color:#64748b}
+.clinic-hours-choice .clinic-hours-preview{margin:10px 0 0;padding:8px;border-radius:8px;background:#e0f2fe;color:#075985;font-size:14px;font-weight:700;text-align:center;overflow-wrap:anywhere}
+@media(max-width:380px){.clinic-hours-choice .clinic-hours-search{width:72px;flex-basis:72px;font-size:12px}.clinic-hours-choice .clinic-hours-row{gap:5px}}
 .clinic-hours-display{font-size:13px;font-weight:700;color:#0369a1;margin-top:5px;white-space:normal}
 </style>
 <style>
@@ -9924,7 +9932,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 
         </div>
         <div id="nursingPeriodPreview" class="mb-4 p-3 rounded-xl bg-sky-50" hidden></div>
-        <div data-setup-step="4" hidden><p id="setupReviewTitle" class="mb-2" style="font-weight:700;color:#334155">البيانات الجديدة قبل الحفظ</p><p id="setupReviewHint" class="text-sm text-slate-600 mb-3">راجع البيانات التالية؛ لم يتم حفظها بعد.</p><div id="setupReview" class="setup-wizard-review"></div><div id="setupHoursWrap"><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div class="clinic-hours-row"><label for="setupHoursFrom">من</label><input id="setupHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="setupHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="setupHoursTo">إلى</label><input id="setupHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="setupHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div></div></div>
+        <div data-setup-step="4" hidden><p id="setupReviewTitle" class="mb-2" style="font-weight:700;color:#334155">البيانات الجديدة قبل الحفظ</p><p id="setupReviewHint" class="text-sm text-slate-600 mb-3">راجع البيانات التالية؛ لم يتم حفظها بعد.</p><div id="setupReview" class="setup-wizard-review"></div><div id="setupHoursWrap"><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div id="setupHoursManual" class="clinic-hours-manual"><div class="clinic-hours-row"><label for="setupHoursFrom">من</label><input id="setupHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="setupHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="setupHoursTo">إلى</label><input id="setupHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="setupHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><div id="setupHoursChoice" class="clinic-hours-choice" hidden><div class="clinic-hours-row"><label for="setupHoursChoiceFrom">من</label><select id="setupHoursChoiceFrom" aria-label="اختر بداية الفترة"><option value="">اختر بداية الفترة</option></select><input id="setupHoursSearchFrom" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="بحث بالساعة" aria-label="بحث برقم الساعة: من"></div><div id="setupHoursMatchesFrom" class="clinic-hours-matches" hidden></div><div class="clinic-hours-row"><label for="setupHoursChoiceTo">إلى</label><select id="setupHoursChoiceTo" aria-label="اختر نهاية الفترة"><option value="">اختر نهاية الفترة</option></select><input id="setupHoursSearchTo" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="بحث بالساعة" aria-label="بحث برقم الساعة: إلى"></div><div id="setupHoursMatchesTo" class="clinic-hours-matches" hidden></div><p id="setupHoursChoicePreview" class="clinic-hours-preview" aria-live="polite">اختاري بداية ونهاية الفترة</p></div></div></div></div>
       </div>
       <p id="setupMsg" class="text-red-600 text-sm mb-3 min-h-[20px]"></p>
 
@@ -9948,7 +9956,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <!-- ============================================================
      3) واجهة التمريض
 ============================================================ -->
-<dialog id="clinicHoursDialog" class="rounded-2xl p-4" style="width:min(400px,90vw)"><h3 class="font-bold">تعديل موعد العيادة</h3><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div class="clinic-hours-row"><label for="editHoursFrom">من</label><input id="editHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="editHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="editHoursTo">إلى</label><input id="editHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="editHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><p id="clinicHoursMessage" role="status" class="text-sm text-red-600"></p><button id="saveClinicHours" type="button" class="px-4 py-2 bg-sky-600 text-white rounded-lg">حفظ</button> <button id="cancelClinicHours" type="button" class="px-4 py-2 bg-slate-100 rounded-lg">إلغاء</button></dialog>
+<dialog id="clinicHoursDialog" class="rounded-2xl p-4" style="width:min(400px,90vw)"><h3 class="font-bold">تعديل موعد العيادة</h3><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div id="editHoursManual" class="clinic-hours-manual"><div class="clinic-hours-row"><label for="editHoursFrom">من</label><input id="editHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="editHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="editHoursTo">إلى</label><input id="editHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="editHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><div id="editHoursChoice" class="clinic-hours-choice" hidden><div class="clinic-hours-row"><label for="editHoursChoiceFrom">من</label><select id="editHoursChoiceFrom" aria-label="اختر بداية الفترة"><option value="">اختر بداية الفترة</option></select><input id="editHoursSearchFrom" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="بحث بالساعة" aria-label="بحث برقم الساعة: من"></div><div id="editHoursMatchesFrom" class="clinic-hours-matches" hidden></div><div class="clinic-hours-row"><label for="editHoursChoiceTo">إلى</label><select id="editHoursChoiceTo" aria-label="اختر نهاية الفترة"><option value="">اختر نهاية الفترة</option></select><input id="editHoursSearchTo" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="بحث بالساعة" aria-label="بحث برقم الساعة: إلى"></div><div id="editHoursMatchesTo" class="clinic-hours-matches" hidden></div><p id="editHoursChoicePreview" class="clinic-hours-preview" aria-live="polite">اختاري بداية ونهاية الفترة</p></div></div><p id="clinicHoursMessage" role="status" class="text-sm text-red-600"></p><button id="saveClinicHours" type="button" class="px-4 py-2 bg-sky-600 text-white rounded-lg">حفظ</button> <button id="cancelClinicHours" type="button" class="px-4 py-2 bg-slate-100 rounded-lg">إلغاء</button></dialog>
 <section id="view-nurse" class="hidden-view min-h-screen pb-10">
   <div id="nurseOfflineLock" class="nurse-offline-lock is-connecting" role="status" aria-live="polite" aria-hidden="true">
     <div class="nurse-offline-lock-card">
@@ -17052,7 +17060,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
     return void (msg.textContent = "جاري تحديث قوائم العيادات والأطباء… حاول مرة أخرى بعد ثانية.");
   }
   const clinicHours = takeover ? nursingPeriod.clinicHours : readClinicHours("setupHours");
-  if(!takeover && !clinicHours) return void (msg.textContent = "أدخل موعد بداية ونهاية العيادة بشكل صحيح، وحدد صباحًا أو مساءً. النهاية يجب أن تكون بعد البداية.");
+  if(!takeover && !clinicHours) return void (msg.textContent = AUTH_SCOPE==="nurse-individual"?"اختاري بداية ونهاية العيادة من القائمتين؛ النهاية يجب أن تكون بعد البداية.":"أدخل موعد بداية ونهاية العيادة بشكل صحيح، وحدد صباحًا أو مساءً. النهاية يجب أن تكون بعد البداية.");
   const clinic = findSpecialtyById($("#setupClinic").value);
   const doctor = $("#setupDoctor").value.trim();
   if(!takeover && !staffDirectoryState.ready) return void (msg.textContent = "قائمة الأطباء المعتمدة غير جاهزة. راجع مسؤول العيادات دون تصفير الفترة.");
@@ -21654,6 +21662,7 @@ function validClinicHours(v){return v&&Number.isInteger(v.from)&&Number.isIntege
 function clinicHourText(minutes){return ar(Math.floor(minutes/60)%12||12)+':'+String(minutes%60).padStart(2,'0').replace(/[0-9]/g,c=>'٠١٢٣٤٥٦٧٨٩'[Number(c)])+' '+(minutes<720?'ص':'م');}
 function clinicHoursLabel(v){return validClinicHours(v)?'موعد العيادة: من '+clinicHourText(v.from)+' إلى '+clinicHourText(v.to):'موعد العيادة: لم يُحدد';}
 function fillClinicHours(prefix,v){
+  if(AUTH_SCOPE==="nurse-individual"){fillNurseClinicHours(prefix,v);return;}
   const defaultMeridiem='pm';
   for(const [key,value] of [['From',v?.from],['To',v?.to]]){
     document.getElementById(prefix+key).value=Number.isInteger(value)?String(Math.floor(value/60)%12||12)+':'+String(value%60).padStart(2,'0'):'';
@@ -21689,9 +21698,83 @@ function confirmClinicHoursIfUnusual(hours,previous=null){
     (suggestion?"\nهل تقصدين "+clinicHourText(suggestion.from)+" — "+clinicHourText(suggestion.to)+"؟":"")+
     "\n\nموافق: حفظ الموعد المختار كما هو.\nإلغاء: الرجوع لتصحيح الموعد.");
 }
+// New nursing controls use the same numeric minutes payload and protected write path.
+const nurseClinicHourState=new Map();
+function nurseClinicHourLabel(minutes){
+  const arabic=n=>String(n).replace(/[0-9]/g,c=>"٠١٢٣٤٥٦٧٨٩"[Number(c)]);
+  return arabic(Math.floor(minutes/60)%12||12)+":"+arabic(String(minutes%60).padStart(2,"0"))+" "+(minutes<720?"صباحًا":"مساءً");
+}
+function nurseClinicHourRange(key){
+  const values=[];
+  for(let minute=key==="From"?480:510;minute<=(key==="From"?1380:1410);minute+=30)values.push(minute);
+  return values;
+}
+function nurseClinicHourSearch(value,minutes){
+  const raw=String(value).trim().replace(/[٠-٩]/g,c=>String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/[۰-۹]/g,c=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(c)));
+  if(!/^\d{1,2}$/.test(raw))return false;
+  const hour=Number(raw);
+  if(hour<1||hour>23)return false;
+  const h=Math.floor(minutes/60);
+  return hour>12?h===hour:(h%12||12)===hour;
+}
+function fillNurseClinicHours(prefix,v){
+  const old=validClinicHours(v)?{from:v.from,to:v.to}:null;
+  nurseClinicHourState.set(prefix,old);
+  for(const key of ["From","To"]){
+    const select=document.getElementById(prefix+"Choice"+key),search=document.getElementById(prefix+"Search"+key);
+    const previous=old?.[key==="From"?"from":"to"],values=nurseClinicHourRange(key);
+    select.replaceChildren(new Option(key==="From"?"اختر بداية الفترة":"اختر نهاية الفترة",""));
+    if(Number.isInteger(previous)&&!values.includes(previous))values.push(previous);
+    values.sort((a,b)=>a-b);
+    for(const minute of values)select.append(new Option(nurseClinicHourLabel(minute)+(nurseClinicHourRange(key).includes(minute)?"":" · الموعد المسجّل سابقًا"),String(minute)));
+    select.value=Number.isInteger(previous)?String(previous):"";
+    search.value="";
+  }
+  refreshNurseClinicHours(prefix);
+}
+function nurseClinicHourValue(prefix,key){
+  const value=document.getElementById(prefix+"Choice"+key).value;
+  if(!/^\d+$/.test(value))return null;
+  const minute=Number(value),old=nurseClinicHourState.get(prefix);
+  return nurseClinicHourRange(key).includes(minute)||old?.[key==="From"?"from":"to"]===minute?minute:null;
+}
+function refreshNurseClinicHours(prefix){
+  const from=nurseClinicHourValue(prefix,"From"),end=document.getElementById(prefix+"ChoiceTo");
+  for(const option of end.options)option.disabled=option.value!==""&&(from===null||Number(option.value)<=from);
+  if(end.value!==""&&(from===null||Number(end.value)<=from))end.value="";
+  const to=nurseClinicHourValue(prefix,"To"),preview=document.getElementById(prefix+"ChoicePreview");
+  preview.textContent=from!==null&&to!==null&&validClinicHours({from,to})?"الموعد: "+nurseClinicHourLabel(from)+" — "+nurseClinicHourLabel(to):from!==null?"اختاري نهاية الفترة بعد "+nurseClinicHourLabel(from):"اختاري بداية ونهاية الفترة";
+  for(const key of ["From","To"]){
+    const search=document.getElementById(prefix+"Search"+key),box=document.getElementById(prefix+"Matches"+key),select=document.getElementById(prefix+"Choice"+key);
+    box.replaceChildren();box.hidden=!search.value.trim();
+    if(box.hidden)continue;
+    const matches=[...select.options].filter(o=>o.value!==""&&!o.disabled&&nurseClinicHourSearch(search.value,Number(o.value)));
+    for(const option of matches){
+      const button=document.createElement("button");button.type="button";button.textContent=option.textContent;
+      button.addEventListener("click",()=>{select.value=option.value;search.value="";refreshNurseClinicHours(prefix);});
+      box.append(button);
+    }
+    if(!matches.length){const note=document.createElement("small");note.textContent=key==="To"&&from===null?"اختاري البداية أولًا":"لا توجد ساعة متاحة بهذا الرقم";box.append(note);}
+  }
+}
 function readClinicHours(prefix){
+  if(AUTH_SCOPE==="nurse-individual"){
+    const v={from:nurseClinicHourValue(prefix,"From"),to:nurseClinicHourValue(prefix,"To")};
+    return validClinicHours(v)?v:null;
+  }
   const v={from:parseClinicHour(document.getElementById(prefix+'From').value,document.getElementById(prefix+'FromMeridiem').value),to:parseClinicHour(document.getElementById(prefix+'To').value,document.getElementById(prefix+'ToMeridiem').value)};
   return validClinicHours(v)?v:null;
+}
+for(const prefix of ['setupHours','editHours']){
+  if(AUTH_SCOPE==="nurse-individual"){
+    document.getElementById(prefix+"Manual").hidden=true;
+    document.getElementById(prefix+"Choice").hidden=false;
+    for(const key of ["From","To"]){
+      document.getElementById(prefix+"Choice"+key).addEventListener("change",()=>{document.getElementById(prefix+"Search"+key).value="";refreshNurseClinicHours(prefix);});
+      document.getElementById(prefix+"Search"+key).addEventListener("input",()=>refreshNurseClinicHours(prefix));
+    }
+    fillNurseClinicHours(prefix,null);
+  }
 }
 for(const prefix of ['setupHours','editHours'])for(const key of ['From','To']){
   const input=document.getElementById(prefix+key);
@@ -21712,7 +21795,7 @@ document.getElementById('editClinicHours').onclick=()=>{
 document.getElementById('cancelClinicHours').onclick=()=>document.getElementById('clinicHoursDialog').close();
 document.getElementById('saveClinicHours').onclick=async()=>{
   const hours=readClinicHours('editHours'),message=document.getElementById('clinicHoursMessage'),button=document.getElementById('saveClinicHours'),c=clinicHoursEditContext;
-  if(!hours){message.textContent='أدخل الموعدين بشكل صحيح؛ النهاية يجب أن تكون بعد البداية مع مراجعة صباحًا ومساءً.';return;}
+  if(!hours){message.textContent=AUTH_SCOPE==="nurse-individual"?'اختاري الموعدين من القائمتين؛ النهاية يجب أن تكون بعد البداية.':'أدخل الموعدين بشكل صحيح؛ النهاية يجب أن تكون بعد البداية مع مراجعة صباحًا ومساءً.';return;}
   if(!c||c.room!==DISPLAY_SLOT_ID||c.session!==nursingLiveSessionStart||!canControlCurrentRoom()||!firebaseConnected){message.textContent='راجع اتصالك والفترة الحالية ثم افتح التعديل من جديد.';return;}
   if(wheelWritePending){message.textContent="انتظري تأكيد حفظ الرقم أولًا ثم أعيدي المحاولة.";return;}
   if(!confirmClinicHoursIfUnusual(hours,state.clinicHours))return;
@@ -22412,28 +22495,17 @@ route();
 #view-admin #performanceResults .np-commit-facts .np-excused{background:#e9f0ff;color:#28539a}
 #view-admin #performanceResults .np-commit-meta,#view-admin #performanceResults .np-commit-explain{color:#615864;font-size:12px}
 #view-admin #performanceResults .np-general-prep{grid-column:1/-1}
-#view-admin #performanceResults .np-delay-summary{display:grid;gap:9px;padding:12px;border:1px solid #e6d8dc;border-radius:12px;background:#fcf9fa;min-width:0}
-#view-admin #performanceResults .np-delay-heading{display:grid;gap:3px}
-#view-admin #performanceResults .np-delay-heading h3{font-size:16px;color:#692744;margin:0}
-#view-admin #performanceResults .np-delay-heading small,#view-admin #performanceResults .np-delay-note{font-size:12px;color:#615864;line-height:1.55}
-#view-admin #performanceResults .np-delay-leaders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-#view-admin #performanceResults .np-delay-leader{display:grid;align-content:start;gap:4px;min-width:0;border-radius:9px;background:#fff;border:1px solid #ecdce0;padding:9px;overflow-wrap:anywhere}
-#view-admin #performanceResults .np-delay-leader>small{font-size:12px;color:#754456}
-#view-admin #performanceResults .np-delay-leader>strong{font-size:23px;color:#96394b;line-height:1.3;margin:0}
-#view-admin #performanceResults .np-delay-leader-name{font-size:13px;color:#432739;font-weight:700}
-#view-admin #performanceResults .np-delay-tie{color:#6b5965}
-#view-admin #performanceResults .np-delay-empty{margin:0;color:#615864;font-size:13px}
-#view-admin #performanceResults .np-prep-comparison{display:grid;gap:3px;border:1px solid #d9e6e1;background:#f4faf7;border-radius:9px;padding:8px 10px;min-width:0}
-#view-admin #performanceResults .np-prep-comparison-line{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;color:#145e53}
-#view-admin #performanceResults .np-prep-comparison-line small{font-size:12px}
-#view-admin #performanceResults .np-prep-comparison-line strong{font-size:17px;margin:0;color:#145e53;white-space:nowrap}
-#view-admin #performanceResults .np-prep-comparison-count{font-size:13px;color:#145e53;font-weight:700}
-#view-admin #performanceResults .np-prep-comparison-track{height:5px;border-radius:6px;background:#deebe5;overflow:hidden}
-#view-admin #performanceResults .np-prep-comparison-track span{display:block;height:100%;background:#25866b}
-#view-admin #performanceResults .np-nurse .np-facts.np-delay-facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0}
-#view-admin #performanceResults .np-nurse .np-delay-facts .np-fact{min-width:0;grid-column:auto;padding:6px 3px;line-height:1.4;overflow-wrap:anywhere}
-#view-admin #performanceResults .np-nurse .np-delay-facts .np-fact small{font-size:11px}
-@container (min-width:660px){#view-admin #performanceResults .np-delay-leaders{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#view-admin #performanceResults .np-delay-focus{display:grid;gap:5px;padding:10px 12px;border:1px solid #e6cfd5;border-radius:10px;background:#fff6f7;min-width:0;overflow-wrap:anywhere}
+#view-admin #performanceResults .np-delay-focus[hidden]{display:none!important}
+#view-admin #performanceResults .np-delay-focus-line,#view-admin #performanceResults .np-delay-selected,#view-admin #performanceResults .np-prep-comparison{display:flex;align-items:center;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;min-width:0}
+#view-admin #performanceResults .np-delay-focus small{font-size:12px;color:#704b5a}
+#view-admin #performanceResults .np-delay-focus-line strong{font-size:18px;color:#96394b;white-space:nowrap}
+#view-admin #performanceResults .np-delay-focus-name{font-size:14px;font-weight:700;color:#432739}
+#view-admin #performanceResults .np-prep-comparison{padding:6px 8px;border-radius:7px;background:#f1f8f5;color:#145e53}
+#view-admin #performanceResults .np-prep-comparison small,#view-admin #performanceResults .np-delay-selected small{font-size:12px}
+#view-admin #performanceResults .np-prep-comparison strong,#view-admin #performanceResults .np-delay-selected strong{font-size:13px;margin:0}
+#view-admin #performanceResults .np-delay-selected{padding:5px 8px;border-radius:7px;background:#f5f2f4;color:#615864}
+#view-admin #performanceResults .np-delay-selected.has-delay{background:#fff3e4;color:#934700}
 @container (max-width:360px){#view-admin #performanceResults .np-commit-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #view-admin #performanceResults .np-reasons h3{font-size:16px;color:#692744;margin:0}
@@ -23527,46 +23599,34 @@ route();
     return groups.sort((a,b)=>(nurseDelayValue(b,metric)??-1)-(nurseDelayValue(a,metric)??-1)||b.late-a.late||b.delay-a.delay||a.name.localeCompare(b.name,"ar"));
   }
   function nursePreparationComparison(ok,total){
-    const box=piece("div","np-prep-comparison"),headline=piece("div","np-prep-comparison-line");
-    const share=rate(ok,total);
-    headline.append(element("small","في موعد التجهيز من إجمالي الفترات"),element("strong",percent(share)));
-    box.append(headline,piece("div","np-prep-comparison-count",number(ok)+" من "+number(total)+" فترة"));
-    if(share!=null){
-      const track=piece("div","np-prep-comparison-track"),fill=element("span");
-      fill.style.width=share+"%";track.setAttribute("aria-hidden","true");track.append(fill);box.append(track);
-    }
+    const box=piece("div","np-prep-comparison");
+    box.append(element("small","في موعد التجهيز من الإجمالي"),element("strong",number(ok)+" من "+number(total)+" · "+percent(rate(ok,total))));
     return box;
   }
-  function nurseDelaySummary(groups,reviewed){
-    const section=piece("section","np-delay-summary"),head=piece("div","np-delay-heading");
-    head.append(element("h3","الأكثر تأخيرًا في التجهيز"),element("small",reviewed?"كل التمريض · بعد استبعاد الأعذار المعتمدة وخارج القياس":"كل التمريض · نتائج أولية قبل الأعذار (تعذرت قراءتها)"));
-    section.append(head);
-    if(!groups.some(g=>g.late)){
-      section.append(piece("p","np-delay-empty",groups.some(g=>g.ok)?"لا توجد فترات متأخرة ضمن القياس.":"لا توجد فترات قابلة لتقييم التأخير."));
-      return section;
-    }
-    const grid=piece("div","np-delay-leaders");
-    for(const [metric,label,unit] of nurseDelayChoices){
-      const {value,leaders}=nurseDelayLeaders(groups,metric),tile=piece("div","np-delay-leader");
-      tile.append(element("small",label),element("strong",number(value)+" "+unit));
+  function renderNurseDelayFocus(box,groups,choice,reviewed){
+    box.replaceChildren();box.hidden=!choice;if(!choice)return;
+    const [metric,label,unit]=choice,{value,leaders}=nurseDelayLeaders(groups,metric);
+    const line=piece("div","np-delay-focus-line");line.append(element("small",label));
+    if(value!=null)line.append(element("strong",number(value)+" "+unit));
+    box.append(line);
+    if(leaders.length){
       const names=leaders.slice(0,3).map(g=>g.name).join("، ");
-      tile.append(piece("div","np-delay-leader-name",names+(leaders.length>3?" و"+number(leaders.length-3)+" آخرون بالتساوي":"")));
-      if(leaders.length>1)tile.append(piece("small","np-delay-tie","تعادل "+number(leaders.length)+" أفراد"));
-      grid.append(tile);
-    }
-    section.append(grid,piece("small","np-delay-note","الدقائق هي فرق التجهيز الفعلي بعد الموعد المطلوب في الفترات المتأخرة فقط؛ لا تُخصم منها دقائق السماح. متوسط التأخير لكل فترة متأخرة."));
-    return section;
+      box.append(piece("div","np-delay-focus-name",names+(leaders.length>3?" و"+number(leaders.length-3)+" آخرون":"")));
+      if(leaders.length>1)box.append(element("small","تعادل "+number(leaders.length)+" أفراد"));
+    }else box.append(element("small",!groups.length?"لا توجد نتائج مطابقة.":groups.some(g=>g.ok)?"لا توجد فترات متأخرة ضمن القياس.":"لا توجد فترات قابلة لتقييم التأخير."));
+    box.append(element("small",reviewed?"بعد استبعاد الأعذار وخارج القياس":"نتائج أولية قبل الأعذار · تعذرت قراءتها"));
   }
-  function nurseDelayFacts(g){
-    const display=key=>{const value=nurseDelayValue(g,key);return value==null?"—":number(value)+" د";};
-    const grid=facts([["إجمالي التأخير",display("total"),g.late?"np-warn":""],["متوسط التأخير",display("avg"),g.late?"np-warn":""],["أكبر تأخير",display("max"),g.late?"np-warn":""]]);
-    grid.classList.add("np-delay-facts");return grid;
+  function nurseSelectedDelay(g,choice){
+    const [metric,,unit]=choice,titles={late:"مرات التأخير",total:"إجمالي التأخير",avg:"متوسط التأخير",max:"أكبر تأخير"},value=nurseDelayValue(g,metric);
+    const item=piece("div","np-delay-selected"+(g.late?" has-delay":""));
+    item.append(element("small",titles[metric]),element("strong",value==null?(g.ok?"لا يوجد تأخير":"غير متاح"):number(value)+" "+unit));
+    return item;
   }
   function nursePrepDashboard(current,saveException){
     const groups=nurseGroups(current.preparations,current.exceptions);
     const section=element("section");section.className="np-panel";
     const head=element("div");head.className="np-header";
-    head.append(element("h2","التزام التمريض بتجهيز العيادات"),element("p","قبل ٣٠ دقيقة أو فور إتاحة الحجرة بعد الفترة السابقة · سماح ٥ دقائق كاملة دون الثواني · "+prettyDay(from.value)+(from.value===to.value?"":" — "+prettyDay(to.value))));
+    head.append(element("h2","التزام التمريض بتجهيز العيادات"),element("p",prettyDay(from.value)+(from.value===to.value?"":" — "+prettyDay(to.value))));
     const body=element("div");body.className="np-body";
     const metrics=piece("div","np-commit-summary");
     const ok=sum(groups.map(g=>g.ok)),late=sum(groups.map(g=>g.late)),excluded=sum(groups.map(g=>g.excluded)),excused=sum(groups.map(g=>g.excused)),other=current.preparations.length-ok-late-excluded-excused;
@@ -23575,7 +23635,7 @@ route();
     currentRate.append(element("small",reviewed?"الالتزام بعد الأعذار":"الالتزام قبل الأعذار"),piece("strong","np-commit-rate",percent(reviewed?after:before)));
     hero.append(currentRate);
     const comparison=piece("div","np-commit-before");
-    if(reviewed){comparison.append(element("small","قبل الأعذار"),element("b",percent(before)));if(after!=null&&before!=null&&excused>0)comparison.append(piece("small","np-commit-gain","+"+number(after-before)+" نقطة مئوية"));}
+    if(reviewed)comparison.append(element("small","قبل الأعذار"),element("b",percent(before)));
     else comparison.append(element("small","بعد الأعذار"),element("b","غير متاح"));
     hero.append(comparison);metrics.append(hero);
     const score=reviewed?after:before;
@@ -23583,22 +23643,24 @@ route();
     const compact=facts([["الفترات المقاسة",number(ok+late)],["في الموعد",number(ok),"np-good"],["متأخرة",number(late),late?"np-warn":""],["بعذر",reviewed?number(excused):"غير متاح","np-excused"]]);
     compact.classList.add("np-commit-facts");
     metrics.append(compact,piece("small","np-commit-meta",number(groups.length)+" فرد تمريض · خارج القياس: "+number(excluded)));
-    metrics.append(nursePreparationComparison(ok,ok+late+excused+excluded),piece("small","np-delay-note","المقارنة العددية تشمل كل التجهيزات المنسوبة للتمريض، بما فيها الأعذار وخارج القياس، وهي مستقلة عن نسبة الالتزام. لا تعني بدء الكشف الفعلي للطبيب."));
-    if(reviewed&&excused>0)metrics.append(piece("small","np-commit-explain",ok+late?"النسبة بعد الأعذار = "+number(ok)+" في الموعد ÷ "+number(ok+late)+" فترة مقاسة؛ الأعذار لا تدخل في المقام.":"لا توجد فترات مقاسة بعد استبعاد الأعذار؛ النسبة غير متاحة."));
+    metrics.append(nursePreparationComparison(ok,ok+late+excused+excluded));
     const info=element("details"),note=element("p","يُحسب فرق التجهيز بالدقائق الكاملة دون الثواني؛ أقل من ٦ دقائق تأخير يُحسب في الموعد. التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+number(other)+". لا تدخل الفترات خارج القياس أو المعتمدة بعذر في النسبة.");note.className="np-note";
     const controls=element("div");controls.className="np-filter";
     const search=element("input");search.type="search";search.placeholder="بحث باسم التمريض";search.setAttribute("aria-label","بحث باسم التمريض");
-    const sort=element("select");sort.setAttribute("aria-label","ترتيب التمريض");
+    const sort=element("select");sort.setAttribute("aria-label","اختيار مؤشر ترتيب التمريض");
     for(const [v,l] of [["score","الأعلى التزامًا"],["low","الأقل التزامًا"],...nurseDelayChoices.map(([value,label])=>[value,label])]){const o=element("option",l);o.value=v;sort.append(o);}
     const filter=element("select");filter.setAttribute("aria-label","تصفية التمريض");
     for(const [v,l] of [["all","كل التمريض"],["late","المتأخرون فقط"]]){const o=element("option",l);o.value=v;filter.append(o);}
     controls.append(search,sort,filter);
+    const focus=piece("section","np-delay-focus");focus.hidden=true;focus.setAttribute("aria-live","polite");
     const list=element("div");list.className="np-list";
     function refresh(){
       list.replaceChildren();
       const term=reportSearchKey(search.value).trim(),shown=groups.filter(g=>(!term||g.rows.some(r=>reportSearchKey(r.preparer).includes(term)))&&(filter.value!=="late"||g.late));
       if(sort.value==="low")shown.sort((a,b)=>(a.score??101)-(b.score??101));
-      if(nurseDelayChoices.some(([key])=>key===sort.value))sortNurseDelay(shown,sort.value);
+      const choice=nurseDelayChoices.find(([key])=>key===sort.value);
+      if(choice)sortNurseDelay(shown,choice[0]);
+      renderNurseDelayFocus(focus,shown,choice,reviewed);
       for(const g of shown){
         const item=element("details");item.className="np-person np-nurse";
         const summary=element("summary"),line=element("div");line.className="np-line";
@@ -23606,7 +23668,8 @@ route();
         const scoreWrap=piece("span","np-score-wrap");scoreWrap.append(element("small",reviewed?"بعد الأعذار":"قبل الأعذار"),score);line.append(piece("span","np-name",g.name),scoreWrap);summary.append(line);
         if(g.score!=null){const bar=element("div"),fill=element("span");bar.className="np-bar";fill.style.width=g.score+"%";bar.append(fill);summary.append(bar);}
         const nurseFacts=facts([["الفترات",number(g.rows.length)],["في الموعد",number(g.ok),"np-good"],["متأخرة",number(g.late),g.late?"np-warn":""],["بعذر",number(g.excused),"np-excused"],["خارج القياس",number(g.excluded),"np-neutral"]]);nurseFacts.classList.add("np-nurse-facts");summary.append(nurseFacts);
-        summary.append(nursePreparationComparison(g.ok,g.rows.length),nurseDelayFacts(g));
+        summary.append(nursePreparationComparison(g.ok,g.rows.length));
+        if(choice)summary.append(nurseSelectedDelay(g,choice));
         if(reviewed&&g.excused>0)summary.append(piece("small","np-commit-explain","قبل الأعذار: "+percent(rate(g.ok,g.ok+g.late+g.excused))));
         item.append(summary);
         expandCard(item,d=>{
@@ -23662,7 +23725,9 @@ route();
       if(!shown.length)list.append(element("p","لا توجد نتائج مطابقة."));
     }
     search.addEventListener("input",refresh);sort.addEventListener("change",refresh);filter.addEventListener("change",refresh);
-    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),note);if(!current.exceptions?.available)body.append(piece("p","np-exception-unavailable","لم تتوفر قراءة الأعذار المعتمدة. النتائج المعروضة دون الاستثناءات، والاعتماد متوقف حتى تتاح الخدمة."));body.append(metrics,nurseDelaySummary(groups,reviewed),info,controls,list);section.append(head,body);results.append(section);refresh();return groups;
+    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),piece("p","np-note","التجهيز قبل ٣٠ دقيقة أو فور إتاحة الحجرة بعد الفترة السابقة · سماح ٥ دقائق كاملة دون الثواني."),note,piece("p","np-note","المقارنة العددية تشمل كل التجهيزات المنسوبة للتمريض، بما فيها الأعذار وخارج القياس، وهي مستقلة عن نسبة الالتزام. لا تعني بدء الكشف الفعلي للطبيب."),piece("p","np-note","الدقائق هي فرق التجهيز الفعلي بعد الموعد المطلوب في الفترات المتأخرة فقط؛ لا تُخصم منها دقائق السماح. متوسط التأخير لكل فترة متأخرة."));
+    if(reviewed&&excused>0)info.append(piece("p","np-note",ok+late?"النسبة بعد الأعذار = "+number(ok)+" في الموعد ÷ "+number(ok+late)+" فترة مقاسة؛ الأعذار لا تدخل في المقام.":"لا توجد فترات مقاسة بعد استبعاد الأعذار؛ النسبة غير متاحة."));
+    if(!current.exceptions?.available)body.append(piece("p","np-exception-unavailable","لم تتوفر قراءة الأعذار المعتمدة. النتائج المعروضة دون الاستثناءات، والاعتماد متوقف حتى تتاح الخدمة."));body.append(metrics,info,controls,focus,list);section.append(head,body);results.append(section);refresh();return groups;
   }
 
   // Keep full-report content mounted and switch only its nursing sub-panels.
