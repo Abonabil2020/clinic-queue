@@ -6787,14 +6787,29 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 .clinic-hours-row input{width:100%;min-width:0;flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:white;text-align:center;font-size:18px;color:#0f172a}
 .clinic-hours-row select{padding:10px 4px;border-radius:9px;background:white;color:#334155}
 .clinic-hours-fields small{display:block;margin-top:8px;color:#64748b}
-.clinic-hours-choice[hidden],.clinic-hours-manual[hidden],.clinic-hours-matches[hidden]{display:none!important}
-.clinic-hours-choice .clinic-hours-row select{flex:1;width:100%;min-width:0;min-height:44px;padding:9px 10px;border:1px solid #cbd5e1;font-size:16px;font-weight:700;color:#0f172a}
-.clinic-hours-choice .clinic-hours-search{flex:0 0 86px;width:86px;min-height:44px;padding:7px;font-size:14px;direction:rtl}
-.clinic-hours-choice .clinic-hours-matches{display:flex;flex-wrap:wrap;gap:6px;margin:6px 38px 0 0}
-.clinic-hours-matches button{border:1px solid #bae6fd;background:#fff;color:#075985;border-radius:8px;font-size:13px;font-weight:700;min-height:40px;padding:6px 9px}
-.clinic-hours-matches small{margin:0;color:#64748b}
-.clinic-hours-choice .clinic-hours-preview{margin:10px 0 0;padding:8px;border-radius:8px;background:#e0f2fe;color:#075985;font-size:14px;font-weight:700;text-align:center;overflow-wrap:anywhere}
-@media(max-width:380px){.clinic-hours-choice .clinic-hours-search{width:72px;flex-basis:72px;font-size:12px}.clinic-hours-choice .clinic-hours-row{gap:5px}}
+/* Personal nursing: one clear control per time, search only inside the opened list. */
+.clinic-hours-choice[hidden],.clinic-hours-manual[hidden],.clinic-hours-choice [hidden]{display:none!important}
+.clinic-hours-choice{display:grid;gap:9px;margin-top:10px}
+.clinic-hours-pick{min-width:0}
+.clinic-hours-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:65px;text-align:right;padding:11px 13px;border:1px solid #bfd6e5;border-radius:12px;background:#fff;color:#164764;cursor:pointer}
+.clinic-hours-trigger[aria-expanded="true"]{border-color:#1685b1;box-shadow:0 0 0 2px #d6edf7}
+.clinic-hours-trigger[data-selected="true"]{border-color:#9ac4d4;background:#fcfeff}
+.clinic-hours-trigger:disabled{cursor:default;border-color:#d9e5eb;background:#f4f7f9;color:#667985}
+.clinic-hours-trigger-text{display:grid;gap:3px;min-width:0}
+.clinic-hours-trigger-label{font-size:12px;font-weight:700;color:#426477;line-height:1.4}
+.clinic-hours-trigger-value{display:block;font-size:17px;font-weight:800;line-height:1.35;color:#12354b;overflow-wrap:anywhere}
+.clinic-hours-trigger[data-selected="false"] .clinic-hours-trigger-value{font-size:15px;font-weight:600;color:#536e7e}
+.clinic-hours-trigger:disabled .clinic-hours-trigger-value{color:#667985}
+.clinic-hours-chevron{flex:none;display:block;width:9px;height:9px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 3px 4px}
+.clinic-hours-trigger[aria-expanded="true"] .clinic-hours-chevron{transform:rotate(225deg);margin-top:4px}
+.clinic-hours-panel{margin-top:5px;padding:9px;border:1px solid #c6dfed;border-radius:12px;background:#fff}
+.clinic-hours-panel .clinic-hours-search{width:100%;min-width:0;min-height:45px;padding:9px 11px;border:1px solid #bfd6e5;border-radius:9px;background:#f5fafc;font-size:16px;text-align:right;direction:rtl;color:#12354b}
+.clinic-hours-choice .clinic-hours-matches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0 0;max-height:220px;overflow:auto;overscroll-behavior:contain;padding:1px}
+.clinic-hours-matches button{border:1px solid #c8e0eb;background:#f8fcfe;color:#125573;border-radius:9px;font-size:14px;font-weight:700;min-height:44px;padding:7px 4px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.clinic-hours-matches button[aria-pressed="true"]{border-color:#087ca5;background:#e0f3fa;color:#075985;box-shadow:inset 0 0 0 1px #087ca5}
+.clinic-hours-matches small{grid-column:1/-1;margin:4px;color:#526b79;text-align:center}
+.clinic-hours-trigger:focus-visible,.clinic-hours-matches button:focus-visible,.clinic-hours-search:focus-visible{outline:2px solid #1685b1;outline-offset:2px}
+.clinic-hours-choice .clinic-hours-preview{margin:0;padding:7px 8px;border-radius:8px;background:#e4f4ef;color:#126759;font-size:13px;font-weight:700;text-align:center;overflow-wrap:anywhere}
 .clinic-hours-display{font-size:13px;font-weight:700;color:#0369a1;margin-top:5px;white-space:normal}
 </style>
 <style>
@@ -9932,7 +9947,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 
         </div>
         <div id="nursingPeriodPreview" class="mb-4 p-3 rounded-xl bg-sky-50" hidden></div>
-        <div data-setup-step="4" hidden><p id="setupReviewTitle" class="mb-2" style="font-weight:700;color:#334155">البيانات الجديدة قبل الحفظ</p><p id="setupReviewHint" class="text-sm text-slate-600 mb-3">راجع البيانات التالية؛ لم يتم حفظها بعد.</p><div id="setupReview" class="setup-wizard-review"></div><div id="setupHoursWrap"><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div id="setupHoursManual" class="clinic-hours-manual"><div class="clinic-hours-row"><label for="setupHoursFrom">من</label><input id="setupHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="setupHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="setupHoursTo">إلى</label><input id="setupHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="setupHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><div id="setupHoursChoice" class="clinic-hours-choice" hidden><div class="clinic-hours-row"><label for="setupHoursChoiceFrom">من</label><select id="setupHoursChoiceFrom" aria-label="اختر بداية الفترة"><option value="">اختر بداية الفترة</option></select><input id="setupHoursSearchFrom" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="بحث بالساعة" aria-label="بحث برقم الساعة: من"></div><div id="setupHoursMatchesFrom" class="clinic-hours-matches" hidden></div><div class="clinic-hours-row"><label for="setupHoursChoiceTo">إلى</label><select id="setupHoursChoiceTo" aria-label="اختر نهاية الفترة"><option value="">اختر نهاية الفترة</option></select><input id="setupHoursSearchTo" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="بحث بالساعة" aria-label="بحث برقم الساعة: إلى"></div><div id="setupHoursMatchesTo" class="clinic-hours-matches" hidden></div><p id="setupHoursChoicePreview" class="clinic-hours-preview" aria-live="polite">اختاري بداية ونهاية الفترة</p></div></div></div></div>
+        <div data-setup-step="4" hidden><p id="setupReviewTitle" class="mb-2" style="font-weight:700;color:#334155">البيانات الجديدة قبل الحفظ</p><p id="setupReviewHint" class="text-sm text-slate-600 mb-3">راجع البيانات التالية؛ لم يتم حفظها بعد.</p><div id="setupReview" class="setup-wizard-review"></div><div id="setupHoursWrap"><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div id="setupHoursManual" class="clinic-hours-manual"><div class="clinic-hours-row"><label for="setupHoursFrom">من</label><input id="setupHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="setupHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="setupHoursTo">إلى</label><input id="setupHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="setupHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><div id="setupHoursChoice" class="clinic-hours-choice" hidden><div class="clinic-hours-pick"><select id="setupHoursChoiceFrom" hidden tabindex="-1" aria-hidden="true"><option value=""></option></select><button id="setupHoursTriggerFrom" class="clinic-hours-trigger" type="button" aria-expanded="false" aria-controls="setupHoursPanelFrom" data-selected="false"><span class="clinic-hours-trigger-text"><span class="clinic-hours-trigger-label">بداية العيادة</span><span id="setupHoursValueFrom" class="clinic-hours-trigger-value">اختاري وقت البداية</span></span><span class="clinic-hours-chevron" aria-hidden="true"></span></button><div id="setupHoursPanelFrom" class="clinic-hours-panel" hidden><input id="setupHoursSearchFrom" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="ابحثي برقم الساعة، مثل ٦" aria-label="بحث برقم الساعة: بداية العيادة"><div id="setupHoursMatchesFrom" class="clinic-hours-matches"></div></div></div><div class="clinic-hours-pick"><select id="setupHoursChoiceTo" hidden tabindex="-1" aria-hidden="true"><option value=""></option></select><button id="setupHoursTriggerTo" class="clinic-hours-trigger" type="button" aria-expanded="false" aria-controls="setupHoursPanelTo" data-selected="false" disabled><span class="clinic-hours-trigger-text"><span class="clinic-hours-trigger-label">نهاية العيادة</span><span id="setupHoursValueTo" class="clinic-hours-trigger-value">اختاري البداية أولًا</span></span><span class="clinic-hours-chevron" aria-hidden="true"></span></button><div id="setupHoursPanelTo" class="clinic-hours-panel" hidden><input id="setupHoursSearchTo" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="ابحثي برقم الساعة، مثل ٦" aria-label="بحث برقم الساعة: نهاية العيادة"><div id="setupHoursMatchesTo" class="clinic-hours-matches"></div></div></div><p id="setupHoursChoicePreview" class="clinic-hours-preview" aria-live="polite" hidden></p></div></div></div></div>
       </div>
       <p id="setupMsg" class="text-red-600 text-sm mb-3 min-h-[20px]"></p>
 
@@ -9956,7 +9971,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 <!-- ============================================================
      3) واجهة التمريض
 ============================================================ -->
-<dialog id="clinicHoursDialog" class="rounded-2xl p-4" style="width:min(400px,90vw)"><h3 class="font-bold">تعديل موعد العيادة</h3><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div id="editHoursManual" class="clinic-hours-manual"><div class="clinic-hours-row"><label for="editHoursFrom">من</label><input id="editHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="editHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="editHoursTo">إلى</label><input id="editHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="editHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><div id="editHoursChoice" class="clinic-hours-choice" hidden><div class="clinic-hours-row"><label for="editHoursChoiceFrom">من</label><select id="editHoursChoiceFrom" aria-label="اختر بداية الفترة"><option value="">اختر بداية الفترة</option></select><input id="editHoursSearchFrom" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="بحث بالساعة" aria-label="بحث برقم الساعة: من"></div><div id="editHoursMatchesFrom" class="clinic-hours-matches" hidden></div><div class="clinic-hours-row"><label for="editHoursChoiceTo">إلى</label><select id="editHoursChoiceTo" aria-label="اختر نهاية الفترة"><option value="">اختر نهاية الفترة</option></select><input id="editHoursSearchTo" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="بحث بالساعة" aria-label="بحث برقم الساعة: إلى"></div><div id="editHoursMatchesTo" class="clinic-hours-matches" hidden></div><p id="editHoursChoicePreview" class="clinic-hours-preview" aria-live="polite">اختاري بداية ونهاية الفترة</p></div></div><p id="clinicHoursMessage" role="status" class="text-sm text-red-600"></p><button id="saveClinicHours" type="button" class="px-4 py-2 bg-sky-600 text-white rounded-lg">حفظ</button> <button id="cancelClinicHours" type="button" class="px-4 py-2 bg-slate-100 rounded-lg">إلغاء</button></dialog>
+<dialog id="clinicHoursDialog" class="rounded-2xl p-4" style="width:min(400px,90vw)"><h3 class="font-bold">تعديل موعد العيادة</h3><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div id="editHoursManual" class="clinic-hours-manual"><div class="clinic-hours-row"><label for="editHoursFrom">من</label><input id="editHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="editHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="editHoursTo">إلى</label><input id="editHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="editHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><div id="editHoursChoice" class="clinic-hours-choice" hidden><div class="clinic-hours-pick"><select id="editHoursChoiceFrom" hidden tabindex="-1" aria-hidden="true"><option value=""></option></select><button id="editHoursTriggerFrom" class="clinic-hours-trigger" type="button" aria-expanded="false" aria-controls="editHoursPanelFrom" data-selected="false"><span class="clinic-hours-trigger-text"><span class="clinic-hours-trigger-label">بداية العيادة</span><span id="editHoursValueFrom" class="clinic-hours-trigger-value">اختاري وقت البداية</span></span><span class="clinic-hours-chevron" aria-hidden="true"></span></button><div id="editHoursPanelFrom" class="clinic-hours-panel" hidden><input id="editHoursSearchFrom" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="ابحثي برقم الساعة، مثل ٦" aria-label="بحث برقم الساعة: بداية العيادة"><div id="editHoursMatchesFrom" class="clinic-hours-matches"></div></div></div><div class="clinic-hours-pick"><select id="editHoursChoiceTo" hidden tabindex="-1" aria-hidden="true"><option value=""></option></select><button id="editHoursTriggerTo" class="clinic-hours-trigger" type="button" aria-expanded="false" aria-controls="editHoursPanelTo" data-selected="false" disabled><span class="clinic-hours-trigger-text"><span class="clinic-hours-trigger-label">نهاية العيادة</span><span id="editHoursValueTo" class="clinic-hours-trigger-value">اختاري البداية أولًا</span></span><span class="clinic-hours-chevron" aria-hidden="true"></span></button><div id="editHoursPanelTo" class="clinic-hours-panel" hidden><input id="editHoursSearchTo" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="ابحثي برقم الساعة، مثل ٦" aria-label="بحث برقم الساعة: نهاية العيادة"><div id="editHoursMatchesTo" class="clinic-hours-matches"></div></div></div><p id="editHoursChoicePreview" class="clinic-hours-preview" aria-live="polite" hidden></p></div></div><p id="clinicHoursMessage" role="status" class="text-sm text-red-600"></p><button id="saveClinicHours" type="button" class="px-4 py-2 bg-sky-600 text-white rounded-lg">حفظ</button> <button id="cancelClinicHours" type="button" class="px-4 py-2 bg-slate-100 rounded-lg">إلغاء</button></dialog>
 <section id="view-nurse" class="hidden-view min-h-screen pb-10">
   <div id="nurseOfflineLock" class="nurse-offline-lock is-connecting" role="status" aria-live="polite" aria-hidden="true">
     <div class="nurse-offline-lock-card">
@@ -21700,6 +21715,7 @@ function confirmClinicHoursIfUnusual(hours,previous=null){
 }
 // New nursing controls use the same numeric minutes payload and protected write path.
 const nurseClinicHourState=new Map();
+const nurseClinicHourOpen=new Map();
 function nurseClinicHourLabel(minutes){
   const arabic=n=>String(n).replace(/[0-9]/g,c=>"٠١٢٣٤٥٦٧٨٩"[Number(c)]);
   return arabic(Math.floor(minutes/60)%12||12)+":"+arabic(String(minutes%60).padStart(2,"0"))+" "+(minutes<720?"صباحًا":"مساءً");
@@ -21718,6 +21734,7 @@ function nurseClinicHourSearch(value,minutes){
   return hour>12?h===hour:(h%12||12)===hour;
 }
 function fillNurseClinicHours(prefix,v){
+  nurseClinicHourOpen.set(prefix,null);
   const old=validClinicHours(v)?{from:v.from,to:v.to}:null;
   nurseClinicHourState.set(prefix,old);
   for(const key of ["From","To"]){
@@ -21738,23 +21755,47 @@ function nurseClinicHourValue(prefix,key){
   const minute=Number(value),old=nurseClinicHourState.get(prefix);
   return nurseClinicHourRange(key).includes(minute)||old?.[key==="From"?"from":"to"]===minute?minute:null;
 }
+function toggleNurseClinicHours(prefix,key){
+  if(key==="To"&&nurseClinicHourValue(prefix,"From")===null)return;
+  const current=nurseClinicHourOpen.get(prefix);
+  nurseClinicHourOpen.set(prefix,current===key?null:key);
+  for(const field of ["From","To"])document.getElementById(prefix+"Search"+field).value="";
+  refreshNurseClinicHours(prefix);
+}
+function closeNurseClinicHours(prefix,key){
+  nurseClinicHourOpen.set(prefix,null);
+  document.getElementById(prefix+"Search"+key).value="";
+  refreshNurseClinicHours(prefix);
+  document.getElementById(prefix+"Trigger"+key).focus({preventScroll:true});
+}
 function refreshNurseClinicHours(prefix){
   const from=nurseClinicHourValue(prefix,"From"),end=document.getElementById(prefix+"ChoiceTo");
   for(const option of end.options)option.disabled=option.value!==""&&(from===null||Number(option.value)<=from);
   if(end.value!==""&&(from===null||Number(end.value)<=from))end.value="";
+  if(from===null&&nurseClinicHourOpen.get(prefix)==="To")nurseClinicHourOpen.set(prefix,null);
   const to=nurseClinicHourValue(prefix,"To"),preview=document.getElementById(prefix+"ChoicePreview");
-  preview.textContent=from!==null&&to!==null&&validClinicHours({from,to})?"الموعد: "+nurseClinicHourLabel(from)+" — "+nurseClinicHourLabel(to):from!==null?"اختاري نهاية الفترة بعد "+nurseClinicHourLabel(from):"اختاري بداية ونهاية الفترة";
+  const complete=from!==null&&to!==null&&validClinicHours({from,to});
+  preview.hidden=!complete;
+  const duration=complete?to-from:0;
+  const arabic=n=>String(n).replace(/[0-9]/g,c=>"٠١٢٣٤٥٦٧٨٩"[Number(c)]),hours=Math.floor(duration/60),minutes=duration%60;
+  const durationText=[hours?(hours===2?"ساعتان":arabic(hours)+(hours>=3&&hours<=10?" ساعات":" ساعة")):"",minutes?arabic(minutes)+" دقيقة":""].filter(Boolean).join(" و");
+  preview.textContent=complete?"مدة العيادة: "+durationText:"";
   for(const key of ["From","To"]){
     const search=document.getElementById(prefix+"Search"+key),box=document.getElementById(prefix+"Matches"+key),select=document.getElementById(prefix+"Choice"+key);
-    box.replaceChildren();box.hidden=!search.value.trim();
-    if(box.hidden)continue;
-    const matches=[...select.options].filter(o=>o.value!==""&&!o.disabled&&nurseClinicHourSearch(search.value,Number(o.value)));
+    const trigger=document.getElementById(prefix+"Trigger"+key),panel=document.getElementById(prefix+"Panel"+key),value=document.getElementById(prefix+"Value"+key);
+    const selected=key==="From"?from:to,open=nurseClinicHourOpen.get(prefix)===key;
+    trigger.disabled=key==="To"&&from===null;
+    trigger.setAttribute("aria-expanded",String(open));trigger.setAttribute("data-selected",String(selected!==null));
+    value.textContent=selected!==null?nurseClinicHourLabel(selected):key==="From"?"اختاري وقت البداية":from===null?"اختاري البداية أولًا":"اختاري وقت النهاية";
+    panel.hidden=!open;box.replaceChildren();
+    if(!open)continue;
+    const term=search.value.trim(),matches=[...select.options].filter(o=>o.value!==""&&!o.disabled&&(!term||nurseClinicHourSearch(term,Number(o.value))));
     for(const option of matches){
-      const button=document.createElement("button");button.type="button";button.textContent=option.textContent;
-      button.addEventListener("click",()=>{select.value=option.value;search.value="";refreshNurseClinicHours(prefix);});
+      const button=document.createElement("button");button.type="button";button.textContent=option.textContent;button.setAttribute("aria-pressed",String(option.value===select.value));
+      button.addEventListener("click",()=>{select.value=option.value;closeNurseClinicHours(prefix,key);});
       box.append(button);
     }
-    if(!matches.length){const note=document.createElement("small");note.textContent=key==="To"&&from===null?"اختاري البداية أولًا":"لا توجد ساعة متاحة بهذا الرقم";box.append(note);}
+    if(!matches.length){const note=document.createElement("small");note.textContent="لا توجد ساعة متاحة بهذا الرقم";box.append(note);}
   }
 }
 function readClinicHours(prefix){
@@ -21771,7 +21812,9 @@ for(const prefix of ['setupHours','editHours']){
     document.getElementById(prefix+"Choice").hidden=false;
     for(const key of ["From","To"]){
       document.getElementById(prefix+"Choice"+key).addEventListener("change",()=>{document.getElementById(prefix+"Search"+key).value="";refreshNurseClinicHours(prefix);});
+      document.getElementById(prefix+"Trigger"+key).addEventListener("click",()=>toggleNurseClinicHours(prefix,key));
       document.getElementById(prefix+"Search"+key).addEventListener("input",()=>refreshNurseClinicHours(prefix));
+      document.getElementById(prefix+"Panel"+key).addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeNurseClinicHours(prefix,key);}});
     }
     fillNurseClinicHours(prefix,null);
   }
