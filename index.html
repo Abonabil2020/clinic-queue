@@ -23121,6 +23121,49 @@ route();
 @media(max-width:560px){#view-admin #performanceResults .de-leaders{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:370px){#view-admin #performanceResults .de-cards,#view-admin #performanceResults .de-people{gap:6px}#view-admin #performanceResults .de-card,#view-admin #performanceResults .de-person-stat{padding:8px}#view-admin #performanceResults .de-box{padding:9px}}
 
+/* Compact nursing commitment view only. All individual details and report controls remain available. */
+#view-admin #performanceResults .np-commit-compact .np-header{padding:12px 14px}
+#view-admin #performanceResults .np-commit-compact .np-header h2{font-size:17px;line-height:1.4;margin:0}
+#view-admin #performanceResults .np-commit-compact .np-header p{font-size:12px;line-height:1.5;margin-top:3px;color:#f6e6ed}
+#view-admin #performanceResults .np-commit-compact .np-pdf-actions{gap:6px 8px;margin-top:9px}
+#view-admin #performanceResults .np-commit-compact .np-pdf-button{min-height:38px;padding:6px 12px;font-size:13px;border:1px solid #f0dce7;border-radius:7px}
+#view-admin #performanceResults .np-commit-compact .np-pdf-message{color:#fff0f6;line-height:1.5;font-size:11px;flex:1 1 110px;min-width:0}
+#view-admin #performanceResults .np-commit-compact .np-pdf-link{display:inline-flex;align-items:center;min-height:34px;color:#fff;background:#ffffff16;border:1px solid #ffffff55;border-radius:7px;padding:4px 9px;font-size:12px;text-decoration:none}
+#view-admin #performanceResults .np-commit-compact .np-pdf-link[hidden],#view-admin #performanceResults .np-commit-compact .np-pdf-message[hidden]{display:none!important}
+#view-admin #performanceResults .np-commit-compact>.np-body{padding:8px;gap:8px}
+#view-admin #performanceResults .np-commit-compact .np-commit-summary{padding:10px;background:#fff;gap:8px;border-color:#e5dbe0}
+#view-admin #performanceResults .np-commit-compact .np-commit-hero{flex-wrap:nowrap;gap:8px}
+#view-admin #performanceResults .np-commit-compact .np-commit-hero>div:first-child{min-width:0}
+#view-admin #performanceResults .np-commit-compact .np-commit-hero .np-commit-rate{font-size:28px;line-height:1.2;display:block;white-space:normal;margin:2px 0 0}
+#view-admin #performanceResults .np-commit-compact .np-commit-sample{border-inline-start:1px solid #eadfe5;padding-inline-start:10px;min-width:0;text-align:center;flex-shrink:0}
+#view-admin #performanceResults .np-commit-compact .np-commit-sample b{display:block;color:#432739;font-size:20px;line-height:1.2}
+#view-admin #performanceResults .np-commit-compact .np-commit-sample small{font-size:11px;line-height:1.4}
+#view-admin #performanceResults .np-commit-compact .np-commit-track{height:5px}
+#view-admin #performanceResults .np-commit-compact .np-commit-facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:0}
+#view-admin #performanceResults .np-commit-compact .np-commit-facts .np-fact{padding:5px 2px;gap:1px;line-height:1.35;font-size:16px;min-width:0;border-radius:7px}
+#view-admin #performanceResults .np-commit-compact .np-commit-facts .np-fact small{font-size:11px;line-height:1.4;color:inherit;overflow-wrap:anywhere}
+#view-admin #performanceResults .np-commit-compact .np-commit-info>summary{font-size:13px;padding:9px 10px}
+#view-admin #performanceResults .np-commit-compact .np-commit-info .np-commit-before{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;margin:4px 9px;background:#f7f3f6;text-align:start;border-radius:7px}
+#view-admin #performanceResults .np-commit-compact .np-filter{gap:5px}
+#view-admin #performanceResults .np-commit-compact .np-filter :is(input,select){padding:7px 8px;min-height:40px;font-size:13px}
+#view-admin #performanceResults .np-commit-compact .np-list{gap:6px}
+#view-admin #performanceResults .np-commit-compact .np-nurse{border:1px solid #e3d8df;border-inline-start:3px solid #8b526c;border-radius:9px}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary{padding:8px 9px}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary .np-line{gap:6px;align-items:center}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary .np-name{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary .np-score-wrap{display:flex;flex-direction:column;gap:0;align-items:flex-end;max-width:45%;min-width:0}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary .np-score-wrap small{font-size:10px;line-height:1.35}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary .np-score{font-size:18px;line-height:1.2;white-space:normal;text-align:end}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary .np-bar{height:3px;margin:5px 0 6px}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary .np-nurse-facts{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0 0}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary .np-nurse-facts .np-fact{display:flex;align-items:center;justify-content:center;flex:0 1 auto;gap:4px;padding:3px 6px;border-radius:5px;font-size:12px;line-height:1.35;min-width:0}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary .np-nurse-facts .np-fact small{font-size:11px;line-height:1.35}
+#view-admin #performanceResults .np-commit-compact .np-nurse:not([open])>summary>.np-commit-explain{display:none}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary>.np-action{margin-top:6px;padding:3px 0 0;border:0;border-top:1px solid #eee7eb;background:transparent;border-radius:0;font-size:11px;line-height:1.45;text-align:start}
+#view-admin #performanceResults .np-commit-compact .np-nurse[open]>summary>.np-close{background:transparent}
+#view-admin #performanceResults .np-commit-compact .np-nurse>summary>.np-delay-selected{margin-top:5px}
+@media(max-width:350px){#view-admin #performanceResults .np-commit-compact .np-commit-facts{grid-template-columns:repeat(2,minmax(0,1fr))}#view-admin #performanceResults .np-commit-compact .np-commit-hero .np-commit-rate{font-size:24px}}
+
 </style>
 <script>
 (() => {
@@ -23827,7 +23870,7 @@ route();
   // Nursing PDF: read-only export of the already-rendered, unfiltered report.
   function nursePdfSnapshot(groups,preparations,start,end,issuedAt){
     const rows=groups.map(g=>({name:String(g.name),total:g.rows.length,measured:g.ok+g.late,ok:g.ok,late:g.late,excused:g.excused,excluded:g.excluded,score:g.score,delay:g.delay,avg:nurseDelayValue(g,"avg")}))
-      .sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+      .sort((a,b)=>(b.score??-1)-(a.score??-1)||b.total-a.total||a.name.localeCompare(b.name,"ar"));
     const totals={total:0,measured:0,ok:0,late:0,excused:0,excluded:0};
     for(const r of rows)for(const k of Object.keys(totals))totals[k]+=r[k];
     return {rows,totals,start,end,issuedAt,score:rate(totals.ok,totals.measured),other:Math.max(0,preparations-totals.total)};
@@ -23891,7 +23934,7 @@ route();
       text(fmt(value),x+tileW/2,186,25,700,i===2?green:i===3?"#a33b46":ink,"center");
     });
     text("تفاصيل الفريق • "+fmt(report.rows.length)+" فرد تمريض",1084,236,17,700,maroon);
-    text("ترتيب أبجدي • الدقائق بعد استبعاد الأعذار",36,236,12,400,muted,"left");
+    text("الأعلى التزامًا ثم الأكثر فترات • الدقائق بعد استبعاد الأعذار",36,236,12,400,muted,"left");
     const cols=[
       ["اسم التمريض",284],["إجمالي\nالفترات",75],["الفترات\nالمقاسة",80],["في الموعد",80],["متأخرة",75],["بعذر",68],["خارج\nالقياس",85],["الالتزام",96],["إجمالي\nالتأخير (د)",105],["متوسط\nالتأخير (د)",100]
     ];
@@ -23986,9 +24029,9 @@ route();
   }
   function nursePrepDashboard(current,saveException){
     const groups=nurseGroups(current.preparations,current.exceptions);
-    const section=element("section");section.className="np-panel";
+    const section=element("section");section.className="np-panel np-commit-compact";
     const head=element("div");head.className="np-header";
-    head.append(element("h2","التزام التمريض بتجهيز العيادات"),element("p",prettyDay(from.value)+(from.value===to.value?"":" — "+prettyDay(to.value))));
+    head.append(element("h2","التزام التمريض بالتجهيز"),element("p",prettyDay(from.value)+(from.value===to.value?"":" — "+prettyDay(to.value))));
     const body=element("div");body.className="np-body";
     const metrics=piece("div","np-commit-summary");
     const ok=sum(groups.map(g=>g.ok)),late=sum(groups.map(g=>g.late)),excluded=sum(groups.map(g=>g.excluded)),excused=sum(groups.map(g=>g.excused)),other=current.preparations.length-ok-late-excluded-excused;
@@ -24000,14 +24043,13 @@ route();
     const comparison=piece("div","np-commit-before");
     if(reviewed)comparison.append(element("small","قبل الأعذار"),element("b",percent(before)));
     else comparison.append(element("small","بعد الأعذار"),element("b","غير متاح"));
-    hero.append(comparison);metrics.append(hero);
+    const sample=piece("div","np-commit-sample");sample.append(element("b",number(reviewed?ok+late:ok+late+excused)),element("small","فترة مقاسة"));hero.append(sample);metrics.append(hero);
     const score=reviewed?after:before;
     if(Number.isFinite(score)){const track=piece("div","np-commit-track"),fill=element("span");fill.style.width=score+"%";track.append(fill);track.setAttribute("aria-hidden","true");metrics.append(track);}
-    const compact=facts([["الفترات المقاسة",number(ok+late)],["في الموعد",number(ok),"np-good"],["متأخرة",number(late),late?"np-warn":""],["بعذر",reviewed?number(excused):"غير متاح","np-excused"]]);
+    const compact=facts([["إجمالي الفترات",number(ok+late+excused+excluded)],["في الموعد",number(ok),"np-good"],["متأخرة",number(late),late?"np-warn":""],["بعذر",reviewed?number(excused):"غير متاح","np-excused"],["خارج القياس",number(excluded),"np-neutral"],["أفراد التمريض",number(groups.length)]]);
     compact.classList.add("np-commit-facts");
-    metrics.append(compact,piece("small","np-commit-meta",number(groups.length)+" فرد تمريض · خارج القياس: "+number(excluded)));
-    metrics.append(nursePreparationComparison(ok,ok+late+excused+excluded));
-    const info=element("details"),note=element("p","يُحسب فرق التجهيز بالدقائق الكاملة دون الثواني؛ أقل من ٦ دقائق تأخير يُحسب في الموعد. التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+number(other)+". لا تدخل الفترات خارج القياس أو المعتمدة بعذر في النسبة.");note.className="np-note";
+    metrics.append(compact);
+    const info=element("details"),note=element("p","يُحسب فرق التجهيز بالدقائق الكاملة دون الثواني؛ أقل من ٦ دقائق تأخير يُحسب في الموعد. التقييم لمنفذ التجهيز المسجل فقط. لا يشمل الاستلام أثناء الكشف أو العيادات غير المجهزة. غير منسوب لتمريض بهوية مؤكدة أو تجهيز غير تمريضي: "+number(other)+". لا تدخل الفترات خارج القياس أو المعتمدة بعذر في النسبة.");note.className="np-note";info.className="np-commit-info";
     const controls=element("div");controls.className="np-filter";
     const search=element("input");search.type="search";search.placeholder="بحث باسم التمريض";search.setAttribute("aria-label","بحث باسم التمريض");
     const sort=element("select");sort.setAttribute("aria-label","اختيار مؤشر ترتيب التمريض");
@@ -24031,7 +24073,6 @@ route();
         const scoreWrap=piece("span","np-score-wrap");scoreWrap.append(element("small",reviewed?"بعد الأعذار":"قبل الأعذار"),score);line.append(piece("span","np-name",g.name),scoreWrap);summary.append(line);
         if(g.score!=null){const bar=element("div"),fill=element("span");bar.className="np-bar";fill.style.width=g.score+"%";bar.append(fill);summary.append(bar);}
         const nurseFacts=facts([["الفترات",number(g.rows.length)],["في الموعد",number(g.ok),"np-good"],["متأخرة",number(g.late),g.late?"np-warn":""],["بعذر",number(g.excused),"np-excused"],["خارج القياس",number(g.excluded),"np-neutral"]]);nurseFacts.classList.add("np-nurse-facts");summary.append(nurseFacts);
-        summary.append(nursePreparationComparison(g.ok,g.rows.length));
         if(choice)summary.append(nurseSelectedDelay(g,choice));
         if(reviewed&&g.excused>0)summary.append(piece("small","np-commit-explain","قبل الأعذار: "+percent(rate(g.ok,g.ok+g.late+g.excused))));
         item.append(summary);
@@ -24082,13 +24123,13 @@ route();
             if(count<rows.length)d.append(more);
           }
           more.onclick=next;next();
-        },"الأيام والفترات والأعذار");
+        },"التفاصيل والأعذار");
         list.append(item);
       }
       if(!shown.length)list.append(element("p","لا توجد نتائج مطابقة."));
     }
     search.addEventListener("input",refresh);sort.addEventListener("change",refresh);filter.addEventListener("change",refresh);
-    info.append(element("summary","ⓘ طريقة احتساب الالتزام"),piece("p","np-note","التجهيز قبل ٣٠ دقيقة أو فور إتاحة الحجرة بعد الفترة السابقة · سماح ٥ دقائق كاملة دون الثواني."),note,piece("p","np-note","المقارنة العددية تشمل كل التجهيزات المنسوبة للتمريض، بما فيها الأعذار وخارج القياس، وهي مستقلة عن نسبة الالتزام. لا تعني بدء الكشف الفعلي للطبيب."),piece("p","np-note","الدقائق هي فرق التجهيز الفعلي بعد الموعد المطلوب في الفترات المتأخرة فقط؛ لا تُخصم منها دقائق السماح. متوسط التأخير لكل فترة متأخرة."));
+    info.append(element("summary","تفاصيل النسب وطريقة احتساب الالتزام"),comparison,piece("p","np-note","التجهيز قبل ٣٠ دقيقة أو فور إتاحة الحجرة بعد الفترة السابقة · سماح ٥ دقائق كاملة دون الثواني."),note,piece("p","np-note","نسبة الالتزام بالتجهيز لا تعني بدء الكشف الفعلي للطبيب."),piece("p","np-note","الدقائق هي فرق التجهيز الفعلي بعد الموعد المطلوب في الفترات المتأخرة فقط؛ لا تُخصم منها دقائق السماح. متوسط التأخير لكل فترة متأخرة."));
     if(reviewed&&excused>0)info.append(piece("p","np-note",ok+late?"النسبة بعد الأعذار = "+number(ok)+" في الموعد ÷ "+number(ok+late)+" فترة مقاسة؛ الأعذار لا تدخل في المقام.":"لا توجد فترات مقاسة بعد استبعاد الأعذار؛ النسبة غير متاحة."));
     if(!current.exceptions?.available)body.append(piece("p","np-exception-unavailable","لم تتوفر قراءة الأعذار المعتمدة. النتائج المعروضة دون الاستثناءات، والاعتماد متوقف حتى تتاح الخدمة."));body.append(metrics,info,controls,focus,list);section.append(head,body);results.append(section);refresh();return groups;
   }
