@@ -22502,6 +22502,12 @@ route();
 #view-admin .np-header{background:#692744;color:white;padding:16px}
 #view-admin .np-header h2{font-size:19px;font-weight:800;color:white}
 #view-admin .np-header p{color:#f3dce6;font-size:12px;margin-top:5px}
+#view-admin .np-header .np-pdf-actions{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:10px}
+#view-admin .np-header .np-pdf-button{background:#fff;color:#692744;border:1px solid #e7cfdc;border-radius:9px;padding:7px 12px;font-size:13px;font-weight:700;min-height:36px}
+#view-admin .np-header .np-pdf-button:disabled{opacity:.65;cursor:not-allowed}
+#view-admin .np-header .np-pdf-message,#view-admin .np-header .np-pdf-link{color:#fff;font-size:12px}
+#view-admin .np-header .np-pdf-link{text-decoration:underline;font-weight:700}
+#view-admin .np-header .np-pdf-message[hidden],#view-admin .np-header .np-pdf-link[hidden]{display:none!important}
 #view-admin .np-body{padding:12px;display:grid;gap:10px;min-width:0}
 #view-admin .np-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}
 #view-admin .np-kpi{background:#faf5f8;border:1px solid #eadfe4;border-radius:10px;padding:10px}
@@ -23818,6 +23824,166 @@ route();
     item.append(element("small",titles[metric]),element("strong",value==null?(g.ok?"لا يوجد تأخير":"غير متاح"):number(value)+" "+unit));
     return item;
   }
+  // Nursing PDF: read-only export of the already-rendered, unfiltered report.
+  function nursePdfSnapshot(groups,preparations,start,end,issuedAt){
+    const rows=groups.map(g=>({name:String(g.name),total:g.rows.length,measured:g.ok+g.late,ok:g.ok,late:g.late,excused:g.excused,excluded:g.excluded,score:g.score,delay:g.delay,avg:nurseDelayValue(g,"avg")}))
+      .sort((a,b)=>a.name.localeCompare(b.name,"ar"));
+    const totals={total:0,measured:0,ok:0,late:0,excused:0,excluded:0};
+    for(const r of rows)for(const k of Object.keys(totals))totals[k]+=r[k];
+    return {rows,totals,start,end,issuedAt,score:rate(totals.ok,totals.measured),other:Math.max(0,preparations-totals.total)};
+  }
+  const nursingPdfPage={width:1120,height:792,scale:2};
+  function nursePdfLayout(ctx,report){
+    ctx.font="700 15px RB, Arial, sans-serif";
+    const wrap=name=>{
+      const lines=[];let line="";
+      for(const word of String(name).trim().split(/\s+/)){
+        if(ctx.measureText(line?line+" "+word:word).width<=260)line=line?line+" "+word:word;
+        else{
+          if(line)lines.push(line);
+          line="";
+          for(const ch of word){
+            if(line&&ctx.measureText(line+ch).width>260){lines.push(line);line="";}
+            line+=ch;
+          }
+        }
+      }
+      if(line||!lines.length)lines.push(line);
+      return lines;
+    };
+    const pages=[];let page=[],used=0;
+    for(const row of report.rows){
+      const lines=wrap(row.name),height=Math.max(26,lines.length*18+8);
+      if(height>430)throw Error("pdf-row-too-long");
+      if(page.length&&used+height>430){pages.push(page);page=[];used=0;}
+      page.push({row,lines,height});used+=height;
+    }
+    if(page.length)pages.push(page);
+    return pages;
+  }
+  function nursePdfPaint(ctx,logo,report,pages,index){
+    const {width:W,height:H}=nursingPdfPage,maroon="#692744",green="#126554",muted="#5c5663",ink="#342934";
+    const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h);};
+    const line=(x,y,w,color="#e6dce2")=>rect(x,y,w,1,color);
+    const text=(s,x,y,size=13,weight=400,color=ink,align="right")=>{
+      ctx.font=weight+" "+size+"px RB, Arial, sans-serif";ctx.fillStyle=color;ctx.direction="rtl";ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillText(String(s),x,y);
+    };
+    const fmt=n=>number(n),pct=n=>n==null?"—":percent(n);
+    const date=new Intl.DateTimeFormat("ar-EG",{year:"numeric",month:"long",day:"numeric",timeZone:"Africa/Cairo"});
+    const day=s=>date.format(new Date(s+"T12:00:00Z"));
+    rect(0,0,W,H,"#ffffff");rect(36,22,1048,5,maroon);
+    const ratio=Math.min(202/logo.width,72/logo.height),lw=logo.width*ratio,lh=logo.height*ratio;
+    ctx.drawImage(logo,36+(202-lw)/2,34+(72-lh)/2,lw,lh);
+    text("مجمع الإصلاح الطبي",1084,48,16,700,maroon);
+    text("تقرير التزام التمريض بتجهيز العيادات",1084,78,27,700);
+    text("الفترة: "+day(report.start)+(report.start===report.end?"":" إلى "+day(report.end)),1084,112,15,400,muted);
+    text("تاريخ الإصدار: "+date.format(new Date(report.issuedAt)),36,116,13,400,muted,"left");
+    const t=report.totals,heroW=260,right=1084;
+    rect(right-heroW,135,heroW,77,"#e8f4ef");
+    text("الالتزام بعد الأعذار المعتمدة",right-heroW/2,154,14,700,green,"center");
+    text(pct(report.score),right-heroW/2,187,32,700,green,"center");
+    const items=[["إجمالي الفترات",t.total],["المقاسة",t.measured],["في الموعد",t.ok],["متأخرة",t.late],["بعذر",t.excused],["خارج القياس",t.excluded]];
+    const tileW=(1048-heroW-6*8)/6;
+    items.forEach(([label,value],i)=>{
+      const x=right-heroW-8-(i+1)*tileW-i*8;
+      rect(x,135,tileW,77,i===2?"#f2f8f5":i===3?"#faf0ee":"#f8f5f7");
+      text(label,x+tileW/2,156,13,400,muted,"center");
+      text(fmt(value),x+tileW/2,186,25,700,i===2?green:i===3?"#a33b46":ink,"center");
+    });
+    text("تفاصيل الفريق • "+fmt(report.rows.length)+" فرد تمريض",1084,236,17,700,maroon);
+    text("ترتيب أبجدي • الدقائق بعد استبعاد الأعذار",36,236,12,400,muted,"left");
+    const cols=[
+      ["اسم التمريض",284],["إجمالي\nالفترات",75],["الفترات\nالمقاسة",80],["في الموعد",80],["متأخرة",75],["بعذر",68],["خارج\nالقياس",85],["الالتزام",96],["إجمالي\nالتأخير (د)",105],["متوسط\nالتأخير (د)",100]
+    ];
+    let x=1084;const column=cols.map(([label,w])=>{x-=w;return {x,w,label};});
+    rect(36,252,1048,40,maroon);
+    column.forEach(c=>{const a=c.label.split("\n");a.forEach((v,i)=>text(v,c.x+c.w/2,272+(i-(a.length-1)/2)*14,13,700,"#fff","center"));});
+    let y=292;
+    for(const [ridx,item] of pages[index].entries()){
+      const {row:r,lines,height}=item,cy=y+height/2;
+      rect(36,y,1048,height,ridx%2?"#f8f6f7":"#ffffff");
+      line(36,y+height-1,1048);
+      lines.forEach((s,i)=>text(s,1073,cy+(i-(lines.length-1)/2)*18,15,700));
+      const cells=[fmt(r.total),fmt(r.measured),fmt(r.ok),fmt(r.late),fmt(r.excused),fmt(r.excluded),pct(r.score),r.measured?fmt(r.delay):"—",r.avg==null?"—":fmt(r.avg)];
+      cells.forEach((s,i)=>{const c=column[i+1];text(s,c.x+c.w/2,cy,14,i===6?700:400,i===2||(i===6&&r.score===100)?green:i===3&&r.late?"#a33b46":ink,"center");});
+      y+=height;
+    }
+    line(36,742,1048);
+    text("الالتزام = الفترات في الموعد ÷ الفترات المقاسة. تُستبعد الأعذار المعتمدة وخارج القياس؛ سماحية التجهيز ٥ دقائق كاملة.",1084,754,12,400,muted);
+    text("متوسط التأخير للفترات المتأخرة فقط، دون خصم السماحية. "+(report.other?"تجهيزات غير تمريضية أو دون هوية مؤكدة: "+fmt(report.other)+" (لا تدخل في الجدول).":"— لا ينطبق."),1084,774,12,400,muted);
+    text("صفحة "+fmt(index+1)+" / "+fmt(pages.length),36,774,12,700,maroon,"left");
+  }
+  // Minimal image-backed A4 PDF. JPEG pages preserve shaping of Arabic names and the actual clinic font.
+  function nursePdfEncode(images){
+    const enc=new TextEncoder(),parts=[],offsets=[0];let length=0;
+    const push=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);length+=b.length;};
+    const obj=(i,body)=>{offsets[i]=length;push(i+" 0 obj\n");for(const p of body)push(p);push("\nendobj\n");};
+    push("%PDF-1.4\n");push(new Uint8Array([37,226,227,207,211,10]));
+    obj(1,["<< /Type /Catalog /Pages 2 0 R >>"]);
+    obj(2,["<< /Type /Pages /Count "+images.length+" /Kids ["+images.map((_,i)=>(3+i*3)+" 0 R").join(" ")+"] >>"]);
+    images.forEach((im,i)=>{
+      const p=3+i*3,c=p+1,j=p+2,content="q\n841.89 0 0 595.28 0 0 cm\n/Im0 Do\nQ\n";
+      obj(p,["<< /Type /Page /Parent 2 0 R /MediaBox [0 0 841.89 595.28] /Resources << /XObject << /Im0 "+j+" 0 R >> >> /Contents "+c+" 0 R >>"]);
+      obj(c,["<< /Length "+enc.encode(content).length+" >>\nstream\n",content,"endstream"]);
+      obj(j,["<< /Type /XObject /Subtype /Image /Width "+im.width+" /Height "+im.height+" /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length "+im.bytes.length+" >>\nstream\n",im.bytes,"\nendstream"]);
+    });
+    const xref=length;push("xref\n0 "+offsets.length+"\n0000000000 65535 f \n");
+    for(let i=1;i<offsets.length;i++)push(String(offsets[i]).padStart(10,"0")+" 00000 n \n");
+    push("trailer\n<< /Size "+offsets.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF\n");
+    return new Blob(parts,{type:"application/pdf"});
+  }
+  async function nursePdfGenerate(report,active){
+    if(!document.fonts?.load)throw Error("pdf-fonts-unavailable");
+    const logo=new Image(),loaded=new Promise((resolve,reject)=>{logo.onload=resolve;logo.onerror=reject;});
+    logo.src=new URL("./logo.png",document.baseURI).href;
+    const [regular,bold]=await Promise.all([document.fonts.load("400 15px RB","التمريض"),document.fonts.load("700 15px RB","التمريض"),loaded]);
+    if(!regular.length||!bold.length||!active()||!logo.width)throw Error("pdf-not-ready");
+    const canvas=document.createElement("canvas"),{width,height,scale}=nursingPdfPage;
+    canvas.width=width*scale;canvas.height=height*scale;
+    const ctx=canvas.getContext("2d",{alpha:false});if(!ctx)throw Error("pdf-canvas");
+    ctx.scale(scale,scale);
+    const pages=nursePdfLayout(ctx,report),images=[];
+    if(!pages.length)throw Error("pdf-empty");
+    try{
+      for(let i=0;i<pages.length;i++){
+        if(!active())throw Error("pdf-stale");
+        nursePdfPaint(ctx,logo,report,pages,i);
+        const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error("pdf-image")),"image/jpeg",0.94));
+        images.push({width:canvas.width,height:canvas.height,bytes:new Uint8Array(await blob.arrayBuffer())});
+      }
+      return nursePdfEncode(images);
+    }finally{canvas.width=canvas.height=1;}
+  }
+  function nursingPdfControl(section,groups,current,reviewed){
+    const holder=piece("div","np-pdf-actions"),button=piece("button","np-pdf-button","تصدير PDF للتمريض");
+    button.type="button";button.disabled=!reviewed||!groups.length;
+    if(!reviewed)button.title="يلزم تحميل الأعذار المعتمدة قبل التصدير";
+    const start=from.value,end=to.value;
+    const message=piece("small","np-pdf-message");message.setAttribute("role","status");message.hidden=true;
+    const link=piece("a","np-pdf-link","فتح / حفظ PDF");link.hidden=true;
+    holder.append(button,message,link);
+    let lastUrl=null,timer=null;
+    const release=()=>{if(timer!=null)clearTimeout(timer);timer=null;if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=null;link.hidden=true;link.removeAttribute("href");};
+    button.onclick=async()=>{
+      const uid=auth.currentUser?.uid,request=generation;
+      const active=()=>Boolean(uid&&uid===auth.currentUser?.uid&&isAdminUser()&&location.hash==="#/performance"&&generation===request&&section.isConnected&&from.value===start&&to.value===end&&!exceptionWriteBusy&&!exportButton.disabled&&result?.uid===uid);
+      if(button.disabled||!active())return;
+      release();button.disabled=true;message.hidden=false;message.textContent="جارٍ إنشاء التقرير…";
+      try{
+        const report=nursePdfSnapshot(groups,current.preparations.length,start,end,Date.now());
+        const pdf=await nursePdfGenerate(report,active);
+        if(!active())return;
+        lastUrl=URL.createObjectURL(pdf);
+        link.href=lastUrl;link.download="islah-nursing-"+start+"_"+end+".pdf";link.hidden=false;
+        link.onclick=event=>{if(!active()){event.preventDefault();release();}};
+        message.textContent="التقرير جاهز للحفظ.";
+        timer=setTimeout(release,180000);
+        link.click();
+      }catch(error){if(active())message.textContent="تعذّر إنشاء PDF. أعد المحاولة بعد التأكد من الاتصال وتحميل الشعار والخط.";}
+      finally{if(section.isConnected)button.disabled=!reviewed||!groups.length;}
+    };
+    return holder;
+  }
   function nursePrepDashboard(current,saveException){
     const groups=nurseGroups(current.preparations,current.exceptions);
     const section=element("section");section.className="np-panel";
@@ -23827,6 +23993,7 @@ route();
     const metrics=piece("div","np-commit-summary");
     const ok=sum(groups.map(g=>g.ok)),late=sum(groups.map(g=>g.late)),excluded=sum(groups.map(g=>g.excluded)),excused=sum(groups.map(g=>g.excused)),other=current.preparations.length-ok-late-excluded-excused;
     const reviewed=current.exceptions?.available===true,after=rate(ok,ok+late),before=rate(ok,ok+late+excused);
+    head.append(nursingPdfControl(section,groups,current,reviewed));
     const hero=piece("div","np-commit-hero"),currentRate=element("div");
     currentRate.append(element("small",reviewed?"الالتزام بعد الأعذار":"الالتزام قبل الأعذار"),piece("strong","np-commit-rate",percent(reviewed?after:before)));
     hero.append(currentRate);
