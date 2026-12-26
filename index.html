@@ -9743,11 +9743,11 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #adminReceptionSummary .admin-rx-filters{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(104px,1fr);gap:6px}
 #adminReceptionSummary .admin-rx-filters :is(input,select){width:100%;min-width:0;min-height:41px;padding:6px 8px;box-sizing:border-box;border:1px solid #ded6dc;border-radius:9px;background:#fff;color:#382739;font:inherit;font-size:13px}
 #adminReceptionSummary .admin-rx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:start}
-#adminReceptionSummary [data-state="active"]{--rx-accent:#13705a;--rx-bg:#eaf5f1}
-#adminReceptionSummary [data-state="waiting"]{--rx-accent:#775090;--rx-bg:#f4eef7}
-#adminReceptionSummary [data-state="break"]{--rx-accent:#98621c;--rx-bg:#fff5e6}
-#adminReceptionSummary [data-state="finished"]{--rx-accent:#a74254;--rx-bg:#faedf0}
-#adminReceptionSummary [data-state="idle"]{--rx-accent:#657080;--rx-bg:#f5f6f8}
+#adminReceptionSummary [data-state="active"]{--rx-accent:#13705a;--rx-bg:#eaf5f1;--rx-line:#c4e1d6}
+#adminReceptionSummary [data-state="waiting"]{--rx-accent:#775090;--rx-bg:#f4eef7;--rx-line:#e0cfe9}
+#adminReceptionSummary [data-state="break"]{--rx-accent:#98621c;--rx-bg:#fff5e6;--rx-line:#ead6b6}
+#adminReceptionSummary [data-state="finished"]{--rx-accent:#a74254;--rx-bg:#faedf0;--rx-line:#ecc8d0}
+#adminReceptionSummary [data-state="idle"]{--rx-accent:#657080;--rx-bg:#f5f6f8;--rx-line:#d8dde5}
 #adminReceptionSummary .admin-rx-card{min-width:0;border:1px solid #e2dce0;border-radius:12px;padding:8px;background:#fff;display:grid;gap:5px;overflow-wrap:anywhere;box-shadow:0 1px 2px #30202a05}
 #adminReceptionSummary .admin-rx-card-head{min-width:0;display:flex;align-items:flex-start;justify-content:space-between;gap:5px;color:#652e47;font-size:13px;line-height:1.3;font-weight:800}
 #adminReceptionSummary .admin-rx-card-head>span:first-child{min-width:0}
@@ -9755,14 +9755,14 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #adminReceptionSummary .admin-rx-main{display:grid;gap:2px;min-width:0}
 #adminReceptionSummary .admin-rx-doctor{font-weight:800;font-size:14px;color:#302733;line-height:1.35}
 #adminReceptionSummary .admin-rx-nurse,#adminReceptionSummary .admin-rx-hours{font-size:11.5px;color:#555a65;line-height:1.4}
-#adminReceptionSummary .admin-rx-operational{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,auto);align-items:center;gap:5px;padding:4px 5px 4px 6px;border:1px solid #eee9ed;border-radius:8px;background:#faf9fa}
+#adminReceptionSummary .admin-rx-operational{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,auto);align-items:center;gap:5px;padding:4px 5px 4px 6px;border:1px solid var(--rx-line);border-inline-start:3px solid var(--rx-accent);border-radius:8px;background:var(--rx-bg)}
 #adminReceptionSummary .admin-rx-turn{min-width:48px;max-width:80px;text-align:center;padding:3px 5px;border-radius:7px;background:#fff;color:#3c303c;border:1px solid #e8e2e6}
 #adminReceptionSummary .admin-rx-turn small{display:block;font-size:10.5px;color:#615b66;line-height:1.15}
 #adminReceptionSummary .admin-rx-turn strong{display:block;font-size:23px;line-height:1.15;font-weight:800;color:var(--rx-accent)}
 #adminReceptionSummary .admin-rx-tags{display:grid;gap:3px;align-content:center;min-width:0}
 #adminReceptionSummary .admin-rx-tag{min-width:0;max-width:100%;font-size:11px;line-height:1.3;font-weight:600;color:#555a65;overflow-wrap:anywhere}
-#adminReceptionSummary .admin-rx-tag:not([data-booking]):not([data-nowait]){display:flex;align-items:flex-start;gap:4px;color:var(--rx-accent);font-weight:800}
-#adminReceptionSummary .admin-rx-tag:not([data-booking]):not([data-nowait])::before{content:"";flex:0 0 7px;width:7px;height:7px;margin-top:.31em;border-radius:50%;background:var(--rx-accent)}
+#adminReceptionSummary .admin-rx-tag:not([data-booking]):not([data-nowait]){display:flex;align-items:flex-start;gap:4px;color:var(--rx-accent);font-size:12px;font-weight:800}
+#adminReceptionSummary .admin-rx-tag:not([data-booking]):not([data-nowait])::before{content:"";flex:0 0 8px;width:8px;height:8px;margin-top:.31em;border-radius:50%;background:var(--rx-accent)}
 #adminReceptionSummary .admin-rx-tag[data-booking="closed"]{color:#a74254;font-weight:700}
 #adminReceptionSummary .admin-rx-tag[data-booking="unknown"],#adminReceptionSummary .admin-rx-tag[data-nowait="true"]{color:#62636e}
 #adminReceptionSummary .admin-rx-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px 0;border-bottom:1px solid #f0ecef}
