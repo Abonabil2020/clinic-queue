@@ -9725,44 +9725,56 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-admin .tools-grid .tool-icon,#view-admin #periodReport .tool-icon,#view-admin #nursingAccountPanel .tool-icon,#view-admin .tools-grid>details:last-child .tool-icon,#view-admin .metric-icon{color:var(--wine);background:var(--tint)}
 
 /* Admin reception summary: read-only, scoped to its own panel. */
-#view-admin #adminReceptionSummary{margin:0;background:#fff;border:1px solid #e4d9de;border-radius:15px;overflow:hidden}
-#view-admin #adminReceptionSummary>summary{min-height:68px;justify-content:flex-start;gap:12px;padding:12px 15px}
+#view-admin #adminReceptionSummary{margin:0;background:#fff;border:1px solid #e4d9de;border-radius:14px;overflow:hidden}
+#view-admin #adminReceptionSummary>summary{min-height:56px;justify-content:flex-start;gap:9px;padding:9px 12px}
 #view-admin #adminReceptionSummary>summary::after{margin-inline-start:auto}
-#view-admin #adminReceptionSummary .tool-icon{color:var(--wine);background:var(--tint)}
+#view-admin #adminReceptionSummary .tool-icon{color:var(--wine);background:var(--tint);width:37px;height:37px}
 #view-admin #adminReceptionSummary[open]{border-color:#7aa9a1}
 #view-admin #adminReceptionSummary[open]>summary{background:#fcf4f6}
-#adminReceptionSummary .admin-rx-body{padding:10px 12px 14px;display:grid;gap:10px}
-#adminReceptionSummary .admin-rx-message{margin:0;color:#52616b;font-size:13px}
-#adminReceptionSummary .admin-rx-message[data-health="live"]{color:#116357}
-#adminReceptionSummary .admin-rx-overview:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
-#adminReceptionSummary .admin-rx-overview span{background:#f4f3f5;padding:6px 8px;border-radius:9px;font-size:12px;color:#514553;display:flex;align-items:center;justify-content:space-between;gap:5px}
-#adminReceptionSummary .admin-rx-overview b{font-size:19px;color:var(--rx-accent)}
-#adminReceptionSummary .admin-rx-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.5fr);gap:7px}
-#adminReceptionSummary .admin-rx-filters :is(input,select){width:100%;min-width:0;min-height:43px;padding:8px 10px;border:1px solid #decfd7;border-radius:10px;background:white;color:#382739;font:inherit;font-size:14px}
-#adminReceptionSummary .admin-rx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#adminReceptionSummary [data-state="active"]{--rx-accent:#136b53;--rx-bg:#e6f4ed}
-#adminReceptionSummary [data-state="waiting"]{--rx-accent:#6a4098;--rx-bg:#f1eafa}
-#adminReceptionSummary [data-state="break"]{--rx-accent:#956116;--rx-bg:#fff3db}
-#adminReceptionSummary [data-state="finished"]{--rx-accent:#a33b49;--rx-bg:#fae9ec}
-#adminReceptionSummary [data-state="idle"]{--rx-accent:#576675;--rx-bg:#edf1f3}
-#adminReceptionSummary .admin-rx-card{min-width:0;border:1px solid #e3dbe0;border-inline-start:4px solid var(--rx-accent);border-radius:12px;padding:9px 10px;background:#fff;display:grid;gap:6px;overflow-wrap:anywhere}
-#adminReceptionSummary .admin-rx-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--rx-accent);font-size:14px;font-weight:800}
-#adminReceptionSummary .admin-rx-room{padding:3px 7px;white-space:nowrap;border-radius:7px;background:var(--rx-bg);font-size:14px}
-#adminReceptionSummary .admin-rx-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-#adminReceptionSummary .admin-rx-doctor{font-weight:800;font-size:15px;color:#352735}
-#adminReceptionSummary .admin-rx-nurse,#adminReceptionSummary .admin-rx-hours,#adminReceptionSummary .admin-rx-meta{font-size:12px;color:#52616b;line-height:1.6}
-#adminReceptionSummary .admin-rx-turn{min-width:64px;text-align:center;padding:5px 7px;border-radius:9px;background:var(--rx-bg);color:var(--rx-accent)}
-#adminReceptionSummary .admin-rx-turn small{display:block;font-size:10px}
-#adminReceptionSummary .admin-rx-turn strong{display:block;font-size:23px;line-height:1.2}
-#adminReceptionSummary .admin-rx-tags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-#adminReceptionSummary .admin-rx-tag{font-size:11px;font-weight:700;padding:4px 6px;border-radius:6px;color:var(--rx-accent);background:var(--rx-bg)}
-#adminReceptionSummary .admin-rx-tag[data-booking="open"]{background:#e6f4ed;color:#136b53}
-#adminReceptionSummary .admin-rx-tag[data-booking="closed"],#adminReceptionSummary .admin-rx-tag[data-nowait="true"]{background:#fae9ec;color:#a33b49}
-#adminReceptionSummary .admin-rx-tag[data-booking="unknown"]{background:#edf1f3;color:#576675}
-#adminReceptionSummary .admin-rx-notice{margin:0;font-size:12px;color:#805018}
+#adminReceptionSummary .admin-rx-body{padding:8px;display:grid;gap:7px}
+#adminReceptionSummary .admin-rx-message{margin:0;color:#52616b;font-size:12px;line-height:1.35}
+#adminReceptionSummary .admin-rx-message[data-health="live"]{color:#116357;font-weight:700}
+#adminReceptionSummary .admin-rx-overview:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#adminReceptionSummary .admin-rx-overview span{min-width:0;background:var(--rx-accent);color:#fff;padding:5px 3px;border-radius:8px;font-size:11px;font-weight:700;line-height:1.25;display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:2px;text-align:center;overflow-wrap:anywhere}
+#adminReceptionSummary .admin-rx-overview b{font-size:21px;line-height:1;color:#fff}
+#adminReceptionSummary .admin-rx-filters{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(104px,1fr);gap:5px}
+#adminReceptionSummary .admin-rx-filters :is(input,select){width:100%;min-width:0;min-height:40px;padding:5px 7px;box-sizing:border-box;border:1px solid #decfd7;border-radius:8px;background:#fff;color:#382739;font:inherit;font-size:14px}
+#adminReceptionSummary .admin-rx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}
+#adminReceptionSummary [data-state="active"]{--rx-accent:#08704f;--rx-bg:#e8f6ef}
+#adminReceptionSummary [data-state="waiting"]{--rx-accent:#6937a3;--rx-bg:#f3ebfb}
+#adminReceptionSummary [data-state="break"]{--rx-accent:#88520a;--rx-bg:#fff4db}
+#adminReceptionSummary [data-state="finished"]{--rx-accent:#a52e46;--rx-bg:#fff0f2}
+#adminReceptionSummary [data-state="idle"]{--rx-accent:#4b596b;--rx-bg:#edf1f5}
+#adminReceptionSummary .admin-rx-card{min-width:0;border:1px solid var(--rx-accent);border-radius:9px;padding:0 0 6px;background:var(--rx-bg);display:grid;gap:5px;overflow:hidden;overflow-wrap:anywhere}
+#adminReceptionSummary .admin-rx-card-head{min-width:0;min-height:32px;padding:5px 7px;display:flex;align-items:center;justify-content:space-between;gap:4px;color:#fff;background:var(--rx-accent);font-size:13px;line-height:1.3;font-weight:800}
+#adminReceptionSummary .admin-rx-card-head>span:first-child{min-width:0}
+#adminReceptionSummary .admin-rx-room{flex:none;padding:2px 4px;white-space:nowrap;border:1px solid #ffffff80;border-radius:5px;background:#ffffff19;font-size:13px;line-height:1.25}
+#adminReceptionSummary .admin-rx-main{padding:0 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center}
+#adminReceptionSummary .admin-rx-main>div:first-child{min-width:0}
+#adminReceptionSummary .admin-rx-doctor{font-weight:800;font-size:14px;color:#302833;line-height:1.35}
+#adminReceptionSummary .admin-rx-nurse,#adminReceptionSummary .admin-rx-hours,#adminReceptionSummary .admin-rx-meta{font-size:11px;color:#364754;line-height:1.4}
+#adminReceptionSummary .admin-rx-turn{min-width:49px;max-width:83px;text-align:center;padding:4px 5px;border-radius:6px;background:#fff;border:1px solid var(--rx-accent);color:var(--rx-accent)}
+#adminReceptionSummary .admin-rx-turn small{display:block;font-size:10px;line-height:1.2}
+#adminReceptionSummary .admin-rx-turn strong{display:block;font-size:23px;line-height:1.05;font-weight:800}
+#adminReceptionSummary .admin-rx-tags{padding:0 6px;display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+#adminReceptionSummary .admin-rx-tag{max-width:100%;font-size:10.5px;line-height:1.25;font-weight:700;padding:4px 5px;border-radius:4px;color:white;background:var(--rx-accent)}
+#adminReceptionSummary .admin-rx-tag[data-booking="open"]{background:#fff;color:#086347;border:1px solid #88b5a1}
+#adminReceptionSummary .admin-rx-tag[data-booking="closed"],#adminReceptionSummary .admin-rx-tag[data-nowait="true"]{background:#a52e46;color:#fff}
+#adminReceptionSummary .admin-rx-tag[data-booking="unknown"]{background:#fff;color:#4b596b;border:1px solid #b5c0cc}
+#adminReceptionSummary .admin-rx-meta{margin:0 6px;padding-top:4px;border-top:1px solid #00000019;font-weight:500}
+#adminReceptionSummary .admin-rx-meta b{font-weight:800;color:#263542}
+#adminReceptionSummary .admin-rx-notice{margin:0 6px;font-size:11px;line-height:1.4;color:#74470c;background:#fff3dc;padding:3px 4px;border-radius:4px}
 #adminReceptionSummary .admin-rx-empty{grid-column:1/-1;text-align:center;font-size:14px;padding:12px;color:#52616b}
 @media(max-width:900px){#adminReceptionSummary .admin-rx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:580px){#adminReceptionSummary .admin-rx-grid{grid-template-columns:minmax(0,1fr)}#adminReceptionSummary .admin-rx-filters{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:360px) and (max-width:580px){
+  #adminReceptionSummary .admin-rx-main{grid-template-columns:minmax(0,1fr);gap:4px}
+  #adminReceptionSummary .admin-rx-turn{min-width:0;max-width:none;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:start;padding:3px 6px}
+  #adminReceptionSummary .admin-rx-turn strong{font-size:20px}
+}
+@media(max-width:359px){
+  #adminReceptionSummary .admin-rx-grid,#adminReceptionSummary .admin-rx-filters{grid-template-columns:minmax(0,1fr)}
+  #adminReceptionSummary .admin-rx-overview:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 #view-admin .visit-actions{display:flex;gap:8px;flex-wrap:wrap}
 #view-admin .visit-actions button{color:var(--wine);background:var(--tint);border:1px solid #dbbcc8;border-radius:10px;padding:9px 18px;min-height:44px;font:inherit;font-weight:bold;cursor:pointer}
 #view-admin .visit-actions button:hover,#view-admin .visit-actions button[aria-pressed=true]{color:white;background:var(--wine)}
