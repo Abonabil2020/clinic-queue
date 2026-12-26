@@ -9267,6 +9267,18 @@ html.floor-qr-transition::view-transition{pointer-events:none}
       </div>
       <nav class="admin-nav" aria-label="التنقل"><a href="#/home">الصفحة الرئيسية</a><button id="adminLogout" type="button" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-600 text-sm font-bold">تسجيل الخروج</button></nav>
     </header>
+    <details class="admin-fold admin-audit-panel" id="adminReceptionSummary">
+      <summary><span class="tool-icon"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4M7 8h4m2 0h4M7 12h4m2 0h4"/></svg></span><span class="tool-label"><strong>عرض الاستعلامات</strong><small>متابعة مباشرة لحالة العيادات والأدوار</small></span></summary>
+      <div class="admin-rx-body">
+        <p id="adminRxMessage" class="admin-rx-message" role="status">جارٍ تحميل بيانات العيادات…</p>
+        <div id="adminRxOverview" class="admin-rx-overview" hidden></div>
+        <div class="admin-rx-filters">
+          <input type="search" id="adminRxSearch" aria-label="بحث في عرض الاستعلامات" placeholder="ابحث بالحجرة أو الطبيب أو التمريض" autocomplete="off">
+          <select id="adminRxFilter" aria-label="تصفية العيادات"><option value="all">كل الحجرات</option><option value="active">تعمل الآن</option><option value="waiting">انتظار بدء الكشف</option><option value="break">استراحة</option><option value="finished">انتهت</option><option value="idle">في انتظار التشغيل</option><option value="third">الدور الثالث</option><option value="ground">الدور الأرضي</option><option value="closed">الحجز مغلق</option></select>
+        </div>
+        <div id="adminRxCards" class="admin-rx-grid"></div>
+      </div>
+    </details>
     <details class="admin-fold" id="performanceReport">
       <summary><span class="tool-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l5-6 4 3 5-8M16 4h5v5"/></svg></span><span class="tool-label"><strong>مؤشرات الأداء</strong><small>الالتزام والتأخير والكشوفات وتصدير Excel</small></span></summary>
 <div class="performance-content">
@@ -9711,6 +9723,46 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-admin .tools-grid>details,#view-admin #nursingAccountPanel{border-color:#e4d9de}
 #view-admin .tools-grid>details>summary:hover,#view-admin .tools-grid>details[open]>summary{background:#fcf4f6}
 #view-admin .tools-grid .tool-icon,#view-admin #periodReport .tool-icon,#view-admin #nursingAccountPanel .tool-icon,#view-admin .tools-grid>details:last-child .tool-icon,#view-admin .metric-icon{color:var(--wine);background:var(--tint)}
+
+/* Admin reception summary: read-only, scoped to its own panel. */
+#view-admin #adminReceptionSummary{margin:0;background:#fff;border:1px solid #e4d9de;border-radius:15px;overflow:hidden}
+#view-admin #adminReceptionSummary>summary{min-height:68px;justify-content:flex-start;gap:12px;padding:12px 15px}
+#view-admin #adminReceptionSummary>summary::after{margin-inline-start:auto}
+#view-admin #adminReceptionSummary .tool-icon{color:var(--wine);background:var(--tint)}
+#view-admin #adminReceptionSummary[open]{border-color:#7aa9a1}
+#view-admin #adminReceptionSummary[open]>summary{background:#fcf4f6}
+#adminReceptionSummary .admin-rx-body{padding:10px 12px 14px;display:grid;gap:10px}
+#adminReceptionSummary .admin-rx-message{margin:0;color:#52616b;font-size:13px}
+#adminReceptionSummary .admin-rx-message[data-health="live"]{color:#116357}
+#adminReceptionSummary .admin-rx-overview:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
+#adminReceptionSummary .admin-rx-overview span{background:#f4f3f5;padding:6px 8px;border-radius:9px;font-size:12px;color:#514553;display:flex;align-items:center;justify-content:space-between;gap:5px}
+#adminReceptionSummary .admin-rx-overview b{font-size:19px;color:var(--rx-accent)}
+#adminReceptionSummary .admin-rx-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,.5fr);gap:7px}
+#adminReceptionSummary .admin-rx-filters :is(input,select){width:100%;min-width:0;min-height:43px;padding:8px 10px;border:1px solid #decfd7;border-radius:10px;background:white;color:#382739;font:inherit;font-size:14px}
+#adminReceptionSummary .admin-rx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#adminReceptionSummary [data-state="active"]{--rx-accent:#136b53;--rx-bg:#e6f4ed}
+#adminReceptionSummary [data-state="waiting"]{--rx-accent:#6a4098;--rx-bg:#f1eafa}
+#adminReceptionSummary [data-state="break"]{--rx-accent:#956116;--rx-bg:#fff3db}
+#adminReceptionSummary [data-state="finished"]{--rx-accent:#a33b49;--rx-bg:#fae9ec}
+#adminReceptionSummary [data-state="idle"]{--rx-accent:#576675;--rx-bg:#edf1f3}
+#adminReceptionSummary .admin-rx-card{min-width:0;border:1px solid #e3dbe0;border-inline-start:4px solid var(--rx-accent);border-radius:12px;padding:9px 10px;background:#fff;display:grid;gap:6px;overflow-wrap:anywhere}
+#adminReceptionSummary .admin-rx-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--rx-accent);font-size:14px;font-weight:800}
+#adminReceptionSummary .admin-rx-room{padding:3px 7px;white-space:nowrap;border-radius:7px;background:var(--rx-bg);font-size:14px}
+#adminReceptionSummary .admin-rx-main{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+#adminReceptionSummary .admin-rx-doctor{font-weight:800;font-size:15px;color:#352735}
+#adminReceptionSummary .admin-rx-nurse,#adminReceptionSummary .admin-rx-hours,#adminReceptionSummary .admin-rx-meta{font-size:12px;color:#52616b;line-height:1.6}
+#adminReceptionSummary .admin-rx-turn{min-width:64px;text-align:center;padding:5px 7px;border-radius:9px;background:var(--rx-bg);color:var(--rx-accent)}
+#adminReceptionSummary .admin-rx-turn small{display:block;font-size:10px}
+#adminReceptionSummary .admin-rx-turn strong{display:block;font-size:23px;line-height:1.2}
+#adminReceptionSummary .admin-rx-tags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+#adminReceptionSummary .admin-rx-tag{font-size:11px;font-weight:700;padding:4px 6px;border-radius:6px;color:var(--rx-accent);background:var(--rx-bg)}
+#adminReceptionSummary .admin-rx-tag[data-booking="open"]{background:#e6f4ed;color:#136b53}
+#adminReceptionSummary .admin-rx-tag[data-booking="closed"],#adminReceptionSummary .admin-rx-tag[data-nowait="true"]{background:#fae9ec;color:#a33b49}
+#adminReceptionSummary .admin-rx-tag[data-booking="unknown"]{background:#edf1f3;color:#576675}
+#adminReceptionSummary .admin-rx-notice{margin:0;font-size:12px;color:#805018}
+#adminReceptionSummary .admin-rx-empty{grid-column:1/-1;text-align:center;font-size:14px;padding:12px;color:#52616b}
+@media(max-width:900px){#adminReceptionSummary .admin-rx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:580px){#adminReceptionSummary .admin-rx-grid{grid-template-columns:minmax(0,1fr)}#adminReceptionSummary .admin-rx-filters{grid-template-columns:minmax(0,1fr)}}
 #view-admin .visit-actions{display:flex;gap:8px;flex-wrap:wrap}
 #view-admin .visit-actions button{color:var(--wine);background:var(--tint);border:1px solid #dbbcc8;border-radius:10px;padding:9px 18px;min-height:44px;font:inherit;font-weight:bold;cursor:pointer}
 #view-admin .visit-actions button:hover,#view-admin .visit-actions button[aria-pressed=true]{color:white;background:var(--wine)}
@@ -11871,6 +11923,7 @@ function renderBookingStatus(){
         ? "الحجز مغلق — الفتح من الاستعلامات فقط"
         : "قفل الحجز لاكتمال العدد";
   }
+  renderAdminReceptionSummary();
 }
 const dashboardLastNumbers = {};
 let tvDisplayMode = "all";
@@ -14501,6 +14554,80 @@ async function clearAdminRoom(roomId){
     renderAdminDashboard();
   }
 }
+// Read-only admin view over the same projected periods used by reception.
+function adminReceptionSummaryActive(){
+  return $("#adminReceptionSummary")?.open === true && location.hash!=="#/performance" &&
+    !$("#view-admin").classList.contains("hidden-view") && isAdminUser();
+}
+function adminRxNormalize(value){
+  return normalizeArabicSearch(String(value ?? "").replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))));
+}
+const ADMIN_RX_STATES={active:"تعمل الآن",waiting:"انتظار بدء",break:"استراحة",finished:"انتهت",idle:"انتظار التشغيل"};
+function adminRxRow(room){
+  const data=displayPeriodForRoom(room),urgent=urgentFor(room.id,data);
+  const status=receptionStatusInfo(data,urgent),booking=bookingInfo(room.id);
+  const current=typeof data.current==="number"?data.current:0;
+  const displayCurrent=typeof data.displayCurrent==="number"?data.displayCurrent:current;
+  const closed=data.status==="finished"||data.status==="idle";
+  const noWaiting=!urgent&&data.status==="active"&&!data.recallMode&&!data.prepared&&Number(data.current)>0&&Number(data.noWaitingNumber)===Number(data.current)&&Boolean(data.noWaitingAt);
+  const name=String(data.clinicName||data.specialty||room.place).replace(/^\s*عيادة\s+/,"");
+  const doctor=doctorDisplayFromData(data),nurse=data.nurse&&data.nurse!=="—"?data.nurse:"لا يوجد تمريض مسجل";
+  const hours=clinicHoursLabel(data.clinicHours);
+  const notice=transfer25NoticeText(TransferView25.notices(data,room.id,Date.now(),receptionClinicsData));
+  const turnLabel=urgent?"دخول طارئ":data.recallMode?(data.recallKind==="continuation"?"استكمال كشف":"إعادة نداء"):"كشف رقم";
+  const turn=urgent?ar(urgent.number):closed||!data.status?"—":ar(displayCurrent);
+  return {room,data,status,booking,name,doctor,nurse,hours,notice,turnLabel,turn,noWaiting,
+    planned:window.officialCounts?.adminLabel(room.id,Number(data.sessionStart)||0) ?? "—",
+    missed:receptionPendingMissed(data).length,continuation:receptionPendingContinuation(data).length,
+    base:urgent?urgentBase(current):data.recallMode&&!closed?"وصل الكشف إلى: "+ar(typeof data.previousDisplay==="number"?data.previousDisplay:current):"",
+    search:adminRxNormalize([room.id,room.place,room.floorName,name,data.specialty,data.doctor,doctor,nurse,status.label,booking.label,current,displayCurrent,urgent?.number,notice].filter(Boolean).join(" "))};
+}
+function renderAdminReceptionSummary(){
+  if(!adminReceptionSummaryActive())return;
+  // A summary display error must not interrupt the existing clinic/admin render paths.
+  try{renderAdminReceptionSummaryContent();}
+  catch(error){
+    $("#adminRxOverview").hidden=true;
+    $("#adminRxCards").textContent="";
+    $("#adminRxMessage").dataset.health="pending";
+    $("#adminRxMessage").textContent="تعذر عرض الملخص حاليًا؛ سيُحدّث عند وصول البيانات.";
+    console.warn("Admin reception summary:",error);
+  }
+}
+function renderAdminReceptionSummaryContent(){
+  const overview=$("#adminRxOverview"),cards=$("#adminRxCards"),message=$("#adminRxMessage");
+  if(!firebaseConnected||!allClinicsSnapshotReady){
+    overview.hidden=true;overview.textContent="";cards.textContent="";
+    message.dataset.health="pending";
+    message.textContent=!firebaseConnected?"الاتصال غير متاح حاليًا؛ انتظر عودته لعرض أحدث الأدوار.":"جارٍ تحميل بيانات العيادات…";
+    return;
+  }
+  const rows=ROOM_OPTIONS.map(adminRxRow);
+  const esc=escapeHtml;
+  overview.hidden=false;
+  overview.innerHTML=Object.entries(ADMIN_RX_STATES).map(([key,label])=>'<span data-state="'+key+'">'+label+'<b>'+ar(rows.filter(row=>row.status.key===key).length)+'</b></span>').join("");
+  message.dataset.health=urgentFeed.ready?"live":"pending";
+  message.textContent=urgentFeed.ready?"متابعة مباشرة · "+ar(rows.length)+" حجرة":"تم تحميل العيادات؛ جارٍ التحقق من حالات الدخول الطارئ.";
+  const query=adminRxNormalize($("#adminRxSearch").value),filter=$("#adminRxFilter").value;
+  const filtered=rows.filter(row=>(!query||row.search.includes(query))&&(filter==="all"||row.room.floor===filter||row.status.key===filter||(filter==="closed"&&row.booking.key==="closed")));
+  cards.innerHTML=filtered.length?filtered.map(row=>{
+    const {room,data,status,booking,name,doctor,nurse,hours,notice,turnLabel,turn,noWaiting,planned,missed,continuation,base}=row;
+    return '<article class="admin-rx-card" data-state="'+esc(status.key)+'" data-room="'+esc(room.id)+'">'+
+      '<div class="admin-rx-card-head"><span>'+esc(name)+'</span><span class="admin-rx-room">'+esc(room.id)+'</span></div>'+
+      '<div class="admin-rx-main"><div><div class="admin-rx-doctor">'+esc(doctor)+'</div><div class="admin-rx-nurse">التمريض: '+esc(nurse)+'</div><div class="admin-rx-hours">'+esc(hours)+'</div></div><div class="admin-rx-turn"><small>'+esc(turnLabel)+'</small><strong>'+esc(turn)+'</strong></div></div>'+
+      '<div class="admin-rx-tags"><span class="admin-rx-tag">'+esc(status.label)+'</span>'+(noWaiting?'<span class="admin-rx-tag" data-nowait="true">لا يوجد انتظار حاليًا</span>':'')+'<span class="admin-rx-tag" data-booking="'+esc(booking.key)+'">'+esc(booking.label)+'</span></div>'+
+      '<div class="admin-rx-meta">المقرر: <b>'+esc(planned)+'</b> · فائت: <b>'+ar(missed)+'</b> · استكمال: <b>'+ar(continuation)+'</b> · تحديث: '+esc(timeStr(data.updatedAt))+'</div>'+
+      (base?'<p class="admin-rx-notice">'+esc(base)+'</p>':'')+(notice?'<p class="admin-rx-notice">'+esc(notice)+'</p>':'')+'</article>';
+  }).join(""):'<div class="admin-rx-empty">لا توجد عيادات مطابقة للبحث أو الفلتر.</div>';
+}
+$("#adminReceptionSummary").addEventListener("toggle",()=>{
+  if(!isAdminUser()||$("#view-admin").classList.contains("hidden-view")||location.hash==="#/performance")return;
+  window.officialCounts?.sync("admin");
+  renderAdminReceptionSummary();
+});
+$("#adminRxSearch").addEventListener("input",renderAdminReceptionSummary);
+$("#adminRxFilter").addEventListener("change",renderAdminReceptionSummary);
+
 function renderAdminDashboard(){
   const grid = $("#adminRoomGrid");
   if(!grid || !isAdminUser()) return;
@@ -14509,6 +14636,7 @@ function renderAdminDashboard(){
   if(!document.getElementById("view-admin").classList.contains("hidden-view")) startAdminPresenceListener();
   // Preserve the existing admin data subscriptions without rebuilding hidden operational cards.
   if(location.hash==="#/performance") return;
+  renderAdminReceptionSummary();
   grid.innerHTML = "";
 
   ROOM_OPTIONS.forEach(room=>{
@@ -14694,6 +14822,7 @@ function syncAdminRoomControls(){
 }
 
 let allClinicsListening = false;
+let allClinicsSnapshotReady = false;
 let receptionPreviousClinics = null;
 let receptionPreviousBooking = null;
 let receptionRecentUpdates = [];
@@ -14875,6 +15004,7 @@ function scheduleTransfer25Expiry(clinics){
   transfer25ExpiryTimer=setTimeout(()=>{
     if(!$("#view-tv").classList.contains("hidden-view")){renderTvDashboardFromClinics(receptionClinicsData,false);renderBookingStatus();}
     if(!$("#view-reception").classList.contains("hidden-view")){const restore=captureReceptionPhoneScroll();renderReceptionDashboard();restore?.();}
+    renderAdminReceptionSummary();
     scheduleTransfer25Expiry(receptionClinicsData);
   },Math.max(1,expiry-now+25));
 }
@@ -14972,6 +15102,7 @@ function handleAllClinicsSnapshot(snapshot){
   });
   receptionClinicsData = clinics;
   displayPeriods = PeriodDisplayView.project(clinics,{requireIdentity:true});
+  allClinicsSnapshotReady = true;
   if(changedMetadata)queuePeriodReportRefresh();
   scheduleTransfer25Expiry(clinics);
   trackReceptionQueueChanges(displayPeriods);
@@ -14990,6 +15121,7 @@ function handleAllClinicsSnapshot(snapshot){
 
 function startAllClinicsListener(){
   if(allClinicsListening) return;
+  allClinicsSnapshotReady = false;
   allClinicsListening = true;
   allClinicsRef.on("value", handleAllClinicsSnapshot);
 }
@@ -14999,6 +15131,7 @@ function stopAllClinicsListener(){
   allClinicsRef.off("value", handleAllClinicsSnapshot);
   clearTimeout(transfer25ExpiryTimer);transfer25ExpiryTimer=null;
   allClinicsListening = false;
+  allClinicsSnapshotReady = false;
 }
 
 function syncAllClinicsListenerForView(viewName){
@@ -21582,6 +21715,7 @@ window.officialCounts = (()=>{
   }
   function render(){
     if(!allowed())return;
+    if(activeView==='admin'){renderAdminReceptionSummary();return;}
     updateEditor('nurse');updateEditor('reception');
     document.querySelectorAll('#receptionClinicGrid .reception-clinic-card').forEach(card=>{
       const room=ROOM_OPTIONS.find(r=>r.id===card.dataset.room);if(!room)return;
@@ -21598,7 +21732,7 @@ window.officialCounts = (()=>{
   }
   function sync(view){
     activeView=view;
-    if(!['nurse','reception'].includes(view)||!allowed()){
+    if((!['nurse','reception'].includes(view)&&!(view==='admin'&&adminReceptionSummaryActive()))||!allowed()){
       if(listening)root.off('value',listener);listening=false;ready=false;values={};
       for(const e of Object.values(editors)){e.editing=false;e.input.value='';e.message.textContent='';}return;
     }
@@ -21658,7 +21792,7 @@ window.officialCounts = (()=>{
   }
   install('nurse','nurseOfficialCount');install('reception','rcOfficialCount');
   auth.onAuthStateChanged(()=>sync(activeView));
-  return {sync,render};
+  return {sync,render,adminLabel:(room,session)=>adminReceptionSummaryActive()&&firebaseConnected&&activeView==="admin"&&ready&&session?label(room,session):"—"};
 })();
 
 
