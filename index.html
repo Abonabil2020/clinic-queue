@@ -9725,55 +9725,58 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-admin .tools-grid .tool-icon,#view-admin #periodReport .tool-icon,#view-admin #nursingAccountPanel .tool-icon,#view-admin .tools-grid>details:last-child .tool-icon,#view-admin .metric-icon{color:var(--wine);background:var(--tint)}
 
 /* Admin reception summary: read-only, scoped to its own panel. */
-#view-admin #adminReceptionSummary{margin:0;background:#fff;border:1px solid #e4d9de;border-radius:14px;overflow:hidden}
+#view-admin #adminReceptionSummary{margin:0;background:#fff;border:1px solid #e3d9df;border-radius:14px;overflow:hidden}
 #view-admin #adminReceptionSummary>summary{min-height:56px;justify-content:flex-start;gap:9px;padding:9px 12px}
 #view-admin #adminReceptionSummary>summary::after{margin-inline-start:auto}
 #view-admin #adminReceptionSummary .tool-icon{color:var(--wine);background:var(--tint);width:37px;height:37px}
-#view-admin #adminReceptionSummary[open]{border-color:#7aa9a1}
-#view-admin #adminReceptionSummary[open]>summary{background:#fcf4f6}
-#adminReceptionSummary .admin-rx-body{padding:8px;display:grid;gap:7px}
-#adminReceptionSummary .admin-rx-message{margin:0;color:#52616b;font-size:12px;line-height:1.35}
-#adminReceptionSummary .admin-rx-message[data-health="live"]{color:#116357;font-weight:700}
-#adminReceptionSummary .admin-rx-overview:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-#adminReceptionSummary .admin-rx-overview span{min-width:0;background:var(--rx-accent);color:#fff;padding:5px 3px;border-radius:8px;font-size:11px;font-weight:700;line-height:1.25;display:flex;flex-direction:column-reverse;align-items:center;justify-content:center;gap:2px;text-align:center;overflow-wrap:anywhere}
-#adminReceptionSummary .admin-rx-overview b{font-size:21px;line-height:1;color:#fff}
-#adminReceptionSummary .admin-rx-filters{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(104px,1fr);gap:5px}
-#adminReceptionSummary .admin-rx-filters :is(input,select){width:100%;min-width:0;min-height:40px;padding:5px 7px;box-sizing:border-box;border:1px solid #decfd7;border-radius:8px;background:#fff;color:#382739;font:inherit;font-size:14px}
-#adminReceptionSummary .admin-rx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:start}
-#adminReceptionSummary [data-state="active"]{--rx-accent:#08704f;--rx-bg:#e8f6ef}
-#adminReceptionSummary [data-state="waiting"]{--rx-accent:#6937a3;--rx-bg:#f3ebfb}
-#adminReceptionSummary [data-state="break"]{--rx-accent:#88520a;--rx-bg:#fff4db}
-#adminReceptionSummary [data-state="finished"]{--rx-accent:#a52e46;--rx-bg:#fff0f2}
-#adminReceptionSummary [data-state="idle"]{--rx-accent:#4b596b;--rx-bg:#edf1f5}
-#adminReceptionSummary .admin-rx-card{min-width:0;border:1px solid var(--rx-accent);border-radius:9px;padding:0 0 6px;background:var(--rx-bg);display:grid;gap:5px;overflow:hidden;overflow-wrap:anywhere}
-#adminReceptionSummary .admin-rx-card-head{min-width:0;min-height:32px;padding:5px 7px;display:flex;align-items:center;justify-content:space-between;gap:4px;color:#fff;background:var(--rx-accent);font-size:13px;line-height:1.3;font-weight:800}
+#view-admin #adminReceptionSummary[open]{border-color:#e3d9df}
+#view-admin #adminReceptionSummary[open]>summary{background:#fcf7f9}
+#adminReceptionSummary .admin-rx-body{padding:9px;display:grid;gap:8px;background:#faf9fa}
+#adminReceptionSummary .admin-rx-message{margin:0;color:#5a5b65;font-size:12px;line-height:1.4}
+#adminReceptionSummary .admin-rx-message[data-health="live"]{color:#17655a;font-weight:700}
+#adminReceptionSummary .admin-rx-overview:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:6px 0;background:#fff;border:1px solid #e5e0e4;border-radius:10px}
+#adminReceptionSummary .admin-rx-overview span{min-width:0;color:#51515c;padding:3px 2px;font-size:11px;font-weight:600;line-height:1.25;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-end;gap:4px;text-align:center;overflow-wrap:anywhere}
+#adminReceptionSummary .admin-rx-overview span+span{border-inline-start:1px solid #ece8eb}
+#adminReceptionSummary .admin-rx-overview b{font-size:23px;line-height:1;color:var(--rx-accent)}
+#adminReceptionSummary .admin-rx-overview [data-empty="true"] b{color:#74727b}
+#adminReceptionSummary .admin-rx-overview [data-empty="true"]{color:#74727b}
+#adminReceptionSummary .admin-rx-filters{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(104px,1fr);gap:6px}
+#adminReceptionSummary .admin-rx-filters :is(input,select){width:100%;min-width:0;min-height:41px;padding:6px 8px;box-sizing:border-box;border:1px solid #ded6dc;border-radius:9px;background:#fff;color:#382739;font:inherit;font-size:13px}
+#adminReceptionSummary .admin-rx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;align-items:start}
+#adminReceptionSummary [data-state="active"]{--rx-accent:#13705a;--rx-bg:#eaf5f1}
+#adminReceptionSummary [data-state="waiting"]{--rx-accent:#775090;--rx-bg:#f4eef7}
+#adminReceptionSummary [data-state="break"]{--rx-accent:#98621c;--rx-bg:#fff5e6}
+#adminReceptionSummary [data-state="finished"]{--rx-accent:#a74254;--rx-bg:#faedf0}
+#adminReceptionSummary [data-state="idle"]{--rx-accent:#657080;--rx-bg:#f0f2f5}
+#adminReceptionSummary .admin-rx-card{min-width:0;border:1px solid #e2dce0;border-radius:12px;padding:9px;background:#fff;display:grid;gap:6px;overflow-wrap:anywhere;box-shadow:0 1px 2px #30202a05}
+#adminReceptionSummary .admin-rx-card-head{min-width:0;display:flex;align-items:flex-start;justify-content:space-between;gap:5px;color:#652e47;font-size:13px;line-height:1.3;font-weight:800}
 #adminReceptionSummary .admin-rx-card-head>span:first-child{min-width:0}
-#adminReceptionSummary .admin-rx-room{flex:none;padding:2px 4px;white-space:nowrap;border:1px solid #ffffff80;border-radius:5px;background:#ffffff19;font-size:13px;line-height:1.25}
-#adminReceptionSummary .admin-rx-main{padding:0 6px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center}
-#adminReceptionSummary .admin-rx-main>div:first-child{min-width:0}
-#adminReceptionSummary .admin-rx-doctor{font-weight:800;font-size:14px;color:#302833;line-height:1.35}
-#adminReceptionSummary .admin-rx-nurse,#adminReceptionSummary .admin-rx-hours,#adminReceptionSummary .admin-rx-meta{font-size:11px;color:#364754;line-height:1.4}
-#adminReceptionSummary .admin-rx-turn{min-width:49px;max-width:83px;text-align:center;padding:4px 5px;border-radius:6px;background:#fff;border:1px solid var(--rx-accent);color:var(--rx-accent)}
-#adminReceptionSummary .admin-rx-turn small{display:block;font-size:10px;line-height:1.2}
-#adminReceptionSummary .admin-rx-turn strong{display:block;font-size:23px;line-height:1.05;font-weight:800}
-#adminReceptionSummary .admin-rx-tags{padding:0 6px;display:flex;flex-wrap:wrap;gap:3px;align-items:center}
-#adminReceptionSummary .admin-rx-tag{max-width:100%;font-size:10.5px;line-height:1.25;font-weight:700;padding:4px 5px;border-radius:4px;color:white;background:var(--rx-accent)}
-#adminReceptionSummary .admin-rx-tag[data-booking="open"]{background:#fff;color:#086347;border:1px solid #88b5a1}
-#adminReceptionSummary .admin-rx-tag[data-booking="closed"],#adminReceptionSummary .admin-rx-tag[data-nowait="true"]{background:#a52e46;color:#fff}
-#adminReceptionSummary .admin-rx-tag[data-booking="unknown"]{background:#fff;color:#4b596b;border:1px solid #b5c0cc}
-#adminReceptionSummary .admin-rx-meta{margin:0 6px;padding-top:4px;border-top:1px solid #00000019;font-weight:500}
-#adminReceptionSummary .admin-rx-meta b{font-weight:800;color:#263542}
-#adminReceptionSummary .admin-rx-notice{margin:0 6px;font-size:11px;line-height:1.4;color:#74470c;background:#fff3dc;padding:3px 4px;border-radius:4px}
+#adminReceptionSummary .admin-rx-room{flex:none;padding:3px 6px;white-space:nowrap;border-radius:5px;background:#f4eff2;color:#62465a;font-size:12px;line-height:1.1}
+#adminReceptionSummary .admin-rx-main{display:grid;gap:2px;min-width:0}
+#adminReceptionSummary .admin-rx-doctor{font-weight:800;font-size:14px;color:#302733;line-height:1.35}
+#adminReceptionSummary .admin-rx-nurse,#adminReceptionSummary .admin-rx-hours{font-size:11.5px;color:#555a65;line-height:1.4}
+#adminReceptionSummary .admin-rx-operational{display:grid;grid-template-columns:minmax(0,1fr) minmax(48px,auto);align-items:center;gap:5px;padding:5px 5px 5px 6px;border:1px solid #eee9ed;border-radius:8px;background:#faf9fa}
+#adminReceptionSummary .admin-rx-turn{min-width:48px;max-width:80px;text-align:center;padding:4px 5px;border-radius:7px;background:#fff;color:#3c303c;border:1px solid #e8e2e6}
+#adminReceptionSummary .admin-rx-turn small{display:block;font-size:10.5px;color:#615b66;line-height:1.15}
+#adminReceptionSummary .admin-rx-turn strong{display:block;font-size:23px;line-height:1.15;font-weight:800;color:var(--rx-accent)}
+#adminReceptionSummary .admin-rx-tags{display:grid;gap:3px;align-content:center;min-width:0}
+#adminReceptionSummary .admin-rx-tag{min-width:0;max-width:100%;font-size:11px;line-height:1.3;font-weight:600;color:#555a65;overflow-wrap:anywhere}
+#adminReceptionSummary .admin-rx-tag:not([data-booking]):not([data-nowait]){display:flex;align-items:flex-start;gap:4px;color:var(--rx-accent);font-weight:800}
+#adminReceptionSummary .admin-rx-tag:not([data-booking]):not([data-nowait])::before{content:"";flex:0 0 7px;width:7px;height:7px;margin-top:.31em;border-radius:50%;background:var(--rx-accent)}
+#adminReceptionSummary .admin-rx-tag[data-booking="closed"]{color:#a74254;font-weight:700}
+#adminReceptionSummary .admin-rx-tag[data-booking="unknown"],#adminReceptionSummary .admin-rx-tag[data-nowait="true"]{color:#62636e}
+#adminReceptionSummary .admin-rx-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px 0;border-bottom:1px solid #f0ecef}
+#adminReceptionSummary .admin-rx-metric{min-width:0;display:flex;flex-direction:column-reverse;align-items:center;justify-content:flex-end;gap:2px;text-align:center;font-size:10.5px;line-height:1.2;color:#66616b}
+#adminReceptionSummary .admin-rx-metric+.admin-rx-metric{border-inline-start:1px solid #eee9ed}
+#adminReceptionSummary .admin-rx-metric b{font-size:15px;font-weight:800;line-height:1.25;color:#3b303e;overflow-wrap:anywhere}
+#adminReceptionSummary .admin-rx-update{color:#696570;font-size:10.5px;line-height:1.3}
+#adminReceptionSummary .admin-rx-notice{margin:0;font-size:11px;line-height:1.4;color:#74470c;background:#fff8ed;padding:4px 5px;border-radius:5px}
 #adminReceptionSummary .admin-rx-empty{grid-column:1/-1;text-align:center;font-size:14px;padding:12px;color:#52616b}
 @media(max-width:900px){#adminReceptionSummary .admin-rx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:360px) and (max-width:580px){
-  #adminReceptionSummary .admin-rx-main{grid-template-columns:minmax(0,1fr);gap:4px}
-  #adminReceptionSummary .admin-rx-turn{min-width:0;max-width:none;display:flex;align-items:center;justify-content:space-between;gap:5px;text-align:start;padding:3px 6px}
-  #adminReceptionSummary .admin-rx-turn strong{font-size:20px}
-}
+@media(min-width:360px) and (max-width:580px){#adminReceptionSummary .admin-rx-card{padding:7px;gap:5px}#adminReceptionSummary .admin-rx-turn{max-width:63px}}
 @media(max-width:359px){
   #adminReceptionSummary .admin-rx-grid,#adminReceptionSummary .admin-rx-filters{grid-template-columns:minmax(0,1fr)}
-  #adminReceptionSummary .admin-rx-overview:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #adminReceptionSummary .admin-rx-overview:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));row-gap:5px}
 }
 #view-admin .visit-actions{display:flex;gap:8px;flex-wrap:wrap}
 #view-admin .visit-actions button{color:var(--wine);background:var(--tint);border:1px solid #dbbcc8;border-radius:10px;padding:9px 18px;min-height:44px;font:inherit;font-weight:bold;cursor:pointer}
@@ -14617,7 +14620,10 @@ function renderAdminReceptionSummaryContent(){
   const rows=ROOM_OPTIONS.map(adminRxRow);
   const esc=escapeHtml;
   overview.hidden=false;
-  overview.innerHTML=Object.entries(ADMIN_RX_STATES).map(([key,label])=>'<span data-state="'+key+'">'+label+'<b>'+ar(rows.filter(row=>row.status.key===key).length)+'</b></span>').join("");
+  overview.innerHTML=Object.entries(ADMIN_RX_STATES).map(([key,label])=>{
+    const count=rows.filter(row=>row.status.key===key).length;
+    return '<span data-state="'+key+'" data-empty="'+(count===0)+'">'+label+'<b>'+ar(count)+'</b></span>';
+  }).join("");
   message.dataset.health=urgentFeed.ready?"live":"pending";
   message.textContent=urgentFeed.ready?"متابعة مباشرة · "+ar(rows.length)+" حجرة":"تم تحميل العيادات؛ جارٍ التحقق من حالات الدخول الطارئ.";
   const query=adminRxNormalize($("#adminRxSearch").value),filter=$("#adminRxFilter").value;
@@ -14626,9 +14632,9 @@ function renderAdminReceptionSummaryContent(){
     const {room,data,status,booking,name,doctor,nurse,hours,notice,turnLabel,turn,noWaiting,planned,missed,continuation,base}=row;
     return '<article class="admin-rx-card" data-state="'+esc(status.key)+'" data-room="'+esc(room.id)+'">'+
       '<div class="admin-rx-card-head"><span>'+esc(name)+'</span><span class="admin-rx-room">'+esc(room.id)+'</span></div>'+
-      '<div class="admin-rx-main"><div><div class="admin-rx-doctor">'+esc(doctor)+'</div><div class="admin-rx-nurse">التمريض: '+esc(nurse)+'</div><div class="admin-rx-hours">'+esc(hours)+'</div></div><div class="admin-rx-turn"><small>'+esc(turnLabel)+'</small><strong>'+esc(turn)+'</strong></div></div>'+
-      '<div class="admin-rx-tags"><span class="admin-rx-tag">'+esc(status.label)+'</span>'+(noWaiting?'<span class="admin-rx-tag" data-nowait="true">لا يوجد انتظار حاليًا</span>':'')+'<span class="admin-rx-tag" data-booking="'+esc(booking.key)+'">'+esc(booking.label)+'</span></div>'+
-      '<div class="admin-rx-meta">المقرر: <b>'+esc(planned)+'</b> · فائت: <b>'+ar(missed)+'</b> · استكمال: <b>'+ar(continuation)+'</b> · تحديث: '+esc(timeStr(data.updatedAt))+'</div>'+
+      '<div class="admin-rx-main"><div class="admin-rx-doctor">'+esc(doctor)+'</div><div class="admin-rx-nurse">التمريض: '+esc(nurse)+'</div><div class="admin-rx-hours">'+esc(hours)+'</div></div>'+
+      '<div class="admin-rx-operational"><div class="admin-rx-tags"><span class="admin-rx-tag">'+esc(status.label)+'</span>'+(noWaiting?'<span class="admin-rx-tag" data-nowait="true">لا يوجد انتظار حاليًا</span>':'')+'<span class="admin-rx-tag" data-booking="'+esc(booking.key)+'">'+esc(booking.label)+'</span></div><div class="admin-rx-turn"><small>'+esc(turnLabel)+'</small><strong>'+esc(turn)+'</strong></div></div>'+
+      '<div class="admin-rx-meta"><span class="admin-rx-metric">المقرر: <b>'+esc(planned)+'</b></span><span class="admin-rx-metric">فائت: <b>'+ar(missed)+'</b></span><span class="admin-rx-metric">استكمال: <b>'+ar(continuation)+'</b></span></div><div class="admin-rx-update">تحديث: '+esc(timeStr(data.updatedAt))+'</div>'+
       (base?'<p class="admin-rx-notice">'+esc(base)+'</p>':'')+(notice?'<p class="admin-rx-notice">'+esc(notice)+'</p>':'')+'</article>';
   }).join(""):'<div class="admin-rx-empty">لا توجد عيادات مطابقة للبحث أو الفلتر.</div>';
 }
