@@ -13960,7 +13960,7 @@ function buildDoctorPeriods(events,includeContinuity=false){
       prepared, staff:[], start:null, end:null, endKind:"", cases:new Map(),
       urgent:null, urgentVisits:[], normal:null, recall:null, continuation:null, paused:false, last:event.createdAt
     };
-    if(includeContinuity)row.continuity={starts:new Map(),waitAt:null,current:0,identity:prepared&&!!row.periodId&&Number.isSafeInteger(row.session)&&row.session>0,finish:false,incomplete:!prepared,reopened:false};
+    if(includeContinuity)row.continuity={starts:new Map(),waitAt:null,current:0,identity:prepared&&!!row.periodId&&Number.isSafeInteger(row.session)&&row.session>0,finish:false,incomplete:!prepared,reopened:false,activity:{spans:[],invalid:false,opened:event.createdAt}};
     if(prepared && event.actorRole==="nurse" && event.actorName) row.staff.push({name:event.actorName,at:event.createdAt,room:event.roomId});
     periods.push(row);
     rooms.set(row.room,row);
@@ -13976,8 +13976,31 @@ function buildDoctorPeriods(events,includeContinuity=false){
     if(row.continuity){if(Number.isSafeInteger(startedAt)&&["estimated","done","quick","short"].includes(result))row.continuity.starts.set(number,startedAt);else row.continuity.starts.delete(number);}
     if(Number.isFinite(duration)) row.durations.set(number,duration);
   }
-  function endNormal(row, known){
+  // Read-only activity evidence; pending case spans are released only by a corroborating event.
+  function activitySpan(list,kind,from,to,number=null){
+    if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to)||to<=from)return;
+    const last=list.at(-1);
+    if(last&&last.kind===kind&&last.number===number&&last.to===from)last.to=to;
+    else list.push({kind,from,to,number});
+  }
+  function activityElapsed(row,at){
+    const c=row.continuity;
+    if(!c)return;
+    if(!Number.isSafeInteger(at)||!Number.isSafeInteger(row.last)||at<row.last){c.activity.invalid=true;return;}
+    if(row.paused){activitySpan(c.activity.spans,"rest",row.last,at);return;}
+    const active=row.urgent||row.recall||row.continuation||row.normal;
+    if(active){
+      if(!active.activitySpans)active.activitySpans=[];
+      activitySpan(active.activitySpans,"work",row.last,at,row.urgent?null:active.number);
+    }else if(Number.isSafeInteger(c.waitAt)&&c.waitAt<=row.last)activitySpan(c.activity.spans,"wait",row.last,at);
+  }
+  function activityComplete(row,episode,known){
+    if(!row.continuity||!known||!episode?.activitySpans)return;
+    for(const span of episode.activitySpans)activitySpan(row.continuity.activity.spans,span.kind,span.from,span.to,span.number);
+  }
+  function endNormal(row, known, activityKnown=known){
     if(!row.normal) return;
+    activityComplete(row,row.normal,activityKnown);
     const {number,elapsed} = row.normal;
     record(row,number,known ? (elapsed >= 30000 ? "estimated" : "short") : "unknown",elapsed,row.normal.at);
     row.normal = null;
@@ -13985,20 +14008,22 @@ function buildDoctorPeriods(events,includeContinuity=false){
   function markUnknown(row,number){
     if(number && !["estimated","done","quick"].includes(row.cases.get(number))) row.cases.set(number,"unknown");
   }
-  function endRecall(row, known){
+  function endRecall(row, known, activityKnown=known){
     if(!row.recall) return;
+    activityComplete(row,row.recall,activityKnown);
     const {number,elapsed} = row.recall;
     if(known) record(row,number,elapsed < 30000 ? "quick" : "done",elapsed,row.recall.at);
     else markUnknown(row,number);
     row.recall = null;
   }
-  function endContinuation(row, known){
+  function endContinuation(row, known, activityKnown=known){
     if(!row.continuation) return;
     const {number,elapsed} = row.continuation;
     // الاستكمال يضيف الوقت إلى الكشف الأصلي فقط، دون إنشاء كشف جديد.
     const result = row.cases.get(number);
     const duration = row.durations.get(number);
     if(known && ["estimated","done","quick","short"].includes(result) && Number.isFinite(duration)){
+      activityComplete(row,row.continuation,activityKnown);
       const total = duration + elapsed;
       row.durations.set(number,total);
       if(result === "short" && total >= 30000) row.cases.set(number,"estimated");
@@ -14009,9 +14034,10 @@ function buildDoctorPeriods(events,includeContinuity=false){
     if(row.continuity&&(row.urgent||row.paused)){row.continuity.waitAt=null;if(row.urgent)row.continuity.incomplete=true;}
     row.urgent=null;
     const confirmed = kind === "confirmed";
-    endNormal(row,confirmed && !row.recall && !row.continuation);
-    endRecall(row,confirmed);
-    endContinuation(row,confirmed);
+    // A clinic-close alone does not prove when the last patient stopped being examined.
+    endNormal(row,confirmed && !row.recall && !row.continuation,false);
+    endRecall(row,confirmed,false);
+    endContinuation(row,confirmed,false);
     row.end = time;
     row.endKind = kind;
     // A finished room can be reactivated without changing its period identity.
@@ -14033,6 +14059,7 @@ function buildDoctorPeriods(events,includeContinuity=false){
         target.transferUncertain=true;
         close(target,null,"reset");
       }
+      activityElapsed(row,createdAt);
       const elapsed=createdAt-row.last;
       if(elapsed>=0 && !row.paused){
         if(row.recall) row.recall.elapsed+=elapsed;
@@ -14058,6 +14085,7 @@ function buildDoctorPeriods(events,includeContinuity=false){
       }else continue;
     }
     if(row){
+      activityElapsed(row,createdAt);
       const elapsed = Math.max(0,createdAt-row.last);
       if(!row.paused){
         if(row.recall) row.recall.elapsed += elapsed;
@@ -14089,7 +14117,14 @@ function buildDoctorPeriods(events,includeContinuity=false){
         if(numbers.length!==2||!Number.isSafeInteger(next)||next<0||next>MAX_NUMBER||number!==c.current||next<number||row.paused)c.incomplete=true;
         if(Number.isSafeInteger(next)&&next>=0)c.current=next;
       }
-      if(action==="mark_missed"){if(!Number.isSafeInteger(number)||number<1||number>MAX_NUMBER)c.incomplete=true;else c.current=number;}
+      if(action==="mark_missed"){
+        if(!Number.isSafeInteger(number)||number<1||number>MAX_NUMBER)c.incomplete=true;else c.current=number;
+        if(c.activity.spans.some(span=>span.kind==="work"&&span.number===number))c.activity.invalid=true;
+      }
+      if(action==="recall_missed_again"&&c.activity.spans.some(span=>span.kind==="work"&&span.number===number))c.activity.invalid=true;
+      if(action==="urgent_done"&&(!row.urgent||row.urgent.id!==event.details?.visitId||row.urgent.number!==event.details?.number))c.activity.invalid=true;
+      if(action==="urgent_start"&&row.urgent)c.activity.invalid=true;
+      if(action==="continuation_delete"&&row.continuation?.number===number)c.activity.invalid=true;
       if(action==="no_waiting"&&exact&&c.waitAt===null&&number>0&&c.current===number&&!row.paused&&!row.recall&&!row.continuation&&!row.urgent&&(row.normal?.number===number||!row.normal&&["estimated","short","done","quick"].includes(row.cases.get(number))))c.waitAt=createdAt;
       if(action==="clinic_finished")c.finish=exact;
     }
@@ -14109,7 +14144,10 @@ function buildDoctorPeriods(events,includeContinuity=false){
       case "urgent_done": {
         const v=row.urgent;
         if(!v || v.id!==event.details.visitId || v.number!==event.details.number || createdAt<v.at) break;
-        row.urgentVisits.push({...v,end:createdAt,elapsed:createdAt-v.at});
+        activityComplete(row,v,true);
+        // Keep the existing public urgent-visit object unchanged.
+        const {activitySpans,...visit}=v;
+        row.urgentVisits.push({...visit,end:createdAt,elapsed:createdAt-v.at});
         row.urgent=null;
         break;
       }
@@ -23141,6 +23179,35 @@ route();
 @media(max-width:560px){#view-admin #performanceResults .de-leaders{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:370px){#view-admin #performanceResults .de-cards,#view-admin #performanceResults .de-people{gap:6px}#view-admin #performanceResults .de-card,#view-admin #performanceResults .de-person-stat{padding:8px}#view-admin #performanceResults .de-box{padding:9px}}
 
+/* Physician activity only: compact, readable paired time windows; no global style changes. */
+#view-admin #performanceResults .dc-continuity .da-legend{display:flex;flex-wrap:wrap;gap:5px 12px;padding:2px 0}
+#view-admin #performanceResults .dc-continuity .da-key{display:flex;gap:4px;align-items:center}
+#view-admin #performanceResults .dc-continuity .da-dot{width:9px;height:9px;border-radius:3px;flex:none;background:var(--da-fill)}
+#view-admin #performanceResults .dc-continuity .da-work{--da-fill:#19836c;--da-text:#116453;--da-bg:#e9f5ef}
+#view-admin #performanceResults .dc-continuity .da-wait{--da-fill:#d4a03b;--da-text:#865006;--da-bg:#fff4df}
+#view-admin #performanceResults .dc-continuity .da-rest{--da-fill:#8c7aab;--da-text:#625280;--da-bg:#f2eef7}
+#view-admin #performanceResults .dc-continuity .da-unknown{--da-fill:#bfc6cb;--da-text:#53606a;--da-bg:#edf0f2}
+#view-admin #performanceResults .dc-continuity .da-windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#view-admin #performanceResults .dc-continuity .da-window{display:grid;align-content:start;gap:7px;border:1px solid #e6dde2;border-radius:10px;padding:9px;background:#fff}
+#view-admin #performanceResults .dc-continuity .da-window-head{display:flex;justify-content:space-between;gap:5px;align-items:baseline;flex-wrap:wrap}
+#view-admin #performanceResults .dc-continuity .da-window-head>b{font-size:14px;color:#63334a}
+#view-admin #performanceResults .dc-continuity .da-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#view-admin #performanceResults .dc-continuity .da-value{display:grid;gap:2px;padding:5px 4px;border-radius:6px;background:var(--da-bg);color:var(--da-text);text-align:center;overflow-wrap:anywhere}
+#view-admin #performanceResults .dc-continuity .da-value>small{color:inherit;font-size:10px;line-height:1.4}
+#view-admin #performanceResults .dc-continuity .da-value>b{font-size:13px;line-height:1.5;font-variant-numeric:tabular-nums}
+#view-admin #performanceResults .dc-continuity .da-track{height:7px;display:flex;border-radius:7px;overflow:hidden;background:#edf0f2}
+#view-admin #performanceResults .dc-continuity .da-track>span{background:var(--da-fill);flex:none;min-width:0}
+#view-admin #performanceResults .dc-continuity .da-hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#view-admin #performanceResults .dc-continuity .da-hero-cell{display:grid;gap:3px;background:#f4f7f5;border-radius:8px;padding:7px}
+#view-admin #performanceResults .dc-continuity .da-hero-value{font-size:20px;color:#126356;line-height:1.25}
+#view-admin #performanceResults .dc-continuity .da-early{color:#865006}
+#view-admin #performanceResults .dc-continuity .da-excluded{color:#53606a}
+#view-admin #performanceResults .dc-continuity .da-meta{display:grid;gap:4px;padding:8px;background:#f5f3f5;border-radius:8px}
+#view-admin #performanceResults .dc-continuity .dc-doctor:not([open])>summary .np-close{display:none!important}
+#view-admin #performanceResults .dc-continuity .dc-doctor[open]>summary .np-action:not(.np-close){display:none!important}
+@media(max-width:620px){#view-admin #performanceResults .dc-continuity .da-windows{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:340px){#view-admin #performanceResults .dc-continuity .da-values{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* Compact nursing commitment view only. All individual details and report controls remain available. */
 #view-admin #performanceResults .np-commit-compact .np-header{padding:12px 14px}
 #view-admin #performanceResults .np-commit-compact .np-header h2{font-size:17px;line-height:1.4;margin:0}
@@ -24528,10 +24595,10 @@ route();
   }
   // Optional doctor-continuity report: no changes to the original timing/visit totals.
   const DOCTOR_CONTINUITY_IMMEDIATE_MS=60000;
-  function doctorContinuityScheduledAt(row){
+  function doctorContinuityScheduledAt(row,endpoint="to"){
     const day=Date.parse(row.date+"T00:00:00Z");
     if(!Number.isFinite(day)||!validClinicHours(row.hours))return null;
-    const minute=row.hours.to,target=day+(minute<180?1440+minute:minute)*60000;
+    const minute=row.hours[endpoint],target=day+(minute<180?1440+minute:minute)*60000;
     const zoneOffset=at=>{
       const whole=Math.floor(at/1000)*1000,p=auditCairoParts(whole);
       return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-whole;
@@ -24576,6 +24643,69 @@ route();
     }else rec.waitReason="لا يوجد تأكيد نهائي صالح لعدم وجود انتظار";
     return rec;
   }
+  // Separate activity windows; elapsed time is never assumed to be work or waiting without events.
+  function doctorActivityRecord(r){
+    const row=r.row,c=row.continuity;
+    const unavailable=reason=>({before:null,after:null,early:null,reason});
+    if(r.extra===null)return unavailable(r.reason||"لا يوجد إنهاء مؤكد");
+    if(!c?.activity||c.incomplete||c.activity.invalid||row.counts?.unknown)return unavailable("تسلسل الأدوار غير مكتمل أو متعارض");
+    const start=doctorContinuityScheduledAt(row,"from"),end=r.scheduled,finish=row.confirmedEnd;
+    if(start===null||!Number.isSafeInteger(end)||end<=start)return unavailable("تعذر تحديد بداية ونهاية الموعد");
+    // Do not attribute short or discarded visits as confirmed work; unknown gaps stay unknown.
+    const spans=c.activity.spans.filter(s=>s.kind!=="work"||s.number===null||["estimated","done","quick"].includes(row.cases?.get(s.number))).slice().sort((a,b)=>a.from-b.from||a.to-b.to);
+    let last=-Infinity;
+    for(const s of spans){
+      if(!["work","wait","rest"].includes(s.kind)||!Number.isSafeInteger(s.from)||!Number.isSafeInteger(s.to)||s.from<c.activity.opened||s.to>finish||s.to<=s.from||s.from<last)return unavailable("تداخل أو تعارض في أوقات السجل");
+      last=s.to;
+    }
+    function window(from,to){
+      if(to<=from)return null;
+      const w={total:to-from,work:0,wait:0,rest:0,unknown:0};
+      for(const s of spans){const overlap=Math.max(0,Math.min(to,s.to)-Math.max(from,s.from));w[s.kind]+=overlap;}
+      w.unknown=w.total-w.work-w.wait-w.rest;
+      return w;
+    }
+    return {before:window(start,Math.min(end,finish)),after:window(end,finish),early:Math.max(0,end-Math.max(start,finish)),reason:""};
+  }
+  function doctorActivityAggregate(records){
+    const init=()=>({periods:0,total:0,work:0,wait:0,rest:0,unknown:0,waitPeriods:0,workPeriods:0});
+    const before=init(),after=init();
+    let valid=0,earlyPeriods=0,earlyTotal=0,excluded=0;
+    function add(g,w){
+      if(!w)return;
+      g.periods++;
+      for(const k of ["total","work","wait","rest","unknown"])g[k]+=w[k];
+      if(w.wait>0)g.waitPeriods++;if(w.work>0)g.workPeriods++;
+    }
+    for(const r of records){
+      const a=r.activity||doctorActivityRecord(r);
+      if(a.reason){excluded++;continue;}
+      valid++;add(before,a.before);add(after,a.after);
+      if(a.early>0){earlyPeriods++;earlyTotal+=a.early;}
+    }
+    function finish(g){
+      const result={...g};
+      for(const k of ["total","work","wait","rest","unknown"])result["avg"+k[0].toUpperCase()+k.slice(1)]=g.periods?g[k]/g.periods/60000:null;
+      return {...result,knownRate:rate(g.total-g.unknown,g.total)};
+    }
+    return {before:finish(before),after:finish(after),valid,excluded,earlyPeriods,earlyAverage:earlyPeriods?earlyTotal/earlyPeriods/60000:null};
+  }
+  function doctorActivitySheets(data){
+    const columns=lbl=>[lbl+" · فترات",lbl+" · متوسط المدة (د)",lbl+" · متوسط الكشف المقدّر (د)",lbl+" · متوسط انتظار مؤكّد (د)",lbl+" · متوسط الاستراحة (د)",lbl+" · متوسط غير محدد (د)",lbl+" · فترات بها انتظار مؤكد"];
+    const values=w=>[w.periods,w.avgTotal,w.avgWork,w.avgWait,w.avgRest,w.avgUnknown,w.waitPeriods];
+    const detailColumns=lbl=>[lbl+" · المدة (د)",lbl+" · الكشف المقدّر (د)",lbl+" · انتظار مؤكد (د)",lbl+" · استراحة (د)",lbl+" · غير محدد (د)"];
+    const detail=w=>w?["total","work","wait","rest","unknown"].map(k=>w[k]/60000):Array(5).fill(null);
+    const row=(name,spec,a)=>[name,spec,a.valid,a.excluded,a.earlyPeriods,a.earlyAverage,...values(a.before),...values(a.after)];
+    return [["نشاط الأطباء قبل وبعد الموعد",[
+      ["الطبيب","التخصص","فترات صالحة","خارج القياس","إنهاء مبكر","متوسط المتبقي عند الإنهاء المبكر (د)",...columns("أثناء الموعد"),...columns("بعد الموعد")],
+      row("الإجمالي","",data.totals.activity),...data.rows.map(g=>row(g.name,g.specialty,g.activity)),
+      ["القيم المسجلة تقديرية؛ انتظار مؤكد من زر لا يوجد انتظار فقط. الوقت غير محدد ليس انتظارًا. متوسطات كل نافذة تستخدم نفس عدد فتراتها. الصفر المسجل لا يعني عدم وجود وقت غير مسجل. نهاية آخر كشف غير مثبتة بمجرد إنهاء العيادة."]
+    ]],["تفاصيل نشاط فترات الأطباء",[
+      ["يوم التشغيل","الطبيب","التخصص","الحجرة","نهاية الموعد","الإنهاء المسجل","كشوفات بدأت بعد الموعد",...detailColumns("أثناء الموعد"),...detailColumns("بعد الموعد"),"متبقي من الموعد بعد الإنهاء (د)","سبب الاستبعاد"],
+      ...data.records.map(r=>{const a=r.activity||doctorActivityRecord(r);return [r.row.date,r.row.doctor,r.row.specialty,(r.row.route||[]).join(" ← "),dateCell(r.scheduled),dateCell(r.row.confirmedEnd),r.afterCases,...detail(a.before),...detail(a.after),a.early==null?null:a.early/60000,a.reason||null];})
+    ]]];
+  }
+
   function doctorContinuitySummary(periods){
     const init=()=>({periods:0,extensionMeasured:0,extended:0,extraTotal:0,caseMeasured:0,caseExtended:0,caseAfterExtended:0,caseTotal:0,afterCases:0,waitMeasured:0,waitTotal:0,immediate:0,waited:0,records:[]});
     const totals=init(),groups=new Map(),records=[];
@@ -24589,10 +24719,10 @@ route();
     function finish(g){
       return {...g,extendRate:rate(g.extended,g.extensionMeasured),avgExtra:g.extended?g.extraTotal/g.extended:null,
         afterRate:rate(g.afterCases,g.caseTotal),avgAfter:g.caseExtended?g.caseAfterExtended/g.caseExtended:null,
-        avgWait:g.waitMeasured?g.waitTotal/g.waitMeasured:null,immediateRate:rate(g.immediate,g.waitMeasured),waitRate:rate(g.waited,g.waitMeasured)};
+        avgWait:g.waitMeasured?g.waitTotal/g.waitMeasured:null,immediateRate:rate(g.immediate,g.waitMeasured),waitRate:rate(g.waited,g.waitMeasured),activity:doctorActivityAggregate(g.records)};
     }
     for(const row of periods){
-      const r=doctorContinuityRecord(row);records.push(r);
+      const r=doctorContinuityRecord(row);r.activity=doctorActivityRecord(r);records.push(r);
       add(totals,r);
       const name=String(row.doctor??"").trim(),specialty=String(row.specialty??"").trim()||"تخصص غير مسجّل";
       if(unknown.has(name))continue;
@@ -24603,50 +24733,75 @@ route();
     return {totals:finish(totals),rows:[...groups.values()].map(finish),records};
   }
   function doctorContinuityDashboard(data){
-    const t=data.totals,root=fold("استمرارية العمل بعد الموعد");
+    const t=data.totals,root=fold("نشاط الأطباء أثناء الموعد وبعده");
     root.classList.add("dc-continuity");
     const body=root.lastChild;
     const amount=(n,measured)=>measured?number(n):"غير متاح";
-    const duration=n=>n==null?"غير متاح":n<1?number(Math.round(n*60))+" ث":doctorEndDuration(n);
-    const cards=piece("div","de-cards");
-    function tile(title,value,caption){
-      const el=piece("div","de-card pd-green");el.append(element("small",title),piece("b","de-value",value),element("small",caption));return el;
-    }
-    cards.append(tile("كشوفات بدأت بعد الموعد",amount(t.afterCases,t.caseMeasured),number(t.caseMeasured)+" فترة بقياس الكشوفات"),
-      tile("متوسط الاستمرار",duration(t.avgExtra),number(t.extended)+" من "+number(t.extensionMeasured)+" فترة · "+percent(t.extendRate)),
-      tile("إجمالي الاستمرار",duration(t.extensionMeasured?t.extraTotal:null),"بعد الموعد الرسمي فقط"),
-      tile("متوسط انتظار آخر كشف",duration(t.avgWait),number(t.waitMeasured)+" فترة بتأكيد عدم الانتظار"));
-    body.append(cards);
-    const waitSummary=piece("div","de-box");
-    waitSummary.append(element("small","الإغلاق خلال دقيقة: "+amount(t.immediate,t.waitMeasured)+" · "+percent(t.immediateRate)+" | انتظار أكثر من دقيقة: "+amount(t.waited,t.waitMeasured)+" · "+percent(t.waitRate)));
-    waitSummary.append(element("small","متوسط الكشوفات الجديدة لكل فترة ممتدة ومقاسة: "+number(t.avgAfter)+" · نسبتها من الكشوفات المقاسة: "+percent(t.afterRate)));
-    body.append(waitSummary);
-    const info=piece("small","np-note","الوقت مسجل في النظام وليس إثباتًا لمغادرة الطبيب. بداية الكشف من النداءات المسجلة (تقديرية)، وفق احتساب الأدوار الحالي، بما فيه الطارئ والفائت المكتمل دون تكرار الاستكمال. الانتظار من آخر تأكيد «لا يوجد انتظار» حتى الإنهاء؛ لا يُفترض صفرًا عند غياب التأكيد. الإغلاق خلال دقيقة تصنيف للانتظار فقط، وليس سماحية للموعد.");
-    body.append(info);
-    body.append(element("small","خارج قياس الاستمرار: "+number(t.periods-t.extensionMeasured)+" · خارج قياس الكشوفات: "+number(t.periods-t.caseMeasured)+" · خارج قياس الانتظار: "+number(t.periods-t.waitMeasured)));
+    const duration=n=>n==null?"غير متاح":n===0?"٠ د":n<1?number(Math.round(n*60))+" ث":doctorEndDuration(n);
     const controls=piece("div","pd-controls"),search=element("input"),sort=element("select"),count=piece("small","pd-count"),list=piece("div","pd-list");
-    search.type="search";search.placeholder="ابحث باسم الطبيب أو التخصص";search.setAttribute("aria-label","البحث في استمرارية الأطباء");
-    const choices=[["afterCases","أكثر كشوفات بعد الموعد"],["avgAfter","أعلى معدل كشوفات بعد الموعد"],["afterRate","أعلى نسبة كشوفات بعد الموعد"],["avgExtra","أطول متوسط استمرار"],["extraTotal","أكبر إجمالي استمرار"],["extendRate","أعلى نسبة فترات ممتدة"],["avgWait","أطول متوسط انتظار"],["immediateRate","أعلى نسبة إغلاق خلال دقيقة"],["waitRate","أعلى نسبة استمرار انتظار"],["name","الاسم"]];
-    for(const [key,label] of choices)sort.add(new Option(label,key));sort.value="afterCases";sort.setAttribute("aria-label","ترتيب استمرارية الأطباء");controls.append(search,sort);body.append(controls,count,list);
-    function metric(label,value){const el=piece("div","pd-metric");el.append(element("small",label),element("b",value));return el;}
+    search.type="search";search.placeholder="ابحث باسم الطبيب أو التخصص";search.setAttribute("aria-label","البحث في نشاط الأطباء");
+    const choices=[
+      ["afterCases","أكثر كشوفات بعد الموعد"],["afterWork","أطول كشف مقدّر بعد الموعد"],["afterWait","أطول انتظار مؤكّد بعد الموعد"],
+      ["beforeWait","أطول انتظار مؤكّد أثناء الموعد"],["beforeWork","أطول كشف مقدّر أثناء الموعد"],["avgExtra","أطول استمرار بعد الموعد"],
+      ["avgAfter","أعلى معدل كشوفات بعد الموعد"],["afterRate","أعلى نسبة كشوفات بعد الموعد"],["extraTotal","أكبر إجمالي استمرار"],["extendRate","أعلى نسبة فترات ممتدة"],["avgWait","أطول انتظار نهائي"],["immediateRate","أعلى نسبة إغلاق خلال دقيقة"],["waitRate","أعلى نسبة انتظار نهائي"],["name","الاسم"]
+    ];
+    for(const [key,label] of choices)sort.add(new Option(label,key));sort.value="afterCases";sort.setAttribute("aria-label","ترتيب نشاط الأطباء");controls.append(search,sort);
+    const keyLegend=piece("div","da-legend");
+    for(const [kind,label] of [["work","كشف تقديري"],["wait","انتظار مؤكد"],["rest","استراحة"],["unknown","غير محدد"]]){const labelNode=piece("span","da-key da-"+kind);labelNode.append(piece("i","da-dot"),element("small",label));keyLegend.append(labelNode);}
+    const info=fold("طريقة الحساب والتغطية");
+    info.lastChild.append(element("small","الكشف وقت تقديري بين النداءات أو أحداث إنهاء الحالة المؤكدة، وليس إثباتًا للحضور الفعلي. الانتظار يبدأ فقط من تأكيد «لا يوجد انتظار» وينتهي عند تغير الدور أو الاستراحة أو النقل أو الإنهاء. لا يُعتبر إنهاء العيادة وحده دليلًا على انتهاء آخر كشف؛ الوقت غير المثبت يبقى غير محدد وليس انتظارًا. أثناء الموعد تقاس المدة من بداية الموعد المجدول حتى نهايته أو الإنهاء المبكر، وبعد الموعد تقاس الفترات الممتدة فقط. وقت ما بعد الإنهاء المبكر لا يُعد انتظارًا. كل المتوسطات داخل النافذة لها نفس عدد الفترات؛ الصفر المسجل مع وقت غير محدد لا يعني عدم حدوث الكشف أو الانتظار."));
+    info.lastChild.append(element("small","فترات صالحة لتحليل النشاط: "+number(t.activity.valid)+" · خارج القياس: "+number(t.activity.excluded)+" · كشوفات بعد الموعد مقاسة في "+number(t.caseMeasured)+" فترة."));
+    body.append(controls,keyLegend,info,count,list);
+    function windowPanel(title,w,emptyText,average=true){
+      const box=piece("div","da-window"),header=piece("div","da-window-head");
+      header.append(element("b",title),element("small",w?.periods?((average?"متوسط ":"")+duration(w.avgTotal))+" · "+number(w.periods)+" فترة":emptyText));box.append(header);
+      if(!w?.periods)return box;
+      const metricGrid=piece("div","da-values");
+      for(const [kind,label,val] of [["work","كشف تقديري",w.avgWork],["wait","انتظار مؤكد",w.avgWait],["rest","استراحة",w.avgRest],["unknown","غير محدد",w.avgUnknown]]){
+        if(kind==="rest"&&!val)continue;
+        const cell=piece("div","da-value da-"+kind);
+        const value=val===0&&w.avgUnknown>0&&kind!=="unknown"?"غير مسجل":duration(val);
+        cell.append(element("small",label),element("b",value));metricGrid.append(cell);
+      }
+      box.append(metricGrid);
+      const track=piece("div","da-track");track.setAttribute("role","img");track.setAttribute("aria-label","كشف تقديري "+duration(w.avgWork)+"، انتظار مؤكد "+duration(w.avgWait)+"، استراحة "+duration(w.avgRest)+"، غير محدد "+duration(w.avgUnknown));
+      for(const [kind,val] of [["work",w.work],["wait",w.wait],["rest",w.rest],["unknown",w.unknown]])if(val>0){const part=piece("span","da-"+kind);part.style.width=(100*val/w.total)+"%";track.append(part);}
+      box.append(track);
+      if(average)box.append(piece("small","da-window-coverage","انتظار مؤكد في "+number(w.waitPeriods)+" من "+number(w.periods)+" فترة"));
+      return box;
+    }
+    function oneWindow(w){
+      if(!w)return null;
+      return {periods:1,...w,avgTotal:w.total/60000,avgWork:w.work/60000,avgWait:w.wait/60000,avgRest:w.rest/60000,avgUnknown:w.unknown/60000};
+    }
     function card(g){
-      const item=piece("details","pd-doctor dc-doctor"),summary=element("summary"),header=piece("div","pd-doctor-head"),id=piece("div","pd-identity");
-      id.append(element("b",g.name),element("small",g.specialty));header.append(id,piece("b","pd-score",amount(g.afterCases,g.caseMeasured)));summary.append(header,element("small","كشوفات بدأت بعد الموعد"));
-      const metrics=piece("div","pd-metrics");
-      metrics.append(metric("متوسط الاستمرار",duration(g.avgExtra)),metric("إجمالي الاستمرار",duration(g.extensionMeasured?g.extraTotal:null)),metric("متوسط الانتظار",duration(g.avgWait)),metric("الفترات الممتدة",percent(g.extendRate)));summary.append(metrics);
-      summary.append(element("small",number(g.extensionMeasured)+" فترة بقياس الاستمرار · "+number(g.caseMeasured)+" للكشوفات · "+number(g.waitMeasured)+" للانتظار"));item.append(summary);
+      const a=g.activity,item=piece("details","pd-doctor dc-doctor"),summary=element("summary"),header=piece("div","pd-doctor-head"),id=piece("div","pd-identity");
+      id.append(element("b",g.name),element("small",g.specialty));header.append(id,element("small",number(g.periods)+" فترة"));summary.append(header);
+      const hero=piece("div","da-hero"),one=piece("div","da-hero-cell"),two=piece("div","da-hero-cell");
+      one.append(element("small","كشوفات بدأت بعد الموعد"),piece("b","da-hero-value",amount(g.afterCases,g.caseMeasured)));
+      two.append(element("small","متوسط الاستمرار بعد الموعد"),piece("b","da-hero-value",g.extensionMeasured&&!g.extended?duration(0):duration(g.avgExtra)));
+      hero.append(one,two);summary.append(hero);
+      const windows=piece("div","da-windows");
+      windows.append(windowPanel("أثناء موعد العيادة",a.before,"لا توجد فترة صالحة للقياس"),windowPanel("بعد انتهاء الموعد",a.after,g.extensionMeasured&&!g.extended?"لم يسجّل امتداد":"لا توجد فترة ممتدة صالحة للقياس"));summary.append(windows);
+      if(a.earlyPeriods>0)summary.append(piece("small","da-early","أنهى قبل الموعد: "+number(a.earlyPeriods)+" فترة · متوسط المتبقي "+duration(a.earlyAverage)));
+      if(a.excluded>0)summary.append(piece("small","da-excluded",number(a.excluded)+" فترة خارج قياس النشاط"));
+      item.append(summary);
       expandCard(item,detail=>{
-        const extra=piece("div","pd-metrics");
-        extra.append(metric("متوسط كشوفات بعد الموعد",number(g.avgAfter)),metric("نسبة كشوفات بعد الموعد",percent(g.afterRate)),metric("أغلق خلال دقيقة",percent(g.immediateRate)),metric("انتظر أكثر من دقيقة",percent(g.waitRate)));detail.append(extra);
+        const meta=piece("div","da-meta");meta.append(element("small","قياس الكشوفات بعد الموعد: "+number(g.caseMeasured)+" فترة · متوسطها لكل فترة ممتدة: "+number(g.avgAfter)),element("small","متوسط الانتظار النهائي حتى الإنهاء: "+duration(g.avgWait)+" · "+number(g.waitMeasured)+" فترة مؤكدة"),element("small","إجمالي الاستمرار: "+duration(g.extensionMeasured?g.extraTotal:null)+" · الفترات الممتدة: "+percent(g.extendRate)));detail.append(meta);
         const rows=[...g.records].sort((a,b)=>b.row.date.localeCompare(a.row.date)||(b.row.confirmedEnd||0)-(a.row.confirmedEnd||0));
         const box=piece("div","pd-records"),more=piece("button","pd-more","عرض المزيد من الفترات");more.type="button";let cursor=0;detail.append(box);
-        function next(){more.remove();for(const r of rows.slice(cursor,cursor+20)){cursor++;const rec=piece("div","pd-record");rec.append(element("b",r.row.date+" · "+(r.row.route||[]).join(" ← ")),element("small","نهاية الموعد: "+(r.scheduled==null?"—":clock(r.scheduled))+" · الإنهاء: "+(clock(r.row.confirmedEnd)||"—")),element("small","الكشوفات بعد الموعد: "+number(r.afterCases)+" · الاستمرار: "+duration(r.extra)+" · الانتظار: "+duration(r.wait)));if(r.reason||r.caseReason||r.waitReason)rec.append(element("small",[...new Set([r.reason,r.caseReason,r.waitReason].filter(Boolean))].join(" · ")));box.append(rec);}if(cursor<rows.length)box.append(more);}
+        function next(){more.remove();for(const r of rows.slice(cursor,cursor+20)){cursor++;const rec=piece("div","pd-record"),activity=r.activity||doctorActivityRecord(r);rec.append(element("b",r.row.date+" · "+(r.row.route||[]).join(" ← ")),element("small","نهاية الموعد: "+(r.scheduled==null?"—":clock(r.scheduled))+" · الإنهاء: "+(clock(r.row.confirmedEnd)||"—")),element("small","كشوفات بعد الموعد: "+number(r.afterCases)));if(activity.reason)rec.append(element("small",activity.reason));else{rec.append(windowPanel("أثناء الموعد",oneWindow(activity.before),"لا توجد مدة",false),windowPanel("بعد الموعد",oneWindow(activity.after),"لا يوجد امتداد",false));if(activity.early>0)rec.append(element("small","متبقي من الموعد بعد الإنهاء: "+duration(activity.early/60000)));}box.append(rec);}if(cursor<rows.length)box.append(more);}
         more.addEventListener("click",next);next();
       },"الفترات");return item;
     }
     function refresh(){
       const term=reportSearchKey(search.value).trim(),key=sort.value;
-      const value=g=>key==="afterCases"&&!g.caseMeasured||key==="extraTotal"&&!g.extensionMeasured?null:g[key];
+      const value=g=>{
+        if(key==="afterCases"&&!g.caseMeasured||key==="extraTotal"&&!g.extensionMeasured)return null;
+        const w={afterWork:["after","avgWork","workPeriods"],afterWait:["after","avgWait","waitPeriods"],beforeWork:["before","avgWork","workPeriods"],beforeWait:["before","avgWait","waitPeriods"]}[key];
+        if(w){const part=g.activity[w[0]];return part[w[2]]||part.periods&&!part.unknown?part[w[1]]:null;}
+        return g[key];
+      };
       const shown=data.rows.filter(g=>!term||reportSearchKey(g.name+" "+g.specialty).includes(term)).sort((a,b)=>(key==="name"?0:(value(b)??-1)-(value(a)??-1))||a.name.localeCompare(b.name,"ar")||a.specialty.localeCompare(b.specialty,"ar"));
       count.textContent=number(shown.length)+" من "+number(data.rows.length)+" اسم/تخصص";list.replaceChildren();if(!shown.length){list.append(element("p","لا توجد أسماء مطابقة."));return;}
       let cursor=0;const more=piece("button","pd-more","عرض المزيد من الأطباء");more.type="button";function next(){more.remove();for(const g of shown.slice(cursor,cursor+20)){cursor++;list.append(card(g));}if(cursor<shown.length)list.append(more);}
@@ -24655,6 +24810,7 @@ route();
     search.addEventListener("input",refresh);sort.addEventListener("change",refresh);refresh();
     return root;
   }
+
   function doctorContinuitySheets(data,pct){
     const t=data.totals;
     const head=["الطبيب","التخصص","الفترات المرصودة","قياس الاستمرار","فترات ممتدة","نسبة الامتداد","متوسط الاستمرار (د)","إجمالي الاستمرار (د)","قياس الكشوفات","الكشوفات بعد الموعد","نسبتها من المقاسة","متوسطها لكل فترة ممتدة مقاسة","قياس الانتظار","متوسط الانتظار (د)","أغلق خلال دقيقة","نسبة الإغلاق خلال دقيقة","انتظر أكثر من دقيقة","نسبة الانتظار"];
@@ -24833,6 +24989,7 @@ route();
       doctorTimingSheet(timing,percentage),
       ...doctorEndSheets(endTiming,percentage),
       ...doctorContinuitySheets(continuity,percentage),
+      ...doctorActivitySheets(continuity),
       ["فترات الأطباء",[hPeriods,...periodRows.map((row,i)=>{const source=current.periods[i];return [...row.slice(0,5),dateCell(source.start),dateCell(source.confirmedEnd),...row.slice(7)];})]],
       ["تجهيز التمريض",[hPrep,...preparationRows.map((row,i)=>[...row.slice(0,5),dateCell(current.preparations[i].opened),preparationIsMeasured(current.preparations[i])?{t:"n",v:-preparationWholeMinutes(current.preparations[i].prepDifference)||0,z:'0" د مبكر";0" د بعد الموعد";"في الموعد"'}:null,...row.slice(7)])]],
       excuseStatsSheet(excuseStats),
