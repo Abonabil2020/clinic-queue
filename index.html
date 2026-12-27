@@ -23255,29 +23255,35 @@ route();
 
 /* Scoped nursing evaluation; no changes to existing preparation report styles. */
 #view-admin #performanceResults .np-eval-pdf{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-#view-admin #performanceResults .np-eval-pdf button{background:#692744;color:white;padding:8px 12px;border-radius:8px;border:0;font-weight:700;min-height:38px}
+#view-admin #performanceResults .np-eval-pdf button{background:#692744;color:white;padding:9px 13px;border-radius:8px;border:0;font-weight:700;min-height:44px;flex:1 1 auto}
 #view-admin #performanceResults .np-eval-pdf button:disabled{opacity:.45}
 #view-admin #performanceResults .np-eval-pdf small,#view-admin #performanceResults .np-eval-pdf a{font-size:12px;color:#692744}
 #view-admin #performanceResults .np-eval-pdf a[hidden]{display:none}
 
-#view-admin #performanceResults .np-eval{padding:12px;border:1px solid #decbd6;border-radius:12px;background:#fcfafb;display:grid;gap:10px;min-width:0;color:#42263a}
+#view-admin #performanceResults .np-eval-shell>.np-fold:not([open])>.np-fold-content{display:none!important}
+#view-admin #performanceResults .np-eval-shell>.np-fold>summary{font-size:15px;font-weight:700;min-height:46px;cursor:pointer}
+#view-admin #performanceResults .np-eval-shell>.np-fold>.np-fold-content{padding:0 8px 8px;grid-template-columns:minmax(0,1fr)}
+#view-admin #performanceResults .np-eval{padding:9px;border:1px solid #e1d2db;border-radius:10px;background:#fcfafb;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0;color:#42263a}
 #view-admin #performanceResults .np-eval-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:4px 0}
 #view-admin #performanceResults .np-eval-intro{flex:1 1 210px;min-width:0}
-#view-admin #performanceResults .np-eval-intro h3{font-size:18px;margin:0;color:#672747;line-height:1.4}
+#view-admin #performanceResults .np-eval-intro h3{font-size:16px;margin:0;color:#672747;line-height:1.4}
 #view-admin #performanceResults .np-eval-intro p{font-size:12px;margin:3px 0 0;color:#74616d}
 #view-admin #performanceResults .np-eval-switch{display:flex;gap:4px;border:1px solid #dfcdd7;border-radius:9px;padding:3px;background:#f0e7ed}
 #view-admin #performanceResults .np-eval-switch button{padding:7px 14px;border-radius:6px;border:0;background:transparent;color:#672747;font-weight:700;min-height:38px}
 #view-admin #performanceResults .np-eval-switch button[aria-pressed=true]{background:#692744;color:white;box-shadow:0 2px 5px #69274433}
-#view-admin #performanceResults .np-eval-controls{display:grid;gap:9px}
-#view-admin #performanceResults .np-eval-criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:5px}
-#view-admin #performanceResults .np-eval-choice{display:flex;align-items:center;justify-content:space-between;gap:5px;min-width:0;background:white;border:1px solid #eadde5;border-radius:8px;padding:6px}
-#view-admin #performanceResults .np-eval-label{display:flex;align-items:center;gap:6px;flex:1;min-width:0;font-size:12px;line-height:1.4;cursor:pointer}
-#view-admin #performanceResults .np-eval-label input{accent-color:#692744;width:17px;height:17px;flex:none;min-width:0}
-#view-admin #performanceResults .np-eval :is(select,input[type=search]){border:1px solid #dfcdd7;border-radius:7px;background:#fff;padding:6px;color:#42263a;font:inherit;min-width:0;max-width:100%;font-size:12px}
+#view-admin #performanceResults .np-eval-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0}
+#view-admin #performanceResults .np-eval-criteria{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:5px;min-width:0}
+#view-admin #performanceResults .np-eval-choice{display:grid;grid-template-columns:minmax(0,1fr) 84px;align-items:center;gap:7px;min-width:0;background:white;border:1px solid #eadde5;border-radius:8px;padding:6px 8px;box-sizing:border-box}
+#view-admin #performanceResults .np-eval-choice>.np-eval-label{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:6px;min-width:0;width:100%;margin:0;padding:4px 0;font-size:13px;line-height:1.5;cursor:pointer;overflow-wrap:normal;word-break:normal}
+#view-admin #performanceResults .np-eval-label>span{min-width:0;overflow-wrap:normal;word-break:normal}
+#view-admin #performanceResults .np-eval-choice .np-eval-label>input[type=checkbox]{accent-color:#692744;width:18px;height:18px;min-width:18px;min-height:18px;margin:0;padding:0;box-sizing:border-box}
+#view-admin #performanceResults .np-eval :is(select,input[type=search]){border:1px solid #dfcdd7;border-radius:7px;background:#fff;padding:5px 6px;color:#42263a;font:inherit;min-width:0;max-width:100%;font-size:16px;box-sizing:border-box}
+#view-admin #performanceResults .np-eval-choice>select{width:100%;min-width:0;max-width:100%;height:40px;margin:0;padding:4px 5px;font-size:16px;justify-self:stretch}
+@container (max-width:285px){#view-admin #performanceResults .np-eval-choice{grid-template-columns:minmax(0,1fr) 76px;padding:5px;gap:5px}#view-admin #performanceResults .np-eval-choice>.np-eval-label{font-size:12px;gap:4px}}
 #view-admin #performanceResults .np-eval select:disabled{opacity:.45}
-#view-admin #performanceResults .np-eval-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
-#view-admin #performanceResults .np-eval-filter label{display:grid;gap:3px;font-size:11px;flex:1 1 130px;min-width:0}
-#view-admin #performanceResults .np-eval-filter input{flex:2 1 150px;min-height:38px}
+#view-admin #performanceResults .np-eval-filter{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px;align-items:end;min-width:0}
+#view-admin #performanceResults .np-eval-filter label{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;font-size:12px;min-width:0}
+#view-admin #performanceResults .np-eval-filter input{min-width:0;width:100%;min-height:42px}
 #view-admin #performanceResults .np-eval-guide{font-size:12px;color:#685563;margin:0;padding:7px 9px;background:#f5eef2;border-radius:7px}
 #view-admin #performanceResults .np-eval-guide p{margin:5px 0;line-height:1.7}
 #view-admin #performanceResults .np-eval-status{margin:0;font-size:12px;color:#715a67}
@@ -24228,9 +24234,9 @@ route();
     ctx.font="700 16px RB, Arial, sans-serif";
     const pages=[];let page=[],used=0;
     for(const row of report.rows){
-      const lines=nurseEvalPdfWrap(ctx,row.name,195),height=Math.max(65,lines.length*19+34);
+      const lines=nurseEvalPdfWrap(ctx,row.name,195),height=Math.max(82,lines.length*19+36);
       if(height>420)throw Error("evaluation-name-too-long");
-      if(page.length&&used+height>440){pages.push(page);page=[];used=0;}
+      if(page.length&&(page.length>=5||used+height>430)){pages.push(page);page=[];used=0;}
       page.push({row,lines,height});used+=height;
     }
     if(page.length)pages.push(page);return pages;
@@ -24240,32 +24246,38 @@ route();
     const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h);};
     const text=(s,x,y,size=14,weight=400,color=ink,align="right")=>{ctx.font=weight+" "+size+"px RB, Arial, sans-serif";ctx.direction="rtl";ctx.textAlign=align;ctx.textBaseline="middle";ctx.fillStyle=color;ctx.fillText(String(s),x,y);};
     rect(0,0,W,H,"#fff");rect(36,23,1048,5,maroon);
-    const ratio=Math.min(200/logo.width,66/logo.height),lw=logo.width*ratio,lh=logo.height*ratio;
-    ctx.drawImage(logo,36+(200-lw)/2,34+(66-lh)/2,lw,lh);
+    const ratio=Math.min(190/logo.width,52/logo.height),lw=logo.width*ratio,lh=logo.height*ratio;
+    ctx.drawImage(logo,36+(200-lw)/2,33+(52-lh)/2,lw,lh);
     text("مجمع الإصلاح الطبي",1084,48,16,700,maroon);
     text("تقييم الأداء التشغيلي للتمريض",1084,80,26,700);
-    text("الفترة: "+report.start+" — "+report.end+"   |   أفضل "+number(report.top),1084,115,16,700,muted);
-    text("المؤهلون: "+number(report.eligible)+" · المعروض: "+number(report.rows.length)+" · خارج التقييم: "+number(report.excluded)+" · الحد الأدنى: "+number(report.minimum),1084,143,15,400);
-    if(report.filtered||report.tied)text([report.filtered?"النتائج حسب البحث المعروض":"",report.tied?"تعادل عند حد العرض":""].filter(Boolean).join(" · "),1084,166,12,400,muted);
+    text("من "+report.start+"  إلى "+report.end,1084,111,15,700,muted);
+    rect(36,91,200,31,maroon);text("أفضل "+number(report.top)+" تمريض",136,107,16,700,"#fff","center");
+    const stats=[["المؤهلون",report.eligible],["المعروض",report.rows.length],["خارج التقييم",report.excluded],["الحد الأدنى للفترات",report.minimum]];
+    stats.forEach(([label,value],i)=>{const sx=1084-(i+1)*256-i*8;rect(sx,132,256,38,"#f3edf1");text(label,sx+246,151,13,700,muted);text(number(value),sx+10,151,19,700,maroon,"left");});
+    if(report.filtered||report.tied)text([report.filtered?"النتائج حسب البحث المعروض":"",report.tied?"تعادل عند حد العرض":""].filter(Boolean).join(" · "),1084,181,11,400,muted);
     const nameW=220,rankW=52,scoreW=100,metricW=(1048-nameW-rankW-scoreW)/report.active.length;
     const right=1084;let x=right;
     const cols=[{label:"المركز",w:rankW},{label:"اسم التمريض",w:nameW},{label:"النقاط / ١٠٠",w:scoreW},...report.active.map(c=>({label:c.label,w:metricW,weight:report.selection[c.key]}))].map(c=>{x-=c.w;return {...c,x};});
-    rect(36,186,1048,75,maroon);
+    rect(36,192,1048,75,maroon);
     for(const c of cols){
       ctx.font="700 13px RB, Arial, sans-serif";
       const lines=nurseEvalPdfWrap(ctx,c.label,c.w-10);
-      lines.forEach((line,i)=>text(line,c.x+c.w/2,218+(i-(lines.length-1)/2)*14,13,700,"#fff","center"));
-      if(c.weight)text("وزن "+number(c.weight),c.x+c.w/2,249,11,400,"#f4dce8","center");
+      lines.forEach((line,i)=>text(line,c.x+c.w/2,224+(i-(lines.length-1)/2)*14,13,700,"#fff","center"));
+      if(c.weight)text("وزن "+number(c.weight),c.x+c.w/2,255,11,400,"#f4dce8","center");
     }
-    let y=261;
+    let y=267;
     for(const {row:r,lines,height} of pages[index]){
       const cy=y+height/2;
       rect(36,y,1048,height,r.rank===1?"#fff9e9":r.rank===2?"#f0f4f6":r.rank===3?"#faf1eb":"#faf7f9");
-      rect(36,y+height-1,1048,1,"#e7dce3");
-      text(number(r.rank),cols[0].x+rankW/2,cy,22,700,maroon,"center");
-      lines.forEach((line,i)=>text(line,cols[1].x+nameW-10,y+13+i*19,16,700));
-      text(number(r.volume)+" تجهيز · "+number(r.measured)+" مقاسة",cols[1].x+nameW-10,y+height-12,11,400,muted);
-      text(nurseEvalScoreText(r.score),cols[2].x+scoreW/2,cy,23,700,green,"center");
+      rect(36,y+height-2,1048,2,"#fff");
+      const badge=r.rank===1?"#d9b765":r.rank===2?"#bdc7d0":r.rank===3?"#d7b092":"#eadde5";
+      rect(cols[0].x+9,cy-17,34,34,badge);text(number(r.rank),cols[0].x+rankW/2,cy,20,700,ink,"center");
+      const nameTop=cy-(lines.length*19+16)/2;
+      lines.forEach((line,i)=>text(line,cols[1].x+nameW-10,nameTop+i*19,16,700));
+      text(number(r.volume)+" تجهيز · "+number(r.measured)+" مقاسة",cols[1].x+nameW-10,y+height-15,12,400,muted);
+      const scx=cols[2].x+scoreW/2;
+      text(nurseEvalScoreText(r.score),scx,cy-5,23,700,green,"center");
+      rect(cols[2].x+12,cy+16,scoreW-24,4,"#d9e5df");rect(cols[2].x+12,cy+16,(scoreW-24)*Math.max(0,Math.min(100,r.score))/100,4,green);
       report.active.forEach((c,i)=>{
         const col=cols[i+3],cx=col.x+col.w/2,value=c.unit==="percent"?percent(r[c.key]):number(r[c.key])+(c.unit==="minutes"?" د":"");
         text(value,cx,cy-9,15,700,ink,"center");text(number(r.points[c.key])+" نقطة",cx,cy+11,11,400,muted,"center");
@@ -24301,7 +24313,7 @@ route();
   function nurseEvaluationDashboard(groups,current){
     const rows=nurseEvalRows(groups,current.exceptions),reviewed=current.exceptions?.available===true;
     const panel=piece("section","np-eval"),header=piece("div","np-eval-head"),intro=piece("div","np-eval-intro");
-    intro.append(element("h3","تقييم الأداء التشغيلي للتمريض"),element("p","اختر المعايير والأوزان لعرض أفضل أداء في الفترة المحددة."));
+    intro.append(element("h3","معايير التقييم"),element("p","اختر المعايير والأوزان لعرض أفضل أداء في الفترة المحددة."));
     const topButtons=piece("div","np-eval-switch");topButtons.setAttribute("role","group");topButtons.setAttribute("aria-label","عدد المراكز المعروضة");
     let top=5;
     const switches=[5,10].map(n=>{const b=element("button","أفضل "+n);b.type="button";b.onclick=()=>{top=n;refresh();};topButtons.append(b);return b;});
@@ -24317,7 +24329,7 @@ route();
     }
     const filtering=piece("div","np-eval-filter"),minLabel=element("label","الحد الأدنى للفترات"),min=element("select"),search=element("input");
     for(const n of [1,3,5,10,20,30])min.add(new Option(number(n)+" فترات",String(n)));min.value="3";min.setAttribute("aria-label","الحد الأدنى للفترات");minLabel.append(min);
-    search.type="search";search.placeholder="بحث في المراكز المعروضة";search.setAttribute("aria-label","بحث في ترتيب التمريض");
+    search.type="search";search.placeholder="بحث بالاسم";search.setAttribute("aria-label","بحث في ترتيب التمريض");
     filtering.append(minLabel,search);controls.append(criteria,filtering);
     const guide=piece("details","np-eval-guide");
     guide.append(element("summary","طريقة التقييم والعدالة"),element("p","النسب تستخدم قيمتها الفعلية؛ الأعداد تُحوّل إلى نقاط مقارنة بأكبر قيمة بين المؤهلين: الأعلى أفضل = القيمة ÷ الأكبر، والأقل أفضل = ١ − القيمة ÷ الأكبر. إذا كانت كل القيم صفرًا، تكون النقاط ١٠٠ لمعيار الأقل أفضل، وصفرًا لمعيار الأعلى أفضل. النتيجة متوسط النقاط حسب الأوزان المختارة، وليست نسبة التزام مستقلة. الترتيب بالقيمة الكاملة قبل تقريبها للعرض."),
@@ -25203,7 +25215,9 @@ route();
     nursingNotes(clinicReportMetadataEvents(data.events),"");
     const excuseStats=excuseReasonStats(data.exceptions);
     const staffGroups=nursePrepDashboard(current,saveException);
-    const evaluation=nurseEvaluationDashboard(staffGroups,current);evaluation.classList.add("np-panel");results.insertBefore(evaluation,results.lastElementChild);
+    const evaluation=piece("section","np-panel np-eval-shell"),evaluationMenu=fold("تقييم الأداء التشغيلي للتمريض");
+    evaluationMenu.open=false;evaluationMenu.lastChild.append(nurseEvaluationDashboard(staffGroups,current));evaluation.append(evaluationMenu);
+    results.insertBefore(evaluation,results.lastElementChild);
     results.append(renderExcuseStats(excuseStats));
     const doctors=new Map();
     for(const row of current.periods){
