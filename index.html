@@ -23144,6 +23144,7 @@ route();
 #view-admin #performanceResults .np-commit-compact .np-commit-facts .np-fact small{font-size:11px;line-height:1.4;color:inherit;overflow-wrap:anywhere}
 #view-admin #performanceResults .np-commit-compact .np-commit-info>summary{font-size:13px;padding:9px 10px}
 #view-admin #performanceResults .np-commit-compact .np-commit-info .np-commit-before{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;margin:4px 9px;background:#f7f3f6;text-align:start;border-radius:7px}
+#view-admin #performanceResults .np-commit-compact .np-commit-order{padding:6px 8px;border-color:#d7e6de;background:#f4f9f6;color:#185e50;font-size:12px}
 #view-admin #performanceResults .np-commit-compact .np-filter{gap:5px}
 #view-admin #performanceResults .np-commit-compact .np-filter :is(input,select){padding:7px 8px;min-height:40px;font-size:13px}
 #view-admin #performanceResults .np-commit-compact .np-list{gap:6px}
@@ -23868,12 +23869,16 @@ route();
     return item;
   }
   // Nursing PDF: read-only export of the already-rendered, unfiltered report.
-  function nursePdfSnapshot(groups,preparations,start,end,issuedAt){
+  function compareNursingCommitment(a,b,order){
+    return (order==="committed"?b.ok-a.ok:0)||(b.score??-1)-(a.score??-1)||(b.total??b.rows.length)-(a.total??a.rows.length)||a.name.localeCompare(b.name,"ar");
+  }
+  function nursePdfSnapshot(groups,preparations,start,end,issuedAt,order="score"){
+    order=order==="committed"?"committed":"score";
     const rows=groups.map(g=>({name:String(g.name),total:g.rows.length,measured:g.ok+g.late,ok:g.ok,late:g.late,excused:g.excused,excluded:g.excluded,score:g.score,delay:g.delay,avg:nurseDelayValue(g,"avg")}))
-      .sort((a,b)=>(b.score??-1)-(a.score??-1)||b.total-a.total||a.name.localeCompare(b.name,"ar"));
+      .sort((a,b)=>compareNursingCommitment(a,b,order));
     const totals={total:0,measured:0,ok:0,late:0,excused:0,excluded:0};
     for(const r of rows)for(const k of Object.keys(totals))totals[k]+=r[k];
-    return {rows,totals,start,end,issuedAt,score:rate(totals.ok,totals.measured),other:Math.max(0,preparations-totals.total)};
+    return {rows,totals,start,end,issuedAt,order,score:rate(totals.ok,totals.measured),other:Math.max(0,preparations-totals.total)};
   }
   const nursingPdfPage={width:1120,height:792,scale:2};
   function nursePdfLayout(ctx,report){
@@ -23934,7 +23939,7 @@ route();
       text(fmt(value),x+tileW/2,186,25,700,i===2?green:i===3?"#a33b46":ink,"center");
     });
     text("تفاصيل الفريق • "+fmt(report.rows.length)+" فرد تمريض",1084,236,17,700,maroon);
-    text("الأعلى التزامًا ثم الأكثر فترات • الدقائق بعد استبعاد الأعذار",36,236,12,400,muted,"left");
+    text((report.order==="committed"?"الأكثر فترات ملتزمة ثم الأعلى نسبة":"الأعلى التزامًا ثم الأكثر فترات")+" • الدقائق بعد استبعاد الأعذار",36,236,12,400,muted,"left");
     const cols=[
       ["اسم التمريض",284],["إجمالي\nالفترات",75],["الفترات\nالمقاسة",80],["في الموعد",80],["متأخرة",75],["بعذر",68],["خارج\nالقياس",85],["الالتزام",96],["إجمالي\nالتأخير (د)",105],["متوسط\nالتأخير (د)",100]
     ];
@@ -23997,7 +24002,7 @@ route();
       return nursePdfEncode(images);
     }finally{canvas.width=canvas.height=1;}
   }
-  function nursingPdfControl(section,groups,current,reviewed){
+  function nursingPdfControl(section,groups,current,reviewed,sort=null){
     const holder=piece("div","np-pdf-actions"),button=piece("button","np-pdf-button","تصدير PDF للتمريض");
     button.type="button";button.disabled=!reviewed||!groups.length;
     if(!reviewed)button.title="يلزم تحميل الأعذار المعتمدة قبل التصدير";
@@ -24005,15 +24010,17 @@ route();
     const message=piece("small","np-pdf-message");message.setAttribute("role","status");message.hidden=true;
     const link=piece("a","np-pdf-link","فتح / حفظ PDF");link.hidden=true;
     holder.append(button,message,link);
-    let lastUrl=null,timer=null;
+    let lastUrl=null,timer=null,orderRevision=0;
+    const order=()=>sort?.value==="committed"?"committed":"score";let observedOrder=order();
     const release=()=>{if(timer!=null)clearTimeout(timer);timer=null;if(lastUrl)URL.revokeObjectURL(lastUrl);lastUrl=null;link.hidden=true;link.removeAttribute("href");};
+    sort?.addEventListener("change",()=>{const nextOrder=order();if(nextOrder!==observedOrder){observedOrder=nextOrder;orderRevision++;release();message.hidden=true;}});
     button.onclick=async()=>{
-      const uid=auth.currentUser?.uid,request=generation;
-      const active=()=>Boolean(uid&&uid===auth.currentUser?.uid&&isAdminUser()&&location.hash==="#/performance"&&generation===request&&section.isConnected&&from.value===start&&to.value===end&&!exceptionWriteBusy&&!exportButton.disabled&&result?.uid===uid);
+      const uid=auth.currentUser?.uid,request=generation,selectedOrder=order(),selectedRevision=orderRevision;
+      const active=()=>Boolean(uid&&uid===auth.currentUser?.uid&&isAdminUser()&&location.hash==="#/performance"&&generation===request&&selectedRevision===orderRevision&&section.isConnected&&from.value===start&&to.value===end&&!exceptionWriteBusy&&!exportButton.disabled&&result?.uid===uid);
       if(button.disabled||!active())return;
       release();button.disabled=true;message.hidden=false;message.textContent="جارٍ إنشاء التقرير…";
       try{
-        const report=nursePdfSnapshot(groups,current.preparations.length,start,end,Date.now());
+        const report=nursePdfSnapshot(groups,current.preparations.length,start,end,Date.now(),selectedOrder);
         const pdf=await nursePdfGenerate(report,active);
         if(!active())return;
         lastUrl=URL.createObjectURL(pdf);
@@ -24036,7 +24043,6 @@ route();
     const metrics=piece("div","np-commit-summary");
     const ok=sum(groups.map(g=>g.ok)),late=sum(groups.map(g=>g.late)),excluded=sum(groups.map(g=>g.excluded)),excused=sum(groups.map(g=>g.excused)),other=current.preparations.length-ok-late-excluded-excused;
     const reviewed=current.exceptions?.available===true,after=rate(ok,ok+late),before=rate(ok,ok+late+excused);
-    head.append(nursingPdfControl(section,groups,current,reviewed));
     const hero=piece("div","np-commit-hero"),currentRate=element("div");
     currentRate.append(element("small",reviewed?"الالتزام بعد الأعذار":"الالتزام قبل الأعذار"),piece("strong","np-commit-rate",percent(reviewed?after:before)));
     hero.append(currentRate);
@@ -24053,19 +24059,23 @@ route();
     const controls=element("div");controls.className="np-filter";
     const search=element("input");search.type="search";search.placeholder="بحث باسم التمريض";search.setAttribute("aria-label","بحث باسم التمريض");
     const sort=element("select");sort.setAttribute("aria-label","اختيار مؤشر ترتيب التمريض");
-    for(const [v,l] of [["score","الأعلى التزامًا"],["low","الأقل التزامًا"],...nurseDelayChoices.map(([value,label])=>[value,label])]){const o=element("option",l);o.value=v;sort.append(o);}
+    for(const [v,l] of [["score","الأعلى التزامًا"],["committed","الأكثر فترات ملتزمة"],["low","الأقل التزامًا"],...nurseDelayChoices.map(([value,label])=>[value,label])]){const o=element("option",l);o.value=v;sort.append(o);}
     const filter=element("select");filter.setAttribute("aria-label","تصفية التمريض");
     for(const [v,l] of [["all","كل التمريض"],["late","المتأخرون فقط"]]){const o=element("option",l);o.value=v;filter.append(o);}
     controls.append(search,sort,filter);
+    head.append(nursingPdfControl(section,groups,current,reviewed,sort));
     const focus=piece("section","np-delay-focus");focus.hidden=true;focus.setAttribute("aria-live","polite");
     const list=element("div");list.className="np-list";
     function refresh(){
       list.replaceChildren();
       const term=reportSearchKey(search.value).trim(),shown=groups.filter(g=>(!term||g.rows.some(r=>reportSearchKey(r.preparer).includes(term)))&&(filter.value!=="late"||g.late));
       if(sort.value==="low")shown.sort((a,b)=>(a.score??101)-(b.score??101));
+      if(sort.value==="committed")shown.sort((a,b)=>compareNursingCommitment(a,b,"committed"));
       const choice=nurseDelayChoices.find(([key])=>key===sort.value);
       if(choice)sortNurseDelay(shown,choice[0]);
       renderNurseDelayFocus(focus,shown,choice,reviewed);
+      focus.className="np-delay-focus"+(sort.value==="committed"?" np-commit-order":"");
+      if(sort.value==="committed"){focus.hidden=false;focus.append(element("small","ترتيب العرض وPDF حسب عدد الفترات في الموعد؛ عند التعادل الأعلى نسبة."));if(!reviewed)focus.append(element("small","نتائج أولية قبل الأعذار · تعذرت قراءتها"));}
       for(const g of shown){
         const item=element("details");item.className="np-person np-nurse";
         const summary=element("summary"),line=element("div");line.className="np-line";
