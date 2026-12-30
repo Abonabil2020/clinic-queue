@@ -9340,6 +9340,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
         <button type="button" data-visit-period="month">احسب الشهر</button>
         <button type="button" data-visit-period="all">منذ بداية التسجيل</button>
         <button type="button" data-visit-period="custom">فترة مخصصة</button>
+        <button type="button" data-visit-period="installs" aria-controls="installResults">تثبيتات التطبيق</button>
       </div>
       <div id="visitCustomDates" hidden>
         <label>من <input type="date" id="visitCustomStart"></label>
@@ -9349,6 +9350,11 @@ html.floor-qr-transition::view-transition{pointer-events:none}
       <div id="visitResults" hidden>
         <div><span>إجمالي مستخدمي النظام</span><strong id="visitTotal"></strong></div>
         <div><span>منهم زوار رابط المتابعة الجديد</span><strong id="visitPublic"></strong><small dir="ltr">queue.islah.me</small></div>
+      </div>
+      <div id="installResults" hidden>
+        <div><span>أندرويد</span><strong id="installAndroid"></strong></div>
+        <div><span>آيفون</span><strong id="installIphone"></strong></div>
+        <div><span>الإجمالي</span><strong id="installTotal"></strong></div>
       </div>
       <p id="visitReadStatus" role="status"></p>
       <p>يُحسب المتصفح مرة كل يوم على كل موقع. يبدأ الأسبوع يوم الأحد والشهر من يوم ١.</p>
@@ -9784,6 +9790,11 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #view-admin .visit-actions button:hover,#view-admin .visit-actions button[aria-pressed=true]{color:white;background:var(--wine)}
 #view-admin #visitCustomDates:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;color:var(--wine)}
 #view-admin #visitCustomDates input,#view-admin #visitCustomCalculate{border:1px solid #dbbcc8;border-radius:10px;padding:8px;min-height:44px;font:inherit;background:var(--tint);color:var(--wine)}
+#view-admin #installResults:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+#view-admin #installResults>div{background:#faf7f8;border-radius:12px;padding:10px 4px;text-align:center;overflow-wrap:anywhere}
+#view-admin #installResults>div:last-child{background:var(--tint)}
+#view-admin #installResults strong{display:block;color:var(--wine);font-size:clamp(22px,4vw,36px)}
+#view-admin .visit-report:has([data-visit-period="installs"][aria-pressed="true"])>p:last-child{display:none}
 #view-admin #visitResults:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
 #view-admin #visitResults>div{background:#faf7f8;border-radius:12px;padding:14px;min-width:0}
 #view-admin #visitResults>div:last-child{background:var(--tint)}
@@ -11296,6 +11307,7 @@ function reportStart(day, period){
 function clearVisitReport(){
   visitRequest++;
   document.getElementById("visitCustomDates").hidden = true;
+  document.getElementById("installResults").hidden = true;
   document.getElementById("visitResults").hidden = true;
   document.getElementById("visitReadStatus").textContent = "";
   document.querySelectorAll("[data-visit-period]").forEach(button=>button.removeAttribute("aria-pressed"));
@@ -11310,6 +11322,28 @@ async function loadVisitReport(period){
   const status = document.getElementById("visitReadStatus");
   const active = ()=>request === visitRequest && isAdminUser() && !document.getElementById("view-admin").classList.contains("hidden-view");
   document.querySelectorAll("[data-visit-period]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.visitPeriod === period)));
+  if(period === "installs"){
+    status.textContent = "جارٍ تحميل التثبيتات…";
+    try{
+      if(!active()) return;
+      if(!firebaseConnected) throw Error("offline");
+      const snapshot = await queueApp.database().ref("appInstalls").get();
+      if(!active()) return;
+      let android = 0, iphone = 0;
+      snapshot.forEach(entry=>{
+        if(entry.val() === "android") android++;
+        else if(entry.val() === "iphone") iphone++;
+      });
+      document.getElementById("installAndroid").textContent = android.toLocaleString("ar-EG");
+      document.getElementById("installIphone").textContent = iphone.toLocaleString("ar-EG");
+      document.getElementById("installTotal").textContent = (android+iphone).toLocaleString("ar-EG");
+      document.getElementById("installResults").hidden = false;
+      status.textContent = "تثبيتات متابعة الأدوار منذ بدء الرصد. يُحتسب الآيفون عند أول فتح من الشاشة الرئيسية. مسح بيانات الموقع قد يكرر العد.";
+    }catch{
+      if(active()) status.textContent = firebaseConnected ? "تعذر تحميل التثبيتات. تحقق من صلاحية القراءة." : "لا يوجد اتصال. أعد المحاولة عند عودة الاتصال.";
+    }
+    return;
+  }
   if(period === "custom"){
     document.getElementById("visitCustomDates").hidden = false;
     if(!first || !last || first > last || last > day){
@@ -11352,6 +11386,10 @@ async function loadVisitReport(period){
 }
 document.querySelectorAll("[data-visit-period]").forEach(button=>{
   button.addEventListener("click",()=>{
+    if(button.dataset.visitPeriod === "installs" && button.getAttribute("aria-pressed") === "true"){
+      clearVisitReport();
+      return;
+    }
     if(button.dataset.visitPeriod !== "custom"){loadVisitReport(button.dataset.visitPeriod);return;}
     if(!isAdminUser()) return;
     clearVisitReport();
