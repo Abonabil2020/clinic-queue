@@ -9595,6 +9595,15 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 </div>
 <div class="rq-count"><span id="adminAuditCount" class="num"></span><button type="button" id="rqReset">مسح الفلاتر</button></div></div>
 <details id="raOverview"><summary>ملخص اليوم والحجرات <span id="raCount"></span></summary><div id="raStats" hidden aria-label="ملخص النتائج"></div><div id="auditRoomOverview"></div><p class="ra-note">الكشوف تقديرية ليوم التشغيل كاملًا. علامة «—» تعني تعذّر تحديد العدد للحجرة. باقي الأرقام حسب النتائج المطابقة والأسماء المسجّلة.</p></details>
+<details id="auditTurnStories">
+  <summary class="ra-title">قصة الدور</summary>
+  <div id="auditTurnStoriesBody" style="max-height:55vh;overflow:auto;color:#334155;line-height:1.8"></div>
+</details>
+<style>
+#rqAudit #auditTurnStoriesBody summary{padding:8px 14px;border-top:1px solid #eadde3;cursor:pointer;overflow-wrap:anywhere}
+#rqAudit #auditTurnStoriesBody details[open]{background:#fbf6f8}
+#rqAudit #auditTurnStoriesBody strong{color:#762443}
+</style>
 <div class="ra-title" id="raTimeline">تسلسل العمليات · الأحدث أولًا</div><div id="adminAuditList" class="admin-audit-list">
         <div class="admin-audit-empty">جارٍ تحميل سجل التحديثات...</div>
       </div>
@@ -13472,6 +13481,164 @@ $("#adminAuditList").addEventListener("toggle",e=>{
   for(const other of $("#adminAuditList").querySelectorAll(".trace-entry[open]"))if(other!==e.target)other.open=false;
 },true);
 
+// Read the complete chronological day before applying the audit filters.
+function auditTurnStories(history,now){
+  const rooms=new Map(),rows=[];
+  const today=auditDayBoundary(now);
+  let day,until=0;
+  for(const e of history){
+    const {action:a,createdAt:t}=e, room=String(e.roomId||""), d=e.details||{};
+    if(!Number.isSafeInteger(t)||t<=0||t>8640000000000000-172800000)continue;
+    if(t>=until){day=auditDayBoundary(t);until=auditDayBoundary(t,1);rooms.clear();}
+    const add=(r,label=e.summary)=>{
+      if(r&&r.steps.at(-1)?.e!==e)r.steps.push({e,label});
+    };
+    function interrupt(g){
+      if(!g?.active)return;
+      add(g.active,a==="no_waiting"?"لا يوجد انتظار":e.summary);
+      g.active.state="غير مؤكد";
+      g.active=null;
+    }
+    if(["clinic_reset","clinic_transfer","clinic_prepared","clinic_finished"].includes(a)){
+      for(const id of roomAuditIds(e)){interrupt(rooms.get(id));rooms.delete(id);}
+      if(a!=="clinic_prepared")continue;
+    }
+    if(!/^(clinic_(prepared|setup|status)|queue_number|mark_missed|cancel_missed|recall_.+|continuation_.+|urgent_.+|no_waiting)$/.test(a))continue;
+    let g=rooms.get(room);
+    const period=auditPeriodKey(e), doctor=e.historicalFullDoctor||"";
+    const legacy=!d.periodId&&!d.sessionStart;
+    if(g&&((period?period!==g.period:!legacy||!g.prepared)||(doctor&&doctor!==g.doctor))){
+      interrupt(g);rooms.delete(room);g=null;
+    }
+    if(!g){
+      const prepared=a==="clinic_prepared";
+      g={period,doctor,prepared,turns:new Map(),at:period&&Number(d.sessionStart)<=t?Number(d.sessionStart):prepared?t:null,
+        known:Boolean(room&&doctor&&(period||prepared&&legacy)&&(!period||d.sessionStart<=t))};
+      if(room&&(period||prepared))rooms.set(room,g);
+    }
+    function row(n,visit=""){
+      if(!Number.isSafeInteger(n)||n<1||n>MAX_NUMBER)return null;
+      const key=visit||n;
+      if(!g.turns.has(key)){
+        const r={n,room,doctor:g.doctor,periodAt:g.at,day,visit,steps:[],state:"غير مؤكد",id:JSON.stringify([e.id,t,room,n,visit])};
+        rows.push(r);g.turns.set(key,r);
+      }
+      return g.turns.get(key);
+    }
+    function begin(r,kind){
+      if(!r)return;
+      if(g.active===r&&r.kind===kind)return;
+      interrupt(g);
+      if(!g.known||g.pause||r.state==="تم الكشف"||kind==="normal"&&r.state==="لم يحضر")return;
+      Object.assign(r,{kind,start:t,paused:0,waiting:false,state:"جارٍ الكشف"});
+      if(kind==="recall"&&r.missed)r.returned=true;
+      g.active=r;
+    }
+    function finish(r,kind){
+      if(!r||r!==g.active)return;
+      if(r.kind!==kind||g.pause||t<=r.start+r.paused){interrupt(g);return;}
+      r.end=t;r.elapsed=t-r.start-r.paused;r.state="تم الكشف";g.active=null;
+    }
+    if(a==="clinic_status"){
+      if(d.initialPreparedActivation)continue;
+      add(g.active);
+      if(e.summary?.includes("استراحة"))g.pause=g.pause||t;
+      else if(e.summary?.includes("تعمل الآن")){
+        if(g.pause&&g.active)g.active.paused+=t-g.pause;
+        g.pause=null;
+      }else interrupt(g);
+      continue;
+    }
+    const nums=auditText(e.summary).match(/\d+/g)?.map(Number)||[];
+    if(a==="queue_number"){
+      if(nums.length!==2||nums.some(n=>n>MAX_NUMBER)){interrupt(g);continue;}
+      const [from,to]=nums,old=row(from),next=row(to);
+      add(old);add(next);
+      if(from===to)continue;
+      if(to!==from+1){interrupt(g);continue;}
+      finish(old,"normal");
+      begin(next,"normal");
+      continue;
+    }
+    if(a.startsWith("urgent_")){
+      const r=row(d.number,d.visitId||"unknown-"+e.id);
+      add(r);
+      if(a==="urgent_start"&&d.visitId)begin(r,"urgent");
+      else if(a==="urgent_done"&&d.visitId)finish(r,"urgent");
+      else interrupt(g);
+      continue;
+    }
+    if(a.startsWith("clinic_"))continue;
+    // A completed recall may also name the number restored on screen.
+    const restored=a.startsWith("recall_done")&&nums.length===2&&e.summary.includes("العودة إلى الدور");
+    const r=nums.length===1||restored?row(nums[0]):null;
+    if(!r){interrupt(g);continue;}
+    if(a==="no_waiting"){
+      add(r,r.waiting?"لا يوجد انتظار · تأكيد مكرر":"لا يوجد انتظار");
+      r.waiting=true;
+      if(g.active===r)finish(r,"normal");
+      else if(g.active)interrupt(g);
+      continue;
+    }
+    add(r);
+    if(a==="mark_missed"||a==="recall_missed_again"){
+      interrupt(g);
+      r.state="لم يحضر";r.missed=t;r.returned=false;
+      r.start=r.end=r.elapsed=null;
+    }else if(a==="cancel_missed"){
+      if(g.active===r)interrupt(g);
+      if(r.state==="لم يحضر"){r.state="غير مؤكد";r.missed=null;}
+    }else if(a==="recall_missed")begin(r,"recall");
+    else if(a==="recall_done"||a==="recall_done_with_continuation")finish(r,"recall");
+    else if(a==="continuation_add")finish(r,"normal");
+    else if(a==="continuation_call")interrupt(g);
+  }
+  for(const r of rows){
+    if(r.state!=="جارٍ الكشف")continue;
+    const g=rooms.get(r.room);
+    if(r.day!==today||g?.active!==r||now<r.start||g.pause)r.state="غير مؤكد";
+    else r.elapsed=now-r.start-r.paused;
+  }
+  return rows.sort((x,y)=>y.steps.at(-1).e.createdAt-x.steps.at(-1).e.createdAt);
+}
+
+function renderAuditTurnStories(history,visible,numbers){
+  const box=$("#auditTurnStoriesBody"), panel=$("#auditTurnStories");
+  const open=new Set(Array.from(box.querySelectorAll("details[open]"),x=>x.dataset.story));
+  const scroll=box.scrollTop;
+  box.replaceChildren();
+  if(!panel.open||!visible.length)return;
+  const selected=new Set(visible),now=Date.now()+dailyVisitServerOffset;
+  const rows=auditTurnStories(history,now).filter(r=>
+    numbers.every(n=>String(r.n)===n)&&r.steps.some(x=>selected.has(x.e)));
+  box.append(raNode("p",rows.length?"تظهر القصة كاملة عند مطابقة إحدى خطواتها. المدد تقديرية حتى آخر تحديث، بعد خصم الاستراحة.":"لا توجد أدوار مطابقة.","ra-note"));
+  const clock=t=>auditDisplayTime.format(t);
+  for(const r of rows){
+    const item=raNode("details"),summary=raNode("summary");
+    item.dataset.story=r.id;
+    const missed=r.state==="لم يحضر", live=r.state==="جارٍ الكشف";
+    const range=missed?"—":r.start?clock(r.start)+" – "+(r.end?clock(r.end):live?"الآن":"غير مؤكد"):"غير مؤكد";
+    const duration=missed?"لا يُحتسب كشفًا":r.elapsed==null?"المدة غير مؤكدة":traceInterval(r.elapsed);
+    const note=r.returned?" · فات دوره "+clock(r.missed)+" ثم أُعيد نداؤه":"";
+    summary.append(raNode("strong",(r.visit?"طارئ ":"")+"رقم "+ar(r.n)+" · "+r.state),
+      document.createTextNode(" · "+range+" · "+duration+note+" · حجرة "+(r.room||"—")+" · "+(r.doctor||"طبيب غير مسجل")+(r.periodAt?" · الفترة "+clock(r.periodAt):"")));
+    item.append(summary);
+    const expand=()=>{
+      if(!item.open||item.children.length>1)return;
+      const flow=raNode("ol");
+      for(const {e,label} of r.steps)flow.append(raNode("li",clock(e.createdAt)+" · "+label+" · "+(e.actorName||"غير مسجل")));
+      item.append(flow);
+    };
+    item.addEventListener("toggle",expand);
+    if(open.has(r.id)){item.open=true;expand();}
+    box.append(item);
+  }
+  box.scrollTop=scroll;
+}
+$("#auditTurnStories").addEventListener("toggle",()=>{
+  if($("#auditTurnStories").open&&isAdminUser())renderAdminAuditLog();
+});
+
 function renderAdminAuditLog(){
   const list = $("#adminAuditList");
   const count = $("#adminAuditCount");
@@ -13531,6 +13698,8 @@ function renderAdminAuditLog(){
   const roomOverview=$("#auditRoomOverview");
   const visible=status==="ready"?filtered:[];
   auditOverview(visible);
+  try{renderAuditTurnStories(history,visible,numbers);}
+  catch(error){$("#auditTurnStoriesBody").textContent="تعذر عرض قصة الدور.";}
   let counts=new Map();
   if(visible.length && $("#rqAudit").open && $("#raOverview").open){
     try{counts=auditDayCounts(history);}
