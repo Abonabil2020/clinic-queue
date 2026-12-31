@@ -13999,6 +13999,7 @@ function buildDoctorPeriods(events,includeContinuity=false){
       urgent:null, urgentVisits:[], normal:null, recall:null, continuation:null, paused:false, last:event.createdAt
     };
     if(includeContinuity)row.continuity={starts:new Map(),waitAt:null,current:0,identity:prepared&&!!row.periodId&&Number.isSafeInteger(row.session)&&row.session>0,finish:false,incomplete:!prepared,reopened:false,activity:{spans:[],invalid:false,opened:event.createdAt}};
+    if(includeContinuity&&prepared)row.continuity.sourceId=event.id;
     if(prepared && event.actorRole==="nurse" && event.actorName) row.staff.push({name:event.actorName,at:event.createdAt,room:event.roomId});
     periods.push(row);
     rooms.set(row.room,row);
@@ -23349,6 +23350,19 @@ route();
 #view-admin #performanceResults .np-eval-metrics b{font-size:15px;color:#472d3f}
 #view-admin #performanceResults .np-eval-notice,#view-admin #performanceResults .np-eval-empty{padding:8px;background:#fff4e0;color:#7c4d0b;border-radius:6px;margin:0;font-size:12px}
 
+#view-admin #performanceResults .pc-area{grid-column:1/-1;min-width:0;border:1px solid #ead7df;border-radius:16px;background:white;padding:14px;color:#582337}
+#view-admin #performanceResults .pc-area summary{cursor:pointer;font-weight:700;padding:6px}
+#view-admin #performanceResults .pc-area :is(.pc-body,.pc-edit:not(:empty),.pc-row,.pc-list){display:grid;gap:10px;padding:12px;overflow-wrap:anywhere}
+#view-admin #performanceResults .pc-area .pc-grid:not([hidden]){display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+#view-admin #performanceResults .pc-area :is(input,select,textarea){display:block;width:100%;min-width:0;padding:9px;border-radius:10px;border:1px solid #d9c4cc;background:white;color:#35232b;font:inherit;box-sizing:border-box}
+#view-admin #performanceResults .pc-area .pc-list{max-height:380px;overflow:auto;padding:0}
+#view-admin #performanceResults .pc-area .pc-row{border:1px solid #eee4e8;border-radius:12px;background:#fffdfd}
+#view-admin #performanceResults .pc-area .pc-edit:not(:empty){border-radius:12px;background:#fbf3f6;scroll-margin:80px}
+#view-admin #performanceResults button.pc-action{border:1px solid #ddbeca;background:#f9edf2;color:#722d46;border-radius:11px;min-height:42px;padding:7px 14px;font-weight:700;white-space:normal}
+#view-admin #performanceResults button.pc-action:is(:hover,.pc-primary){background:#762f4a;color:white}
+#view-admin #performanceResults .pc-area :is(.pc-error,.pc-warning){color:#962634;font-weight:bold}
+#view-admin #performanceResults .pc-area p{margin:0;line-height:1.7}
+@media(min-width:720px){#view-admin #performanceResults .pc-area .pc-row:has(button){grid-template-columns:1fr auto;align-items:center}#view-admin #performanceResults .pc-area .pc-row button{grid-area:1/2/3/3}}
 </style>
 <script>
 (() => {
@@ -23629,6 +23643,239 @@ route();
     }
     const rows=Array.from(byReason.values(),row=>({code:row.code,label:row.label,count:row.count,nurses:row.nurses.size,share:total?100*row.count/total:0})).sort((a,b)=>b.count-a.count||exceptionReasons.indexOf(a.code)-exceptionReasons.indexOf(b.code));
     return {available:true,total,nurses:allNurses.size,days:nurseDays.size,rows};
+  }
+  // A review belongs to the original preparation event, even after room transfers.
+  const correctionPath="periodCorrections";
+  const reviewLabels={start:"استبعاد من قياس بدء الكشف فقط",prep:"استبعاد من قياس تجهيز التمريض فقط",whole:"استبعاد الفترة بالكامل من المؤشرات",edit:"تصحيح توقيتات الطبيب",restore:"استعادة الأصل"};
+  const correctionReasons=["خطأ في إدخال الموعد","خطأ في بدء الكشف","خطأ في إنهاء العيادة","تجهيز عيادة بالخطأ","فترة تجريبية","تصحيح قرار سابق","سبب آخر"];
+  const originalKey=r=>r.continuity?.sourceId;
+  const dayMinute=n=>(n+1260)%1440;
+  const wallMinute=t=>{const v=auditCairoParts(t);return v.hour*60+v.minute;};
+  const hhmm=n=>Number.isInteger(n)?String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0"):"";
+  const timingOf=r=>[r.hours?.from??-1,r.hours?.to??-1,r.start?wallMinute(r.start):-1,r.confirmedEnd?wallMinute(r.confirmedEnd):-1];
+  const describeTimes=values=>values.map(n=>n<0?"—":hhmm(n)).join(" / ");
+  const rowSignature=r=>JSON.stringify([r.date,r.route,r.doctor,r.specialty,r.hours?.from,r.hours?.to,r.start,r.confirmedEnd,r.endKind,r.total]);
+  function correctedPeriod(row,change){
+    if(!change || change.action==="restore")return row;
+    if(change.action==="whole")return null;
+    if(change.action==="start")return {...row,delay:null};
+    if(change.action==="prep")return row;
+    const values=change.times;
+    const [from,to,first,last]=values;
+    if(!validClinicHours({from,to})||doctorContinuityScheduledAt({...row,hours:{from,to}},"from")===null||doctorContinuityScheduledAt({...row,hours:{from,to}})===null||dayMinute(to)<=dayMinute(from))throw Error("راجع بداية الموعد ونهايته داخل يوم التشغيل.");
+    const convert=(old,n)=>{
+      if(!old && n===-1)return old;
+      if(!old||!Number.isInteger(n)||n<0||n>1439)throw Error("لا يمكن إنشاء وقت فعلي غير مسجل.");
+      if(wallMinute(old)===n)return old;
+      const time=doctorContinuityScheduledAt({...row,hours:{from:Math.max(0,n-1),to:Math.max(1,n)}},n?"to":"from");
+      if(!time||operationDate(time)!==row.date)throw Error("وقت غير صالح أو ملتبس بتوقيت القاهرة.");
+      return time;
+    };
+    const start=convert(row.start,first),confirmedEnd=convert(row.confirmedEnd,last);
+    if(start&&confirmedEnd&&confirmedEnd<start)throw Error("وقت الإنهاء يسبق بدء الكشف.");
+    if(start && !confirmedEnd && row.end && start>row.end)throw Error("البدء بعد نهاية الفترة.");
+    return {...row,hours:{from,to},start,confirmedEnd,end:confirmedEnd||row.end,delay:start?dayMinute(first)-dayMinute(from):null};
+  }
+  function parseCorrections(raw){
+    const history=new Map();
+    for(const [key,v] of Object.entries(raw||{})){
+      if(!v||!validExceptionId(v.sourceLogId)||!Number.isSafeInteger(v.sourceCreatedAt)||v.sourceCreatedAt<1||
+         !Number.isSafeInteger(v.revision)||v.revision<1||key!==v.sourceLogId+"~"+v.revision||
+         !Object.hasOwn(reviewLabels,v.action)||!correctionReasons.includes(v.reason)||!validExceptionId(v.reviewerUid)||
+         typeof v.reviewer!=="string"||!v.reviewer.trim()||typeof v.note!=="string"||v.note.length>250||
+         (v.reason==="سبب آخر"&&!v.note.trim())||!Number.isSafeInteger(v.reviewedAt)||v.reviewedAt<1||
+         typeof v.signature!=="string"||!Array.isArray(v.times)||v.times.length!==4||
+         ![0,1,2,3].every(i=>Number.isInteger(v.times[i])&&v.times[i]>=-1&&v.times[i]<1440))throw Error("invalid-review");
+      if(!history.has(v.sourceLogId))history.set(v.sourceLogId,[]);
+      history.get(v.sourceLogId).push(v);
+    }
+    for(const rows of history.values()){
+      rows.sort((a,b)=>a.revision-b.revision);
+      if(rows.some((v,i)=>v.revision!==i+1||v.sourceCreatedAt!==rows[0].sourceCreatedAt))throw Error("incomplete-review");
+    }
+    return history;
+  }
+  async function readCorrections(first,last){
+    let timer;
+    try{
+      if(!firebaseConnected||!isAdminUser())throw Error("offline");
+      const query=queueApp.database().ref(correctionPath).orderByChild("sourceCreatedAt").startAt(first).endAt(last-1).limitToFirst(readCap+1);
+      const snap=await Promise.race([query.once("value"),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("timeout")),7000)})]);
+      if(!firebaseConnected||!isAdminUser()||snap.numChildren()>readCap)throw Error("unavailable");
+      return parseCorrections(snap.val());
+    }finally{clearTimeout(timer);}
+  }
+  function reviewProjection(data,history){
+    const changes=new Map(),excluded=new Set(),prepOnly=new Set(),conflicts=new Set();
+    if(!history?.size)return {data,changes,conflicts};
+    const sources=new Map(data.preparations.map(r=>[r.prepEventId,r]));
+    const periods=[];
+    for(const r of data.periods){
+      const id=originalKey(r),v=history.get(id)?.at(-1);
+      if(!v||v.action==="restore"){periods.push(r);continue;}
+      if(v.sourceCreatedAt!==sources.get(id)?.prepEventCreatedAt||v.signature!==rowSignature(r)){
+        conflicts.add(id);periods.push(r);continue;
+      }
+      let next;
+      try{next=correctedPeriod(r,v);}catch(_){conflicts.add(id);periods.push(r);continue;}
+      changes.set(id,v);
+      if(next)periods.push(next);else excluded.add(id);
+      if(v.action==="prep")prepOnly.add(id);
+    }
+    for(const [id,rows] of history)if(rows.at(-1).action!=="restore"&&!changes.has(id))conflicts.add(id);
+    const preparations=data.preparations.filter(r=>!excluded.has(r.prepEventId)).map(r=>prepOnly.has(r.prepEventId)?
+      {...r,prepDifference:null,delay:null,estimatedDelay:null}:r);
+    let daily=data.daily;
+    if(excluded.size){
+      const counts=new Map();
+      for(const r of periods)if(r.start||r.total)counts.set(r.date,(counts.get(r.date)||0)+r.total);
+      daily=data.daily.filter(r=>counts.has(r.date)).map(r=>({...r,count:counts.get(r.date)}));
+    }
+    return {data:{...data,periods,preparations,daily},changes,conflicts};
+  }
+  function correctionPanel(raw,history,projection,save){
+    const area=piece("section","pc-area");
+    const sheet=[["التاريخ","الطبيب","الحجرة","الإجراء","السبب","ملاحظة","المنفذ","معرّف الحساب","وقت القرار","الموعد من","إلى","البدء","الإنهاء","مرجع التجهيز","الإصدار","الحالة","الأصل من وإلى والبدء والإنهاء"]];
+    if(!history){
+      area.append(piece("p","pc-warning","تعذرت قراءة التصحيحات. المعروض هو السجل الأصلي قبل التصحيح. أعد تحميل المؤشرات قبل الاعتماد."));
+      sheet.push(["تعذرت قراءة التصحيحات. التقرير من السجل الأصلي."]);
+      return {area,sheet,button:()=>null};
+    }
+    const {changes,conflicts}=projection;
+    const prep=new Map(raw.preparations.map(r=>[r.prepEventId,r]));
+    const available=raw.periods.filter(r=>validExceptionId(originalKey(r))&&prep.has(originalKey(r)));
+    const byId=new Map(available.map(r=>[originalKey(r),r]));
+    const block=element("details"),body=piece("div","pc-body");
+    block.append(element("summary","مراجعة وتصحيح الفترات · "+number(changes.size)+" فترات معدّلة أو مستبعدة"),body);
+    area.append(block);
+    if(conflicts.size)area.prepend(piece("p","pc-warning","تغيرت بيانات "+number(conflicts.size)+" فترة. لم تُطبّق قراراتها المتعارضة. راجع سجل القرارات."));
+    const trigger=(label,fn)=>{
+      const b=piece("button","pc-action",label);b.type="button";b.addEventListener("click",fn);return b;
+    };
+    const search=element("input"),filter=element("select"),list=piece("div","pc-list"),editor=piece("div","pc-edit");
+    search.type="search";search.placeholder="ابحث باسم الطبيب أو الحجرة أو التاريخ";
+    search.setAttribute("aria-label",search.placeholder);filter.setAttribute("aria-label","حالة الفترة");
+    for(const [k,v] of [["all","كل الفترات"],["extreme","فارق ساعتين فأكثر"],["changed","المعدلة والمستبعدة"],["history","لها سجل مراجعة"]])filter.add(new Option(v,k));
+    const controls=piece("div","pc-grid");controls.append(search,filter);
+    const log=element("details"),logBody=piece("div","pc-list");
+    log.append(element("summary","سجل القرارات"),logBody);
+    body.append(element("small","تُطبّق القرارات على مؤشرات الأداء وملف Excel. سجل التشغيل الأصلي محفوظ دائمًا."),controls,editor,list,log);
+    const revisions=[];
+    for(const [id,items] of history)for(const v of items){
+      const r=byId.get(id);
+      revisions.push({r,v});
+    }
+    revisions.sort((a,b)=>b.v.reviewedAt-a.v.reviewedAt);
+    for(const {r,v} of revisions)sheet.push([r?.date||operationDate(v.sourceCreatedAt),r?.doctor,r?.route.join(" ← "),reviewLabels[v.action],v.reason,v.note,v.reviewer,v.reviewerUid,dateCell(v.reviewedAt),...v.times.map(n=>n<0?null:hhmm(n)),v.sourceLogId,v.revision,history.get(v.sourceLogId).at(-1)!==v?"سابق":v.action==="restore"?"تمت الاستعادة":conflicts.has(v.sourceLogId)?"معلق":"مطبّق",r?describeTimes(timingOf(r)):"—"]);
+    const name=r=>r.doctor+" · "+r.date+" · حجرة "+r.route.join(" ← ");
+    const noteFor=v=>reviewLabels[v.action]+" · "+v.reason+(v.note?" — "+v.note:"")+" · "+v.reviewer+" · "+dateOf(v.reviewedAt)+" "+clock(v.reviewedAt);
+    let logCursor=0;
+    const moreLog=trigger("المزيد من القرارات",renderLog);
+    function renderLog(){
+      moreLog.remove();
+      for(const {r,v} of revisions.slice(logCursor,logCursor+20)){
+        const entry=piece("div","pc-row");
+        entry.append(element("b",r?name(r):"فترة غير متاحة"),element("small",noteFor(v)));
+        if(v.action==="edit")entry.append(element("small","الموعد والبدء والإنهاء بعد التصحيح — "+describeTimes(v.times)));
+        logBody.append(entry);logCursor++;
+      }
+      if(!logCursor)logBody.append(element("small","لا توجد قرارات خلال الفترة المحددة."));
+      if(logCursor<revisions.length)logBody.append(moreLog);
+    }
+    log.addEventListener("toggle",()=>{if(log.open&&!logBody.childElementCount)renderLog();});
+    const impact={
+      start:"يخرج فرق البدء من ترتيب الأطباء والنسب والمتوسطات فقط. يظل عدد الكشوفات والمدة والتجهيز كما هو.",
+      prep:"يخرج تجهيز التمريض من قياس الالتزام فقط. تظل مؤشرات الطبيب والكشوفات كما هي.",
+      whole:"تخرج الفترة وكشوفاتها وتجهيز التمريض من المؤشرات. يظل سجل العمليات والأعذار محفوظًا.",
+      edit:"تتغير توقيتات الطبيب ومؤشراته في التقرير فقط. لن تتغير أوقات تجهيز التمريض أو أرقام الكشوفات.",
+      restore:"تُلغى آثار القرار وتعود الفترة إلى بيانات السجل الأصلي."
+    };
+    function openReview(r){
+      if(!isAdminUser()||location.hash!=="#/performance"||!area.isConnected)return;
+      const id=originalKey(r),last=history.get(id)?.at(-1),applied=changes.get(id);
+      const current=applied?.action==="edit"?applied.times:timingOf(r);
+      block.open=true;editor.replaceChildren();
+      editor.append(element("h3",name(r)),element("small","الأصل · الموعد من "+(hhmm(timingOf(r)[0])||"—")+" إلى "+(hhmm(timingOf(r)[1])||"—")+" · أول كشف "+(clock(r.start)||"—")+" · الإنهاء "+(clock(r.confirmedEnd)||"—")));
+      if(last)editor.append(element("small","آخر قرار · "+noteFor(last)));
+      if(applied?.action==="edit")editor.append(element("small","الأوقات المعتمدة · "+describeTimes(current)));
+      const action=element("select"),reason=element("select"),note=element("textarea");
+      action.setAttribute("aria-label","الإجراء");reason.setAttribute("aria-label","سبب المراجعة");
+      for(const [key,title] of Object.entries(reviewLabels)){
+        if(key==="restore"&&(!last||last.action==="restore"))continue;
+        if(key==="start"&&!Number.isFinite(r.delay))continue;
+        if(key==="prep"&&!preparationIsMeasured(prep.get(id)))continue;
+        if(key==="edit"&&(r.transferUncertain||r.metadataIncomplete||!validClinicHours(r.hours)))continue;
+        if(key===applied?.action&&key!=="edit")continue;
+        action.add(new Option(title,key));
+      }
+      if(last&&last.action!=="restore")action.value="restore";
+      reason.add(new Option("اختر سبب المراجعة",""));
+      for(const title of correctionReasons)reason.add(new Option(title,title));
+      note.placeholder="ملاحظة مختصرة دون بيانات مرضى";note.setAttribute("aria-label",note.placeholder);note.maxLength=250;note.rows=2;
+      const times=piece("div","pc-grid"),hint=piece("p","pc-hint"),error=piece("p","pc-error");
+      error.setAttribute("role","alert");
+      const inputs=["الموعد من","الموعد إلى","بدء الكشف","الإنهاء المؤكد"].map((title,i)=>{
+        const field=element("label",title),input=element("input");input.type="time";input.dir="ltr";input.value=hhmm(current[i]);input.disabled=current[i]<0;
+        field.append(input);times.append(field);return input;
+      });
+      function update(){
+        times.hidden=action.value!=="edit";
+        hint.textContent=impact[action.value]+(action.value==="whole"?" عدد الكشوفات المتأثرة "+number(r.total)+".":"")+
+          (applied&&action.value!=="restore"?" القرار الجديد يحل محل القرار السابق.":"");
+      }
+      action.onchange=update;update();
+      const cancel=trigger("إلغاء",()=>editor.replaceChildren());
+      const submit=trigger("مراجعة واعتماد",async()=>{
+        error.textContent="";
+        const kind=action.value;
+        if(!reason.value||(reason.value==="سبب آخر"&&!note.value.trim())){error.textContent="اختر السبب ووضّح الأسباب الأخرى.";return;}
+        const values=kind==="edit"?inputs.map(i=>i.disabled?-1:i.value?i.valueAsNumber/60000:NaN):timingOf(r);
+        const change={action:kind,reason:reason.value,note:note.value.trim(),times:values};
+        try{
+          const next=correctedPeriod(r,change);
+          if(kind==="edit"&&values.every((n,i)=>n===current[i]))throw Error("عدّل أحد الأوقات أولًا.");
+          const details=kind==="edit"?"\n"+inputs.map((input,i)=>input.parentNode.firstChild.textContent+"  "+(hhmm(current[i])||"—")+" ← "+(hhmm(values[i])||"—")).join("\n")+"\nفرق البدء الجديد بالدقائق "+(next.delay??"—"):"";
+          if(!confirm(name(r)+"\n"+reviewLabels[kind]+"\n"+hint.textContent+details+"\nالسبب — "+change.reason+"\nاعتماد القرار؟"))return;
+          submit.disabled=true;error.textContent="جارٍ التحقق من الفترة وحفظ القرار…";
+          await save(r,change,prep.get(id),history);
+        }catch(e){error.textContent=e.message;submit.disabled=false;}
+      });
+      submit.classList.add("pc-primary");
+      const actions=piece("div","pc-grid");actions.append(submit,cancel);
+      editor.append(action,hint,times,reason,note,error,actions);
+      editor.scrollIntoView({block:"nearest"});action.focus({preventScroll:true});
+    }
+    const button=r=>{
+      const id=originalKey(r),original=byId.get(id);
+      if(!original)return null;
+      return trigger(changes.has(id)?reviewLabels[changes.get(id).action]+" · مراجعة":"مراجعة الفترة",()=>openReview(original));
+    };
+    function rebuild(){
+      const q=reportSearchKey(search.value);
+      const rows=available.filter(r=>{
+        const id=originalKey(r);
+        if(q&&!reportSearchKey(name(r)+" "+r.specialty).includes(q))return false;
+        if(filter.value==="extreme")return Math.abs(r.delay)>=120;
+        if(filter.value==="changed")return changes.has(id)||conflicts.has(id);
+        return filter.value!=="history"||history.has(id);
+      }).sort((a,b)=>Math.abs(b.delay||0)-Math.abs(a.delay||0));
+      list.replaceChildren(element("small",number(rows.length)+" فترة · مرتبة حسب أكبر فرق أصلي"));
+      let cursor=0;
+      function next(){
+        more.remove();
+        for(const r of rows.slice(cursor,cursor+15)){
+          const item=piece("div","pc-row"),id=originalKey(r);
+          item.append(element("b",name(r)),element("small","فرق البدء الأصلي "+(r.delay==null?"غير مقاس":number(Math.abs(r.delay))+" د "+(r.delay<0?"مبكر":r.delay>0?"متأخر":"في الموعد"))+" · "+number(r.total)+" كشف"));
+          if(conflicts.has(id))item.append(element("small","القرار السابق معلق لتغير بيانات الفترة."));
+          item.append(button(r));list.append(item);cursor++;
+        }
+        if(cursor<rows.length)list.append(more);
+      }
+      const more=trigger("عرض المزيد",next);next();
+    }
+    search.oninput=filter.onchange=rebuild;
+    block.addEventListener("toggle",()=>{if(block.open&&!list.childElementCount)rebuild();});
+    return {area,sheet:sheet.length>1?sheet:null,button};
   }
   function summarize(data,term,graceMinutes){
     const periods=data.periods.filter(row=>!term || reportSearchKey(row.doctor).includes(term));
@@ -24684,7 +24931,7 @@ route();
       ...timing.rows.map(g=>[g.name,g.specialty,g.rows.length,g.measured,g.early,g.exact,g.within,g.late,g.unmeasured,pct(g.score),g.maxEarly||null,g.maxDelay||null,g.lateAvg,g.lateTotal])
     ]];
   }
-  function doctorTimingDashboard(timing,grace){
+  function doctorTimingDashboard(timing,grace,review){
     const root=piece("section","pd-dashboard"),totals=timing.totals;
     const header=piece("div","pd-heading");
     header.append(element("h3","مؤشرات بدء الكشف"),element("small","الفترة المختارة · جميع الأطباء"));
@@ -24703,6 +24950,7 @@ route();
             const row=kind==="early"?g.earlyRow:g.delayRow;
             const detail=[row.date,row.route?.join(" ← ")].filter(Boolean).join(" · ");
             item.append(element("small",detail+(kind==="delay"?" · "+doctorCommitmentStatus(row.delay,grace):"")));
+            const reviewButton=review?.button(row);if(reviewButton)item.append(reviewButton);
           }else item.append(element("small","من "+number(g.measured)+" فترة مقاسة"));
           names.append(item);
         }
@@ -24776,6 +25024,7 @@ route();
             const time=piece("div","pd-metrics pd-record-times");
             time.append(metric("الموعد المجدول",validClinicHours(r.hours)?clinicHourText(r.hours.from):"—"),metric("بدء الكشف",clock(r.start)||"—"),metric("الكشوفات المحتسبة",number(r.total)),metric("الإنهاء المسجّل",clock(r.confirmedEnd)||"—"));record.append(time);
             if(r.transferUncertain||r.metadataIncomplete)record.append(element("small","تنبيه: هذه الفترة تحتاج مراجعة بيانات السجل."));
+            const reviewButton=review?.button(r);if(reviewButton)record.append(reviewButton);
             records.append(record);cursor++;
           }
           if(cursor<rows.length)records.append(more);
@@ -25275,7 +25524,7 @@ route();
     const buckets=[["قبل الموعد",value=>value<0],["في الدقيقة المحددة",value=>value===0],["بعد الموعد حتى ٥ دقائق",value=>value>0&&value<=PREPARATION_GRACE_MINUTES],["أكثر من ٥ حتى ١٥ دقيقة",value=>value>PREPARATION_GRACE_MINUTES&&value<=15],["أكثر من ١٥ دقيقة",value=>value>15]];
     const distribution=buckets.map(([label,test])=>[label,current.delays.filter(test).length,current.prep.filter(test).length]);
     const timing=doctorTimingSummary(current.periods,graceMinutes);
-    results.append(doctorTimingDashboard(timing,graceMinutes));
+    results.append(doctorTimingDashboard(timing,graceMinutes,data.review));
     const endTiming=doctorEndSummary(current.periods,endGraceMinutes);
     const continuity=doctorContinuitySummary(current.periods);
     results.append(doctorEndDashboard(endTiming,continuity));
@@ -25284,6 +25533,7 @@ route();
     table("الكشوفات لكل طبيب",hDoctors,doctorRows);
     const specialties=specialtyReport(current);
     organizePerformanceBoxes(specialties,selectedIndex);
+    if(data.review)results.prepend(data.review.area);
     const names=new Map(clinicReportMetadataEvents(data.events).filter(event=>event.action==="clinic_prepared" && auditPeriodKey(event) && event.details?.doctor && event.details.doctor!=="—").map(event=>[auditPeriodKey(event),doctorDisplayFromData(event.details)]));
     const updates=data.events.map(event=>[event, event.details?.doctor&&event.details.doctor!=="—"?doctorDisplayFromData(event.details):names.get(auditPeriodKey(event))]);
     const percentage=value=>value==null?null:{t:"n",v:value/100,z:"0.0%"};
@@ -25296,6 +25546,7 @@ route();
         ["بدء الكشف",mean(doctorLate),quantile(doctorLate,.5),quantile(doctorLate,.9),doctorLate.length],
         ["البداية حسب أول نداء عادي أو دخول طارئ غير ملغى والنهاية حسب تسجيل التمريض. المدة تشمل الاستراحات."],["الالتزام وفق السماحية على جميع الفترات المختارة؛ فرق البدء ومتوسط التأخير الفعلي لا يخصم منهما حد السماحية."]]],
       doctorTimingSheet(timing,percentage),
+      ...(data.review?.sheet?[["مراجعات الفترات",data.review.sheet]]:[]),
       ...doctorEndSheets(endTiming,percentage),
       ...doctorContinuitySheets(continuity,percentage),
       ...doctorActivitySheets(continuity),
@@ -25389,7 +25640,9 @@ route();
         return;
       }
       if(!active()) return;
-      current.exceptions=await readExceptions(auditDayBoundary(first),auditDayBoundary(last,1));
+      const lower=auditDayBoundary(first),upper=auditDayBoundary(last,1);
+      let history,effectiveDays;
+      [current.exceptions,history]=await Promise.all([readExceptions(lower,upper),readCorrections(lower,upper).catch(()=>null)]);
       if(!active())return;
       if(!current.events.length){
         const stats=excuseReasonStats(current.exceptions);nursingOnlyPane(renderExcuseStats(stats),true);
@@ -25398,9 +25651,45 @@ route();
       }
       const draw=(selectedIndex=1)=>{
         const graceMinutes=doctorGraceMinutes(doctorGrace.value);
-        result={uid,sheets:render(current,saveException,graceMinutes,selectedIndex,doctorEndGraceValue)};
+        let projection;
+        try{projection=reviewProjection(current,history);}catch(_){history=null;projection=reviewProjection(current,null);}
+        effectiveDays=projection.data.daily.length;
+        const review=correctionPanel(current,history,projection,saveCorrection);
+        result={uid,sheets:render({...projection.data,review},saveException,graceMinutes,selectedIndex,doctorEndGraceValue)};
         exportButton.disabled=false;
       };
+      async function saveCorrection(row,change,prep,ledger){
+        if(exceptionWriteBusy||!active()||!firebaseConnected||!ledger||ledger!==history||!current.periods.includes(row))throw Error("أعد عرض المؤشرات وتحقق من الاتصال.");
+        const id=originalKey(row);
+        if(!validExceptionId(id)||id!==prep?.prepEventId||!current.preparations.includes(prep))throw Error("تعذر التحقق من مرجع الفترة.");
+        exceptionWriteBusy=true;disablePerformanceSettings(true);exportButton.disabled=true;
+        status.textContent="جارٍ التحقق من أحدث سجل للفترة…";
+        const waiting=setTimeout(()=>{if(active())status.textContent="لم يصل تأكيد الحفظ. انتظر عودة الاتصال ولا تكرر الطلب.";},12000);
+        try{
+          const [fresh,latest]=await Promise.all([readRange(lower,upper),readCorrections(lower,upper)]);
+          const candidates=fresh.periods.filter(r=>originalKey(r)===id);
+          const revision=(ledger.get(id)?.length||0)+1;
+          if(candidates.length!==1||rowSignature(candidates[0])!==rowSignature(row)||
+             !fresh.preparations.some(p=>p.prepEventId===id&&p.prepEventCreatedAt===prep.prepEventCreatedAt)||
+             (latest.get(id)?.length||0)!==revision-1)throw Error("conflict");
+          if(!active()||!firebaseConnected)throw Error("offline");
+          const value={...change,sourceLogId:id,sourceCreatedAt:prep.prepEventCreatedAt,signature:rowSignature(row),revision,
+            reviewerUid:uid,reviewer:auth.currentUser.email,reviewedAt:firebase.database.ServerValue.TIMESTAMP};
+          parseCorrections({[id+"~1"]:{...value,revision:1,reviewedAt:Date.now()}});
+          await queueApp.database().ref(correctionPath).child(id+"~"+revision).set(value);
+          if(!active())return;
+          const [confirmed,exceptions]=await Promise.all([readCorrections(lower,upper),readExceptions(lower,upper)]);
+          if(!active())return;
+          const saved=confirmed.get(id)?.at(-1);
+          if(!saved||Object.keys(value).some(k=>k!=="reviewedAt"&&JSON.stringify(saved[k])!==JSON.stringify(value[k])))throw Error("uncertain");
+          current=fresh;current.exceptions=exceptions;history=confirmed;
+          draw();
+          status.textContent="تم حفظ المراجعة وإعادة حساب المؤشرات. سجل التشغيل الأصلي محفوظ.";
+        }catch(error){
+          if(active()){redrawPerformanceSettings=null;result=null;exportButton.disabled=true;clearPerformanceResults();
+            status.textContent=error.message==="conflict"?"تغيرت الفترة أو راجعها أدمن آخر. لم يُحفظ القرار. أعد عرض المؤشرات.":"تعذر تأكيد القرار. أعد عرض المؤشرات وراجع سجل القرارات قبل المحاولة مجددًا.";}
+        }finally{clearTimeout(waiting);exceptionWriteBusy=false;disablePerformanceSettings(false);}
+      }
       async function saveException(rows,decision,reason,note){
         if(exceptionWriteBusy||!active()||!current.exceptions?.available||!firebaseConnected)return void alert("تحقق من الاتصال وصلاحية الأدمن ثم أعد عرض المؤشرات.");
         if(!rows.length||rows.some(row=>!current.preparations.includes(row)||!(decision==="count"?exceptionSource(row):eligibleException(row))))return;
@@ -25442,7 +25731,7 @@ route();
         return true;
       };
       exportButton.disabled=false;
-      status.textContent="أيام التشغيل المرصودة: "+current.daily.length+" من "+(1+(last-first)/dayMs)+". أيام بلا سجلات لا تدخل في المتوسط.";
+      status.textContent="أيام التشغيل المرصودة: "+effectiveDays+" من "+(1+(last-first)/dayMs)+". أيام بلا سجلات لا تدخل في المتوسط.";
     }catch(error){
       if(active()) status.textContent=error.message==="range-limit"?"تجاوزت الفترة ١٥ ألف عملية. لم تُعرض نتائج جزئية. اختر مدة أقصر.":"تعذّر قراءة سجل التشغيل.";
     }finally{button.disabled=false;disableExcuseActions(false);disablePerformanceSettings(false);}
