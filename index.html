@@ -9595,19 +9595,62 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 </div>
 <div class="rq-count"><span id="adminAuditCount" class="num"></span><button type="button" id="rqReset">مسح الفلاتر</button></div></div>
 <details id="raOverview"><summary>ملخص اليوم والحجرات <span id="raCount"></span></summary><div id="raStats" hidden aria-label="ملخص النتائج"></div><div id="auditRoomOverview"></div><p class="ra-note">الكشوف تقديرية ليوم التشغيل كاملًا. علامة «—» تعني تعذّر تحديد العدد للحجرة. باقي الأرقام حسب النتائج المطابقة والأسماء المسجّلة.</p></details>
-<details id="auditTurnStories">
-  <summary class="ra-title">قصة الدور</summary>
-  <div id="auditTurnStoriesBody" style="max-height:55vh;overflow:auto;color:#334155;line-height:1.8"></div>
-</details>
+<div id="turnTabs" role="tablist" aria-label="طريقة عرض سجل التحديثات">
+  <button type="button" role="tab" id="storyTab" aria-controls="auditTurnStories" aria-selected="true">قصة الدور</button>
+  <button type="button" role="tab" id="eventsTab" aria-controls="auditEvents" aria-selected="false" tabindex="-1">تسلسل العمليات</button>
+</div>
+<div id="auditTurnStories" role="tabpanel" aria-labelledby="storyTab">
+  <div id="auditTurnStoriesBody"></div>
+</div>
 <style>
-#rqAudit #auditTurnStoriesBody summary{padding:8px 14px;border-top:1px solid #eadde3;cursor:pointer;overflow-wrap:anywhere}
-#rqAudit #auditTurnStoriesBody details[open]{background:#fbf6f8}
-#rqAudit #auditTurnStoriesBody strong{color:#762443}
+#rqAudit #turnTabs{display:flex;gap:4px;margin:8px 12px;padding:4px;border-radius:12px;background:#f3eef1}
+#rqAudit #turnTabs button{flex:1;min-width:0;border:0;border-radius:9px;padding:9px 3px;min-height:42px;background:transparent;color:#654655;font:inherit;font-weight:700;cursor:pointer}
+#rqAudit #turnTabs [aria-selected=true]{background:#792341;color:white}
+#rqAudit #turnTabs button:focus-visible,#rqAudit .turnCard summary:focus-visible{outline:3px solid #16847e;outline-offset:-3px}
+#rqAudit #auditTurnStoriesBody{max-height:65vh;overflow:auto;padding:0 12px 10px;color:#263749;line-height:1.55;font-size:15px;container-type:inline-size}
+#rqAudit .turnCard{margin:8px 0;border:1px solid #e5dbe0;border-radius:13px;overflow:hidden;background:#fff;overflow-wrap:anywhere}
+#rqAudit .turnCard summary{display:block;cursor:pointer;list-style:none;padding:12px 16px}
+#rqAudit .turnCard summary::-webkit-details-marker{display:none}
+#rqAudit .turnMeta,#rqAudit .turnFoot{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:13px;color:#546171}
+#rqAudit .turnMeta b{color:#772340;font-size:15px}
+#rqAudit .turnMeta small{margin-inline-start:auto;font-size:13px}
+#rqAudit .turnFacts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) repeat(2,minmax(0,1.2fr)) minmax(0,1.4fr);align-items:center;text-align:center;margin:10px 0;padding:10px 0;background:#faf8fa;border-radius:10px}
+#rqAudit .turnFacts>span{display:grid;gap:3px;justify-items:center;padding:0 4px;min-width:0}
+#rqAudit .turnFacts>span+span{border-inline-start:1px solid #e6dee2}
+#rqAudit .turnFacts small{font-size:13px;color:#586476}
+#rqAudit .turnFacts bdi{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+#rqAudit .turnFacts .turnNum{font-size:26px;line-height:1.12;color:#792341}
+#rqAudit .turnFacts .turnTime{font-size:19px;color:#792341}
+#rqAudit .turnFacts .turnBadge{border-radius:20px;font-size:14px;padding:3px 12px;color:#475569;background:#e7eaf0}
+#rqAudit .turnBadge[data-state="تم الكشف"]{background:#daf4e6;color:#125e3e}
+#rqAudit .turnBadge[data-state="جارٍ الكشف"]{background:#deefff;color:#15559c}
+#rqAudit .turnBadge[data-state="لم يحضر"]{background:#ffe6e7;color:#9e2736}
+#rqAudit .turnFoot{color:#8a5008}
+#rqAudit .turnFoot b{margin-inline-start:auto;color:#792341}
+#rqAudit .turnFoot b::after{content:" ＋"}
+#rqAudit .turnCard[open] .turnFoot b::after{content:" −"}
+#rqAudit .turnCard ol{list-style:none;padding:0 16px;margin:0;background:#fffcfd}
+#rqAudit .turnCard li{display:grid;grid-template-columns:105px minmax(0,1fr) minmax(0,25%);gap:4px 12px;align-items:center;border-top:1px solid #eee6ea;padding:10px 0;font-size:14px}
+#rqAudit .turnCard li time{color:#792341;font-weight:bold}
+#rqAudit .turnCard li small{font-size:13px;color:#586476}
+@container (max-width:620px){
+  #rqAudit .turnCard summary{padding:10px}
+  #rqAudit .turnFacts{grid-template-columns:repeat(6,minmax(0,1fr));row-gap:12px}
+  #rqAudit .turnFacts>span{grid-column:span 2}
+  #rqAudit .turnFacts>span:nth-child(-n+2){grid-column:span 3}
+  #rqAudit .turnFacts>span:nth-child(3){border:0}
+  #rqAudit .turnFacts bdi,#rqAudit .turnFacts .turnTime{font-size:15px}
+  #rqAudit .turnFacts small{font-size:12px}
+  #rqAudit .turnCard li{grid-template-columns:auto minmax(0,1fr);font-size:13px}
+  #rqAudit .turnCard li small{grid-column:2}
+}
 </style>
+<div id="auditEvents" role="tabpanel" aria-labelledby="eventsTab" hidden>
 <div class="ra-title" id="raTimeline">تسلسل العمليات · الأحدث أولًا</div><div id="adminAuditList" class="admin-audit-list">
         <div class="admin-audit-empty">جارٍ تحميل سجل التحديثات...</div>
       </div>
       <button id="adminAuditMore" class="admin-audit-filter admin-audit-more" type="button" hidden>عرض المزيد</button>
+      </div>
     </details>
   </div>
 <style>
@@ -13602,31 +13645,57 @@ function auditTurnStories(history,now){
   return rows.sort((x,y)=>y.steps.at(-1).e.createdAt-x.steps.at(-1).e.createdAt);
 }
 
-function renderAuditTurnStories(history,visible,numbers){
-  const box=$("#auditTurnStoriesBody"), panel=$("#auditTurnStories");
+const turnClock=new Intl.DateTimeFormat("ar-EG",{timeZone:"Africa/Cairo",hour:"numeric",minute:"2-digit",hour12:true});
+function renderAuditTurnStories(history,visible,numbers,emptyText,keep){
+  const box=$("#auditTurnStoriesBody"),panel=$("#auditTurnStories");
   const open=new Set(Array.from(box.querySelectorAll("details[open]"),x=>x.dataset.story));
-  const scroll=box.scrollTop;
+  const scroll=keep?box.scrollTop:0;
   box.replaceChildren();
-  if(!panel.open||!visible.length)return;
+  if(panel.hidden)return;
+  if(!visible.length){
+    box.append(raNode("p",emptyText,"admin-audit-empty"));
+    return;
+  }
   const selected=new Set(visible),now=Date.now()+dailyVisitServerOffset;
   const rows=auditTurnStories(history,now).filter(r=>
     numbers.every(n=>String(r.n)===n)&&r.steps.some(x=>selected.has(x.e)));
-  box.append(raNode("p",rows.length?"تظهر القصة كاملة عند مطابقة إحدى خطواتها. المدد تقديرية حتى آخر تحديث، بعد خصم الاستراحة.":"لا توجد أدوار مطابقة.","ra-note"));
-  const clock=t=>auditDisplayTime.format(t);
+  const live=r=>r.state==="جارٍ الكشف";
+  rows.sort((a,b)=>Number(live(b))-Number(live(a)));
+  box.append(raNode("p",rows.length?ar(rows.length)+" دور · المدة تقديرية حتى آخر تحديث بعد خصم الاستراحة. تظهر كل خطوات الدور المطابق.":"لا توجد أدوار مطابقة.","ra-note"));
+  const clock=t=>turnClock.format(t);
   for(const r of rows){
-    const item=raNode("details"),summary=raNode("summary");
+    const item=raNode("details","","turnCard"),summary=raNode("summary");
     item.dataset.story=r.id;
-    const missed=r.state==="لم يحضر", live=r.state==="جارٍ الكشف";
-    const range=missed?"—":r.start?clock(r.start)+" – "+(r.end?clock(r.end):live?"الآن":"غير مؤكد"):"غير مؤكد";
-    const duration=missed?"لا يُحتسب كشفًا":r.elapsed==null?"المدة غير مؤكدة":traceInterval(r.elapsed);
-    const note=r.returned?" · فات دوره "+clock(r.missed)+" ثم أُعيد نداؤه":"";
-    summary.append(raNode("strong",(r.visit?"طارئ ":"")+"رقم "+ar(r.n)+" · "+r.state),
-      document.createTextNode(" · "+range+" · "+duration+note+" · حجرة "+(r.room||"—")+" · "+(r.doctor||"طبيب غير مسجل")+(r.periodAt?" · الفترة "+clock(r.periodAt):"")));
+    const meta=raNode("span","","turnMeta");
+    meta.append(raNode("b","حجرة "+(r.room||"—")),raNode("span",r.doctor||"طبيب غير مسجل"),
+      raNode("small",r.periodAt?"بداية الفترة "+clock(r.periodAt):"الفترة غير مؤكدة"));
+    const facts=raNode("span","","turnFacts");
+    function field(label,value,cls){
+      const cell=raNode("span"),v=raNode("bdi",value,cls);
+      if(cls==="turnBadge")v.dataset.state=r.state;
+      cell.append(raNode("small",label),v);
+      facts.append(cell);
+    }
+    const missed=r.state==="لم يحضر",unknown=missed?"—":"غير مؤكد";
+    field(r.visit?"رقم الطوارئ":"رقم الدور",ar(r.n),"turnNum");
+    field("النتيجة",r.state,"turnBadge");
+    field("البداية",r.start?clock(r.start):unknown);
+    field("النهاية",r.end?clock(r.end):live(r)?"الآن":unknown);
+    field("المدة",r.elapsed==null?unknown:traceInterval(r.elapsed),"turnTime");
+    const foot=raNode("span","","turnFoot");
+    if(r.returned)foot.append(raNode("span","فات دوره "+clock(r.missed)+" ثم أُعيد نداؤه"));
+    if(missed)foot.append(raNode("span","لا يُحتسب كشفًا"));
+    foot.append(raNode("b","تفاصيل الدور"));
+    summary.append(meta,facts,foot);
     item.append(summary);
     const expand=()=>{
       if(!item.open||item.children.length>1)return;
       const flow=raNode("ol");
-      for(const {e,label} of r.steps)flow.append(raNode("li",clock(e.createdAt)+" · "+label+" · "+(e.actorName||"غير مسجل")));
+      for(const {e,label} of r.steps){
+        const line=raNode("li");
+        line.append(raNode("time",auditDisplayTime.format(e.createdAt)),raNode("span",label),raNode("small",e.actorName||"غير مسجل"));
+        flow.append(line);
+      }
       item.append(flow);
     };
     item.addEventListener("toggle",expand);
@@ -13635,10 +13704,24 @@ function renderAuditTurnStories(history,visible,numbers){
   }
   box.scrollTop=scroll;
 }
-$("#auditTurnStories").addEventListener("toggle",()=>{
-  if($("#auditTurnStories").open&&isAdminUser())renderAdminAuditLog();
-});
-
+for(const tab of $("#turnTabs").querySelectorAll("button")){
+  tab.addEventListener("click",()=>{
+    for(const button of $("#turnTabs").querySelectorAll("button")){
+      const selected=button===tab;
+      button.setAttribute("aria-selected",String(selected));
+      button.tabIndex=selected?0:-1;
+      $("#"+button.getAttribute("aria-controls")).hidden=!selected;
+    }
+    if(tab.id==="storyTab"&&isAdminUser())renderAdminAuditLog();
+  });
+  tab.addEventListener("keydown",e=>{
+    if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+    e.preventDefault();
+    const next=e.key==="Home"?$("#storyTab"):e.key==="End"?$("#eventsTab"):tab.id==="storyTab"?$("#eventsTab"):$("#storyTab");
+    next.focus();
+    next.click();
+  });
+}
 function renderAdminAuditLog(){
   const list = $("#adminAuditList");
   const count = $("#adminAuditCount");
@@ -13698,7 +13781,7 @@ function renderAdminAuditLog(){
   const roomOverview=$("#auditRoomOverview");
   const visible=status==="ready"?filtered:[];
   auditOverview(visible);
-  try{renderAuditTurnStories(history,visible,numbers);}
+  try{renderAuditTurnStories(history,visible,numbers,visible.length?"":fragment.firstElementChild?.textContent,keep);}
   catch(error){$("#auditTurnStoriesBody").textContent="تعذر عرض قصة الدور.";}
   let counts=new Map();
   if(visible.length && $("#rqAudit").open && $("#raOverview").open){
