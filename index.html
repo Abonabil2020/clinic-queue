@@ -9057,6 +9057,22 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 #rcTransfer25:empty {display:none}
 </style>
 <style>
+#prepDelayNotice{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(364px,calc(100vw - 32px));max-height:90vh;overflow:auto;padding:24px 22px 20px;border:0;border-radius:24px;background:#fff;color:#192f44;font-family:RB,Tahoma,sans-serif;text-align:center;box-shadow:0 18px 65px #12233938}
+#prepDelayNotice:not([open]){display:none}
+#prepDelayNotice::backdrop{background:rgb(18 33 50 / 46%);backdrop-filter:blur(3px)}
+#prepDelayNotice svg{display:block;box-sizing:border-box;margin:0 auto 14px;width:64px;height:64px;padding:14px;border-radius:50%;color:#ba530b;background:#fff1df;box-shadow:0 0 0 5px #fff9f2}
+#prepDelayNotice h2{margin:0;font-size:clamp(19px,5.5vw,22px);font-weight:700;line-height:1.55}
+#prepDelayNotice strong{color:#aa4607;white-space:nowrap;font-weight:700}
+#prepDelayNotice p{margin:8px auto 19px;font-size:16px;line-height:1.75;color:#495e71;text-wrap:balance}
+#prepDelayNotice form{margin:0}
+#prepDelayNotice button{display:block;width:100%;min-height:48px;border:0;border-radius:14px;background:#e9edf1;color:#192f44;font:700 18px/1.5 RB,Tahoma,sans-serif;cursor:pointer;touch-action:manipulation}
+#prepDelayNotice button:active{background:#d5dce3}
+#prepDelayNotice button:focus-visible{outline:3px solid #e99a48;outline-offset:3px}
+#prepDelayNotice a{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:48px;margin:0 0 10px;border-radius:14px;background:#0f7a43;color:white;font:700 18px/1.5 RB,Tahoma,sans-serif;text-decoration:none;touch-action:manipulation}
+#prepDelayNotice a:active{background:#0a5c32}
+#prepDelayNotice a:focus-visible{outline:3px solid #e99a48;outline-offset:3px}
+</style>
+<style>
 #view-nurse #urgentPanel{order:3;padding:12px;background:#fff5ed;border:1px solid #f2bd98;border-radius:14px;text-align:center}
 #urgentTitle,#view-reception .urgent-number{color:#b42318!important;font-size:20px;font-weight:700}
 #urgentReached,#urgentHint{font-weight:700;color:#475569}
@@ -10104,6 +10120,15 @@ html.floor-qr-transition::view-transition{pointer-events:none}
 ============================================================ -->
 <dialog id="clinicHoursDialog" class="rounded-2xl p-4" style="width:min(400px,90vw)"><h3 class="font-bold">تعديل موعد العيادة</h3><div class="clinic-hours-fields"><strong>موعد العيادة</strong><div id="editHoursManual" class="clinic-hours-manual"><div class="clinic-hours-row"><label for="editHoursFrom">من</label><input id="editHoursFrom" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="من موعد العيادة"><select id="editHoursFromMeridiem" aria-label="من صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><div class="clinic-hours-row"><label for="editHoursTo">إلى</label><input id="editHoursTo" type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="٥ أو ٥٣٠" aria-label="إلى موعد العيادة"><select id="editHoursToMeridiem" aria-label="إلى صباحًا أو مساءً"><option value="am">صباحًا</option><option value="pm" selected>مساءً</option></select></div><small>أرقام فقط: ٥ = ٥:٠٠، ٥٣٠ = ٥:٣٠</small></div><div id="editHoursChoice" class="clinic-hours-choice" hidden><div class="clinic-hours-pick"><select id="editHoursChoiceFrom" hidden tabindex="-1" aria-hidden="true"><option value=""></option></select><button id="editHoursTriggerFrom" class="clinic-hours-trigger" type="button" aria-expanded="false" aria-controls="editHoursPanelFrom" data-selected="false"><span class="clinic-hours-trigger-text"><span class="clinic-hours-trigger-label">بداية العيادة</span><span id="editHoursValueFrom" class="clinic-hours-trigger-value">اختاري وقت البداية</span></span><span class="clinic-hours-chevron" aria-hidden="true"></span></button><div id="editHoursPanelFrom" class="clinic-hours-panel" hidden><input id="editHoursSearchFrom" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="ابحثي برقم الساعة، مثل ٦" aria-label="بحث برقم الساعة: بداية العيادة"><div id="editHoursMatchesFrom" class="clinic-hours-matches"></div></div></div><div class="clinic-hours-pick"><select id="editHoursChoiceTo" hidden tabindex="-1" aria-hidden="true"><option value=""></option></select><button id="editHoursTriggerTo" class="clinic-hours-trigger" type="button" aria-expanded="false" aria-controls="editHoursPanelTo" data-selected="false" disabled><span class="clinic-hours-trigger-text"><span class="clinic-hours-trigger-label">نهاية العيادة</span><span id="editHoursValueTo" class="clinic-hours-trigger-value">اختاري البداية أولًا</span></span><span class="clinic-hours-chevron" aria-hidden="true"></span></button><div id="editHoursPanelTo" class="clinic-hours-panel" hidden><input id="editHoursSearchTo" class="clinic-hours-search" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="ابحثي برقم الساعة، مثل ٦" aria-label="بحث برقم الساعة: نهاية العيادة"><div id="editHoursMatchesTo" class="clinic-hours-matches"></div></div></div><p id="editHoursChoicePreview" class="clinic-hours-preview" aria-live="polite" hidden></p></div></div><p id="clinicHoursMessage" role="status" class="text-sm text-red-600"></p><button id="saveClinicHours" type="button" class="px-4 py-2 bg-sky-600 text-white rounded-lg">حفظ</button> <button id="cancelClinicHours" type="button" class="px-4 py-2 bg-slate-100 rounded-lg">إلغاء</button></dialog>
 <section id="view-nurse" class="hidden-view min-h-screen pb-10">
+  <dialog id="prepDelayNotice" dir="rtl" aria-labelledby="prepDelayTitle" aria-describedby="prepDelayText">
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="16" cy="16" r="12.5"/><path d="M16 8.5V16l5 3"/>
+    </svg>
+    <h2 id="prepDelayTitle">تأخير التجهيز <strong id="prepDelayDuration"></strong></h2>
+    <p id="prepDelayText">يرجى إبلاغ مسؤول النظام بعذرك إن وجد، لتسجيله حتى لا يؤثر التأخير على نسبة التزامك.</p>
+    <a id="prepDelayExcuse" href="https://wa.me/201553118473?text=%D8%AA%D8%A8%D9%84%D9%8A%D8%BA%20%D8%A8%D8%B9%D8%B0%D8%B1%20%D8%AA%D8%A3%D8%AE%D9%8A%D8%B1%20%D8%A7%D9%84%D8%AA%D8%AC%D9%87%D9%8A%D8%B2%20%D8%A8%D8%B3%D8%A8%D8%A8%3A%20" target="_blank" rel="noopener noreferrer">إبلاغ بعذر عبر واتساب</a>
+    <form method="dialog"><button type="submit" autofocus>حسنًا</button></form>
+  </dialog>
   <div id="nurseOfflineLock" class="nurse-offline-lock is-connecting" role="status" aria-live="polite" aria-hidden="true">
     <div class="nurse-offline-lock-card">
       <strong>التحكم متوقف مؤقتًا</strong>
@@ -15616,6 +15641,7 @@ function syncAdminPerformancePage(v){
   return active;
 }
 function show(v){
+  if(v !== "nurse" && document.getElementById("prepDelayNotice")?.open) document.getElementById("prepDelayNotice").close();
   if(v !== "nurse") closeClinicTransferPreview();
   if(v !== "admin" && !document.getElementById("view-admin").classList.contains("hidden-view")){clearVisitReport();stopAdminPresenceListener();}
   if(v !== "tv"){
@@ -17555,6 +17581,51 @@ async function sendIncomingClinic(source,from,to,reviewed,uid){
   return {...r,room:to,action:"takeover"};
  }catch(e){if(pendingReceiveRequests.has(key))throw Error("uncertain-result");throw e;}
 }
+const shownPrepDelays = new Set();
+function nursingPreparationDelay(period,previous){
+  const opened = period.sessionStart;
+  if(!Number.isSafeInteger(opened) || opened<=0 || !validClinicHours(period.clinicHours) ||
+     period.waitForPeriodId || period.transferIn || period.transferOut || !period.periodId) return null;
+  const day = auditDayBoundary(opened);
+  const minute = stamp=>{
+    const t = auditCairoParts(stamp);
+    return (t.hour*60+t.minute+1260)%1440+((t.second||0)*1000+stamp%1000)/60000;
+  };
+  let deadline = (period.clinicHours.from+1260)%1440-30;
+  if(previous){
+    const start = previous.sessionStart || previous.updatedAt;
+    if(!Number.isSafeInteger(start) && (previous.periodId || previous.doctor || previous.transferOut)) return null;
+    if(Number.isSafeInteger(start) && start>opened) return null;
+    if(start && auditDayBoundary(start)===day){
+      const released = previous.physicianFinishedAt;
+      if(previous.transferOut || previous.status!=="finished" || !Number.isSafeInteger(released) ||
+         released<start || released>opened || auditDayBoundary(released)!==day) return null;
+      deadline = Math.max(deadline,minute(released));
+    }
+  }
+  const end = period.previousPhysicianEnd;
+  if(end && period.physicianKey){
+    if(!Number.isSafeInteger(end) || end>opened) return null;
+    if(auditDayBoundary(end)===day) deadline = Math.max(deadline,minute(end));
+  }
+  return preparationWholeMinutes(minute(opened)-deadline);
+}
+function showNursingPreparationDelay(period,previous,room,uid){
+  try{
+    if(location.hash!=="#/nurse" || DISPLAY_SLOT_ID!==room || auth.currentUser?.uid!==uid ||
+       !personalNursingEntryVerified() || !personalNursingLiveMatches() ||
+       document.getElementById("view-nurse").classList.contains("hidden-view") ||
+       period.status!=="idle" || !period.prepared || shownPrepDelays.has(period.periodId)) return;
+    const delay = nursingPreparationDelay(period,previous);
+    if(!preparationIsLate(delay)) return;
+    const notice = document.getElementById("prepDelayNotice");
+    document.getElementById("prepDelayDuration").textContent = delay.toLocaleString("ar-EG")+" "+(delay>=6 && delay<=10?"دقائق":"دقيقة");
+    notice.showModal();
+    shownPrepDelays.add(period.periodId);
+  }catch(error){
+    console.warn("Preparation notice unavailable",error?.name);
+  }
+}
 $("#saveSetupBtn").addEventListener("click", async ()=>{
   if(nursingSetupSaving || (AUTH_SCOPE === "nurse-individual" && (location.hash !== "#/setup" || nursingLoadInFlight || !nursingSetupDraft))) return;
   const msg = $("#setupMsg");
@@ -17720,6 +17791,7 @@ $("#saveSetupBtn").addEventListener("click", async ()=>{
       alert("تم تثبيت الاستلام داخل الصفحة، لكن المتصفح لا يسمح بحفظ الجلسة على الجهاز. أبقِ الصفحة مفتوحة؛ عند إعادة تحميلها قد تحتاج إلى استلام الفترة الحالية مرة أخرى، دون تصفيرها.");
       nursingStorageUnavailable = false;
     }
+    if(personalPrepare) showNursingPreparationDelay(confirmed,reviewedAtClick.clinic,roomId,userAtClick);
     // The trusted service already recorded the audit atomically.
 
 
