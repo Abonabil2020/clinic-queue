@@ -9219,6 +9219,10 @@ html.floor-qr-transition::view-transition{pointer-events:none}
     <footer class="portal-footer">مجمع الإصلاح الطبي — نظام متابعة الأدوار</footer>
   </main>
 </section>
+<script>
+/* Plain home launch only: paint the home page now instead of after the whole system is read. */
+if(["","#","#/home"].includes(location.hash) && !location.search) document.getElementById("view-home").classList.remove("hidden-view");
+</script>
 
 <section id="view-nurse-individual" class="hidden-view min-h-screen flex items-center justify-center p-5" dir="rtl">
   <form id="individualNurseLogin">
@@ -11119,8 +11123,16 @@ function authScopeForRoute(hash, previous = "nurse", search = location.search){
 }
 let savedAuthScope = "nurse";
 try { savedAuthScope = sessionStorage.getItem(AUTH_SCOPE_KEY) || "nurse"; } catch(e) {}
+/* Plain home launch: start in the last staff section opened on this device, so its button opens without reloading the system. Nursing is never remembered here. */
+const LAST_STAFF_SCOPE_KEY = "islahLastStaffScope:" + location.pathname;
+const REMEMBERED_SCOPES = ["reception", "clinics-manager", "nursing-manager", "admin"];
+try {
+  const lastScope = localStorage.getItem(LAST_STAFF_SCOPE_KEY);
+  if(!sessionStorage.getItem(AUTH_SCOPE_KEY) && ["", "#", "#/home"].includes(location.hash) && !location.search && REMEMBERED_SCOPES.includes(lastScope)) savedAuthScope = lastScope;
+} catch(e) {}
 rememberIndividualNurseRoute();
 const AUTH_SCOPE = authScopeForRoute(location.hash, savedAuthScope);
+try { if(REMEMBERED_SCOPES.includes(AUTH_SCOPE)) localStorage.setItem(LAST_STAFF_SCOPE_KEY, AUTH_SCOPE); } catch(e) {}
 try { sessionStorage.setItem(AUTH_SCOPE_KEY, AUTH_SCOPE); } catch(e) {}
 let authScopeReloading = false;
 function ensureAuthScope(){
