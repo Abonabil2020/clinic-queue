@@ -10140,6 +10140,7 @@ html.floor-qr-transition::view-transition{pointer-events:none}
       <strong>التحكم متوقف مؤقتًا</strong>
       <p id="nurseOfflineLockMessage">جارٍ التأكد من الاتصال بالنظام — التحكم متوقف مؤقتًا.</p>
       <button id="personalNursingRetry" type="button" hidden class="w-full mt-3 py-2 rounded-xl bg-slate-100 font-bold">إعادة المحاولة</button>
+      <button id="nurseReconnectNow" type="button" hidden class="w-full mt-3 py-2 rounded-xl bg-slate-100 font-bold">أعد الاتصال الآن</button>
     </div>
   </div>
   <header class="text-white px-5 py-4 flex items-center justify-between" style="background:var(--navy)">
@@ -11539,6 +11540,8 @@ function updateNurseConnectionIndicator(){
     lock.setAttribute("aria-hidden", String(nurseInitialConnectionPending || (nursingServerAvailable() && !verifying)));
     const retry = document.getElementById("personalNursingRetry");
     if(retry) retry.hidden = !retryAvailable;
+    const reconnect = document.getElementById("nurseReconnectNow");
+    if(reconnect) reconnect.hidden = AUTH_SCOPE !== "nurse-individual" || !firebaseConnectionKnown || nursingServerAvailable();
     const message = document.getElementById("nurseOfflineLockMessage");
     if(message) message.textContent = retryAvailable
       ? "تعذّر التحقق من الجلسة. تأكد من الاتصال ثم أعد المحاولة دون بدء فترة جديدة."
@@ -11561,6 +11564,26 @@ function updateNurseConnectionIndicator(){
       badge.className = "text-xs px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700";
     }
   }
+}
+
+// Nurse pages only: retry soon instead of waiting out Firebase's growing delay.
+// goOnline() alone never interrupts an attempt in progress. Controls stay locked until the server connection is back.
+if(AUTH_SCOPE === "nurse-individual"){
+  const retryNurseConnection = ()=>{
+    if(!firebaseConnected && !document.hidden) queueApp.database().goOnline();
+  };
+  setInterval(retryNurseConnection,3000 + Math.random() * 2000);
+  document.addEventListener("visibilitychange",retryNurseConnection);
+  window.addEventListener("pageshow",retryNurseConnection);
+  document.getElementById("nurseReconnectNow").addEventListener("click",event=>{
+    if(firebaseConnected) return;
+    // A tap restarts even a stuck attempt; the pause gives a slow network time to finish.
+    const button = event.currentTarget;
+    button.disabled = true;
+    setTimeout(()=>{ button.disabled = false; },10000);
+    queueApp.database().goOffline();
+    queueApp.database().goOnline();
+  });
 }
 
 function trackActiveBrowser(db, getBrowserId){
