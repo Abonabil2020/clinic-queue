@@ -22508,7 +22508,10 @@ route();
     const saved = JSON.parse(sessionStorage.getItem(KEY) || "{}");
     attempted = typeof saved.attempted === "string" ? saved.attempted : "";
     // Do not inherit another document's baseline ETag.
-    sessionStorage.setItem(KEY, JSON.stringify({attempted}));
+    // Cached copies can lag for 10 minutes after a release: do not ask again right after an attempt.
+    const attemptedAt = Math.min(Number(saved.at) || 0, Date.now());
+    if (attemptedAt) deferUntil = attemptedAt + 10 * 60 * 1000;
+    sessionStorage.setItem(KEY, JSON.stringify({attempted, at: attemptedAt}));
     storageOK = true;
   } catch (_) {}
 
@@ -22553,7 +22556,7 @@ route();
   function refresh(manual = false) {
     if (!available || !safeToRefresh(manual) || (!manual && (!storageOK || attempted === available))) return;
     try {
-      sessionStorage.setItem(KEY, JSON.stringify({attempted: available}));
+      sessionStorage.setItem(KEY, JSON.stringify({attempted: available, at: Date.now()}));
       storageOK = true;
     } catch (_) {
       storageOK = false;
@@ -22630,7 +22633,8 @@ route();
     try {
       const controller = new AbortController();
       timeout = setTimeout(() => controller.abort(), 8000);
-      const url = new URL("./index.html", location.href);
+      // Check the same address that refresh() reloads; "/" and "/index.html" are cached separately.
+      const url = new URL(location.href);
       url.search = "";
       url.hash = "";
       url.searchParams.set("_islah_update_check", String(Date.now()));
@@ -22642,7 +22646,8 @@ route();
       const tag = response.headers.get("ETag") || "";
       // A later Last-Modified is direct evidence; an ETag change is evidence only
       // after this very document observed a baseline (not a shared cross-tab value).
-      const newer = remoteAt && loadedAt && remoteAt > loadedAt + 1500;
+      // One release can carry dates a few seconds apart on different servers.
+      const newer = remoteAt && loadedAt && remoteAt > loadedAt + 60 * 1000;
       const changed = tag && seenTag && tag !== seenTag;
       if (newer || changed) {
         const version = JSON.stringify([remoteAt,tag]);
