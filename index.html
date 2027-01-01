@@ -59,6 +59,12 @@ function normalizeLegacyNurseEntry(){
     entry.hash = "#/nurse-individual";
     history.replaceState(history.state, "", entry);
   }
+  /* Nurse sign-in only: open the connections early; no data is sent. */
+  if(location.hash === "#/nurse-individual") ["europe-west1-islah-queue.cloudfunctions.net","identitytoolkit.googleapis.com"].forEach(function(host){
+    var link = document.createElement("link");
+    link.rel = "preconnect"; link.crossOrigin = "anonymous"; link.href = "https://" + host;
+    document.head.appendChild(link);
+  });
 
   function updateInstallManifest(){
     var isPublicFollow = /^#\/mobile(?:-|$)/.test(location.hash);
