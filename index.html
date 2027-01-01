@@ -21788,6 +21788,7 @@ let individualNurseAuthRetryTimer = null;
 let individualNurseAuthRetryPending = false;
 let individualNurseAuthVerifyingUser = null;
 let individualNurseAuthRetryCount = 0;
+let individualNurseAuthWarning = "";
 function readIndividualNurseAccount(uid){
   const user = auth.currentUser;
   if(!user || user.uid !== uid) return Promise.reject(Error("account-changed"));
@@ -21875,7 +21876,7 @@ async function handleNursingAuthStateChanged(user){
         // Keep authentication, but never authorize a room without a verified active account.
         personalNursingDiagnostic(error?.message === "server-permission" ? "account-read-denied" : "account-read-unavailable");
         const expiredToken = ["auth/user-token-expired","auth/invalid-user-token","auth/requires-recent-login"].includes(error?.code);
-        $("#individualNurseMessage").textContent = expiredToken
+        $("#individualNurseMessage").textContent = individualNurseAuthWarning = expiredToken
           ? "انتهت صلاحية الجلسة. سجلي الدخول مرة أخرى؛ التحكم متوقف حتى ينجح التحقق."
           : "تعذر التحقق من الحساب مؤقتًا. سنعيد التحقق تلقائيًا عند توفر الاتصال. التحكم متوقف حتى ينجح التحقق.";
         individualNurseAuthRetryPending = true;
@@ -21893,6 +21894,8 @@ async function handleNursingAuthStateChanged(user){
         await auth.signOut();
         return;
       }
+      // The account is verified now: remove only the warning written above, so it does not reappear after a handover.
+      if($("#individualNurseMessage").textContent === individualNurseAuthWarning) $("#individualNurseMessage").textContent = "";
       individualNurseAuthRetryCount = 0;
       individualNurseAuthRetryPending = false;
       clearTimeout(individualNurseAuthRetryTimer);
